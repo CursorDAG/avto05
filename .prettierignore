@@ -1,0 +1,11 @@
+node_modules
+.next
+.turbo
+dist
+build
+coverage
+out
+pnpm-lock.yaml
+*.min.*
+storybook-static
+packages/ui/assets

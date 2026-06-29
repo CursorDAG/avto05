@@ -1,0 +1,45 @@
+{
+  "name": "@avto05/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared tooling: ESLint flat configs, tsconfig presets, Tailwind preset.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    "./eslint/base": "./eslint/base.js",
+    "./eslint/react": "./eslint/react.js",
+    "./eslint/next": "./eslint/next.js",
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
+    "./tsconfig/node.json": "./tsconfig/node.json",
+    "./tsconfig/react-library.json": "./tsconfig/react-library.json",
+    "./tailwind-preset": "./tailwind-preset.cjs"
+  },
+  "files": [
+    "eslint",
+    "tsconfig",
+    "tailwind-preset.cjs",
+    "tailwind-preset.d.ts",
+    "index.js"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "echo \"(config) no TS sources — typecheck skipped\""
+  },
+  "dependencies": {
+    "@eslint/js": "^9.20.0",
+    "@next/eslint-plugin-next": "^15.1.6",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-import": "^2.31.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.4",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "typescript-eslint": "^8.22.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.5.0"
+  }
+}

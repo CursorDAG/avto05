@@ -1,0 +1,54 @@
+name: Bug report
+description: Сообщить о баге
+title: '[bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: Спасибо за репорт. Заполните форму максимально подробно.
+  - type: input
+    id: env
+    attributes:
+      label: Окружение
+      description: ОС, браузер/устройство, версия приложения, ветка
+      placeholder: 'macOS 14, Chrome 130, web@main, commit abcd123'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть ...
+        2. Нажать ...
+        3. Увидеть ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / скриншоты / видео
+      description: Приложите console-логи, network, скриншоты.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - low
+        - medium
+        - high
+        - critical
+    validations:
+      required: true

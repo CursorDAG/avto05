@@ -1,0 +1,45 @@
+{
+  "name": "@avto05/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prisma schema, migrations, seed, and shared client singleton for Avto05.ru.",
+  "main": "./src/runtime.cjs",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/runtime.cjs"
+    }
+  },
+  "files": [
+    "src",
+    "prisma"
+  ],
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "studio": "prisma studio",
+    "seed:dev": "tsx prisma/seed/dev.ts",
+    "validate:catalog": "tsx scripts/validate-catalog.ts",
+    "import:catalog": "tsx scripts/import-catalog.ts",
+    "reset": "prisma migrate reset --force --skip-seed && pnpm seed:dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed/dev.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0"
+  },
+  "devDependencies": {
+    "@avto05/config": "workspace:*",
+    "@types/node": "^20.17.0",
+    "prisma": "^6.6.0",
+    "simple-icons": "^16.18.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

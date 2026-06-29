@@ -1,0 +1,9 @@
+{
+  "extends": "@avto05/config/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": "."
+  },
+  "include": [],
+  "exclude": ["node_modules", "**/dist", "**/.next", "**/.turbo", "**/build"]
+}

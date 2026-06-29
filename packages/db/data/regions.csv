@@ -1,0 +1,90 @@
+iso,name,priority_weight,source_url
+RU-DA,Республика Дагестан,100,https://en.wikipedia.org/wiki/Dagestan
+RU-CE,Чеченская Республика,99,https://en.wikipedia.org/wiki/Chechnya
+RU-IN,Республика Ингушетия,98,https://en.wikipedia.org/wiki/Ingushetia
+RU-STA,Ставропольский край,95,https://en.wikipedia.org/wiki/Stavropol_Krai
+RU-KC,Карачаево-Черкесская Республика,95,https://en.wikipedia.org/wiki/Karachay-Cherkessia
+RU-KB,Кабардино-Балкарская Республика,95,https://en.wikipedia.org/wiki/Kabardino-Balkaria
+RU-SE,Республика Северная Осетия — Алания,95,https://en.wikipedia.org/wiki/North_Ossetia%E2%80%93Alania
+RU-MOW,Москва,90,https://en.wikipedia.org/wiki/Moscow
+RU-SPE,Санкт-Петербург,89,https://en.wikipedia.org/wiki/Saint_Petersburg
+RU-TA,Республика Татарстан,85,https://en.wikipedia.org/wiki/Tatarstan
+RU-AD,Республика Адыгея,0,https://en.wikipedia.org/wiki/Adygea
+RU-AL,Республика Алтай,0,https://en.wikipedia.org/wiki/Altai_Republic
+RU-ALT,Алтайский край,0,https://en.wikipedia.org/wiki/Altai_Krai
+RU-AMU,Амурская область,0,https://en.wikipedia.org/wiki/Amur_Oblast
+RU-ARK,Архангельская область,0,https://en.wikipedia.org/wiki/Arkhangelsk_Oblast
+RU-AST,Астраханская область,0,https://en.wikipedia.org/wiki/Astrakhan_Oblast
+RU-BA,Республика Башкортостан,0,https://en.wikipedia.org/wiki/Bashkortostan
+RU-BEL,Белгородская область,0,https://en.wikipedia.org/wiki/Belgorod_Oblast
+RU-BRY,Брянская область,0,https://en.wikipedia.org/wiki/Bryansk_Oblast
+RU-BU,Республика Бурятия,0,https://en.wikipedia.org/wiki/Buryatia
+RU-CHE,Челябинская область,0,https://en.wikipedia.org/wiki/Chelyabinsk_Oblast
+RU-CHU,Чукотский автономный округ,0,https://en.wikipedia.org/wiki/Chukotka_Autonomous_Okrug
+RU-CU,Чувашская Республика,0,https://en.wikipedia.org/wiki/Chuvashia
+RU-IRK,Иркутская область,0,https://en.wikipedia.org/wiki/Irkutsk_Oblast
+RU-IVA,Ивановская область,0,https://en.wikipedia.org/wiki/Ivanovo_Oblast
+RU-KAM,Камчатский край,0,https://en.wikipedia.org/wiki/Kamchatka_Krai
+RU-KEM,Кемеровская область — Кузбасс,0,https://en.wikipedia.org/wiki/Kemerovo_Oblast
+RU-KGD,Калининградская область,0,https://en.wikipedia.org/wiki/Kaliningrad_Oblast
+RU-KGN,Курганская область,0,https://en.wikipedia.org/wiki/Kurgan_Oblast
+RU-KHA,Хабаровский край,0,https://en.wikipedia.org/wiki/Khabarovsk_Krai
+RU-KHM,Ханты-Мансийский автономный округ — Югра,0,https://en.wikipedia.org/wiki/Khanty-Mansi_Autonomous_Okrug
+RU-KIR,Кировская область,0,https://en.wikipedia.org/wiki/Kirov_Oblast
+RU-KK,Республика Хакасия,0,https://en.wikipedia.org/wiki/Khakassia
+RU-KL,Республика Калмыкия,0,https://en.wikipedia.org/wiki/Kalmykia
+RU-KLU,Калужская область,0,https://en.wikipedia.org/wiki/Kaluga_Oblast
+RU-KO,Республика Коми,0,https://en.wikipedia.org/wiki/Komi_Republic
+RU-KOS,Костромская область,0,https://en.wikipedia.org/wiki/Kostroma_Oblast
+RU-KR,Республика Карелия,0,https://en.wikipedia.org/wiki/Republic_of_Karelia
+RU-KRS,Курская область,0,https://en.wikipedia.org/wiki/Kursk_Oblast
+RU-KDA,Краснодарский край,0,https://en.wikipedia.org/wiki/Krasnodar_Krai
+RU-KYA,Красноярский край,0,https://en.wikipedia.org/wiki/Krasnoyarsk_Krai
+RU-LEN,Ленинградская область,0,https://en.wikipedia.org/wiki/Leningrad_Oblast
+RU-LIP,Липецкая область,0,https://en.wikipedia.org/wiki/Lipetsk_Oblast
+RU-MAG,Магаданская область,0,https://en.wikipedia.org/wiki/Magadan_Oblast
+RU-ME,Республика Марий Эл,0,https://en.wikipedia.org/wiki/Mari_El
+RU-MO,Республика Мордовия,0,https://en.wikipedia.org/wiki/Mordovia
+RU-MOS,Московская область,0,https://en.wikipedia.org/wiki/Moscow_Oblast
+RU-MUR,Мурманская область,0,https://en.wikipedia.org/wiki/Murmansk_Oblast
+RU-NEN,Ненецкий автономный округ,0,https://en.wikipedia.org/wiki/Nenets_Autonomous_Okrug
+RU-NGR,Новгородская область,0,https://en.wikipedia.org/wiki/Novgorod_Oblast
+RU-NIZ,Нижегородская область,0,https://en.wikipedia.org/wiki/Nizhny_Novgorod_Oblast
+RU-NVS,Новосибирская область,0,https://en.wikipedia.org/wiki/Novosibirsk_Oblast
+RU-OMS,Омская область,0,https://en.wikipedia.org/wiki/Omsk_Oblast
+RU-ORE,Оренбургская область,0,https://en.wikipedia.org/wiki/Orenburg_Oblast
+RU-ORL,Орловская область,0,https://en.wikipedia.org/wiki/Oryol_Oblast
+RU-PER,Пермский край,0,https://en.wikipedia.org/wiki/Perm_Krai
+RU-PNZ,Пензенская область,0,https://en.wikipedia.org/wiki/Penza_Oblast
+RU-PRI,Приморский край,0,https://en.wikipedia.org/wiki/Primorsky_Krai
+RU-PSK,Псковская область,0,https://en.wikipedia.org/wiki/Pskov_Oblast
+RU-ROS,Ростовская область,0,https://en.wikipedia.org/wiki/Rostov_Oblast
+RU-RYA,Рязанская область,0,https://en.wikipedia.org/wiki/Ryazan_Oblast
+RU-SA,Республика Саха (Якутия),0,https://en.wikipedia.org/wiki/Yakutia
+RU-SAK,Сахалинская область,0,https://en.wikipedia.org/wiki/Sakhalin_Oblast
+RU-SAM,Самарская область,0,https://en.wikipedia.org/wiki/Samara_Oblast
+RU-SAR,Саратовская область,0,https://en.wikipedia.org/wiki/Saratov_Oblast
+RU-SMO,Смоленская область,0,https://en.wikipedia.org/wiki/Smolensk_Oblast
+RU-SVE,Свердловская область,0,https://en.wikipedia.org/wiki/Sverdlovsk_Oblast
+RU-TAM,Тамбовская область,0,https://en.wikipedia.org/wiki/Tambov_Oblast
+RU-TOM,Томская область,0,https://en.wikipedia.org/wiki/Tomsk_Oblast
+RU-TUL,Тульская область,0,https://en.wikipedia.org/wiki/Tula_Oblast
+RU-TVE,Тверская область,0,https://en.wikipedia.org/wiki/Tver_Oblast
+RU-TY,Республика Тыва,0,https://en.wikipedia.org/wiki/Tuva
+RU-TYU,Тюменская область,0,https://en.wikipedia.org/wiki/Tyumen_Oblast
+RU-UD,Удмуртская Республика,0,https://en.wikipedia.org/wiki/Udmurtia
+RU-ULY,Ульяновская область,0,https://en.wikipedia.org/wiki/Ulyanovsk_Oblast
+RU-VLA,Владимирская область,0,https://en.wikipedia.org/wiki/Vladimir_Oblast
+RU-VGG,Волгоградская область,0,https://en.wikipedia.org/wiki/Volgograd_Oblast
+RU-VLG,Вологодская область,0,https://en.wikipedia.org/wiki/Vologda_Oblast
+RU-VOR,Воронежская область,0,https://en.wikipedia.org/wiki/Voronezh_Oblast
+RU-YAN,Ямало-Ненецкий автономный округ,0,https://en.wikipedia.org/wiki/Yamalo-Nenets_Autonomous_Okrug
+RU-YAR,Ярославская область,0,https://en.wikipedia.org/wiki/Yaroslavl_Oblast
+RU-YEV,Еврейская автономная область,0,https://en.wikipedia.org/wiki/Jewish_Autonomous_Oblast
+RU-ZAB,Забайкальский край,0,https://en.wikipedia.org/wiki/Zabaykalsky_Krai
+RU-CR,Республика Крым,0,https://en.wikipedia.org/wiki/Republic_of_Crimea
+RU-SEV,Севастополь,0,https://en.wikipedia.org/wiki/Sevastopol
+RU-DON,Донецкая Народная Республика,0,https://en.wikipedia.org/wiki/Donetsk_People%27s_Republic
+RU-LUG,Луганская Народная Республика,0,https://en.wikipedia.org/wiki/Luhansk_People%27s_Republic
+RU-ZAP,Запорожская область,0,https://en.wikipedia.org/wiki/Zaporizhzhia_Oblast_(Russia)
+RU-KHE,Херсонская область,0,https://en.wikipedia.org/wiki/Kherson_Oblast_(Russia)

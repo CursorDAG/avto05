@@ -1,0 +1,11 @@
+{
+  "name": "@avto05/whatsapp-mock",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Локальный мок Green API: эмулирует POST /sendMessage и принимает любой токен.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

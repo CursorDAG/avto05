@@ -1,0 +1,25 @@
+{
+  "name": "@avto05/bot-telegram",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Avto05.ru Telegram bot — авторизация по одноразовому коду + уведомления.",
+  "main": "./src/main.ts",
+  "scripts": {
+    "dev": "node --import @swc-node/register/esm-register --watch --env-file=../../.env src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.ts\" --max-warnings=0"
+  },
+  "dependencies": {
+    "pino": "^9.5.0",
+    "pino-pretty": "^11.3.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@avto05/config": "workspace:*",
+    "@types/node": "^20.17.0",
+    "typescript": "^5.7.3"
+  }
+}

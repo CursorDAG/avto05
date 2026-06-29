@@ -1,0 +1,501 @@
+# API.md — Avto05.ru
+
+REST + WebSocket. Контракт един для web, mobile, telegram-bot. Используется как источник правды для генерации SDK.
+
+## Базовое
+
+- **Base URL prod:** `https://api.avto05.ru/v1`
+- **Base URL dev:** `http://localhost:4000/v1`
+- **Формат:** JSON, UTF-8.
+- **Аутентификация:** `Authorization: Bearer <accessToken>` (JWT, RS256).
+- **Локаль:** `Accept-Language: ru` (по умолчанию).
+- **Идемпотентность:** `Idempotency-Key: <uuid>` для POST, изменяющих состояние оплат/платежей.
+- **Версионирование:** `/v1`, `/v2` ... Старая версия живёт ≥6 мес после релиза новой.
+- **OpenAPI спека:** `https://api.avto05.ru/v1/openapi.json` — генерится из NestJS, публикуется в Swagger UI на `/docs`.
+- **Pagination:** cursor-based (`?cursor=...&limit=20`), для админки разрешён offset.
+- **Errors:** RFC 7807 Problem+JSON.
+  ```json
+  {
+    "type": "https://avto05.ru/errors/validation",
+    "title": "Validation failed",
+    "status": 422,
+    "detail": "field 'price' must be > 0",
+    "errors": [{ "path": "price", "code": "min", "message": "..." }]
+  }
+  ```
+
+## Аутентификация
+
+Регистрация — только email + пароль с ручным вводом. OAuth не используется (см. `docs/AUTH_AND_VERIFICATION.md`).
+
+| Method | Path                    | Описание                                                                                  |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`        | Body: `{ email, password, captchaToken }`. → `{ userId }`. Шлёт письмо для подтверждения. |
+| POST   | `/auth/login`           | Body: `{ email, password, captchaToken }`. → `{ accessToken, refreshToken, user }`.       |
+| POST   | `/auth/email/verify`    | Body: `{ token }`. Подтверждение email по ссылке из письма.                               |
+| POST   | `/auth/email/resend`    | Повторная отправка письма с подтверждением.                                               |
+| POST   | `/auth/password/forgot` | Body: `{ email, captchaToken }`. Шлёт письмо со сбросом.                                  |
+| POST   | `/auth/password/reset`  | Body: `{ token, newPassword }`.                                                           |
+| POST   | `/auth/password/change` | Body: `{ currentPassword, newPassword }` (требуется auth).                                |
+| POST   | `/auth/refresh`         | Body: `{ refreshToken }`. Ротация.                                                        |
+| POST   | `/auth/logout`          | Инвалидирует refresh.                                                                     |
+| GET    | `/auth/me`              | Текущий пользователь.                                                                     |
+
+## Верификация телефона (контактный для объявлений)
+
+| Method | Path                          | Описание                                                                                                                                                                    |
+| ------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/verification/phone/start`   | Body: `{ phone, listingId? }`. → `{ requestId, channel: 'whatsapp', maskedTarget, resendAvailableInSec, fallbackAvailable: 'email' }`. Шлёт код в WhatsApp через Green API. |
+| POST   | `/verification/phone/confirm` | Body: `{ requestId, code }`. При успехе номер добавляется в `user.verifiedPhones`.                                                                                          |
+| POST   | `/verification/phone/resend`  | Body: `{ requestId, useEmailFallback?: boolean }`.                                                                                                                          |
+| GET    | `/me/verified-phones`         | Список верифицированных телефонов.                                                                                                                                          |
+| DELETE | `/me/verified-phones/:id`     | Удалить номер.                                                                                                                                                              |
+
+**Web:** refresh в HttpOnly+Secure+SameSite=Lax cookie. Access — в памяти.
+**Mobile:** оба токена — в Keychain / EncryptedSharedPreferences.
+
+## Каталог
+
+| Method | Path                                   | Описание                           |
+| ------ | -------------------------------------- | ---------------------------------- |
+| GET    | `/catalog/brands`                      | Список брендов. ETag, кеш 1ч.      |
+| GET    | `/catalog/brands/:brandId/models`      | Модели бренда.                     |
+| GET    | `/catalog/models/:modelId/generations` | Поколения.                         |
+| GET    | `/catalog/regions`                     | Регионы.                           |
+| GET    | `/catalog/regions/:regionId/cities`    | Города.                            |
+| GET    | `/catalog/categories`                  | Плоский список активных категорий (устар., использовать `/categories`). |
+
+## Categories (track-P, Phase 3)
+
+Публичные endpoints дерева категорий и JSON-схемы динамических атрибутов
+объявления. Foundation (модель `Category`) заложен в `0001_init`; в Phase 3
+добавлены только endpoints и validators — см. `docs/DATABASE.md` → «Categories».
+
+| Method | Path                         | Описание                                                                                                                                    |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/categories`                | Дерево категорий (с `children`). Query: `?includeInactive=true` — вернуть и `isActive=false` (ограничение доступа — задача Phase 4 admin UI). |
+| GET    | `/categories/:slug`          | Детали категории включая `attributesSchema` (JSON Schema).                                                                                  |
+| GET    | `/categories/:slug/schema`   | Только JSON Schema атрибутов для динамической формы объявления. → `{ slug, schema }`.                                                       |
+
+**Схема атрибутов** — упрощённый JSON Schema draft-07:
+`{ type: "object", properties: { <name>: { type, title?, description?, enum?, minimum?, maximum?, minLength?, maxLength?, pattern?, default? } }, required?: string[] }`.
+Поддерживаемые типы свойств: `string`, `number`, `integer`, `boolean`. Если
+атрибуты ещё не описаны — возвращается `{ type: "object", properties: {} }`
+(клиент рендерит пустую форму, `Listing.attributes = {}` валидна).
+
+Все ответы публичные, `Cache-Control: public, max-age=300, stale-while-revalidate=3600`, `ETag` поддерживает `If-None-Match` → 304.
+
+## Объявления
+
+| Method | Path                              | Описание                                                                                                                                                                                                                     |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/listings`                       | Поиск + фильтры. Параметры: `q, brandId, modelId, yearFrom, yearTo, priceFrom, priceTo, mileageFrom, mileageTo, transmission[], fuelType[], drive[], bodyType[], regionId, cityId, radiusKm, lat, lng, sort, cursor, limit`. |
+| GET    | `/listings/:id`                   | Карточка по `id` или `shortId`. Инкрементит views.                                                                                                                                                                           |
+| POST   | `/listings`                       | Создать черновик.                                                                                                                                                                                                            |
+| PATCH  | `/listings/:id`                   | Обновить.                                                                                                                                                                                                                    |
+| POST   | `/listings/:id/submit`            | Отправить на публикацию.                                                                                                                                                                                                     |
+| POST   | `/listings/:id/archive`           | В архив.                                                                                                                                                                                                                     |
+| POST   | `/listings/:id/sold`              | Пометить «Продано».                                                                                                                                                                                                          |
+| DELETE | `/listings/:id`                   | Удалить (soft).                                                                                                                                                                                                              |
+| POST   | `/listings/:id/photos/upload-url` | Pre-signed URL. → `{ uploadUrl, fileKey, expiresAt }`.                                                                                                                                                                       |
+| POST   | `/listings/:id/photos`            | Подтвердить загрузку. Body: `{ fileKey, sortOrder }`.                                                                                                                                                                        |
+| DELETE | `/listings/:id/photos/:photoId`   | Удалить фото.                                                                                                                                                                                                                |
+| POST   | `/listings/:id/photos/reorder`    | Body: `{ orderedIds: [] }`.                                                                                                                                                                                                  |
+| POST   | `/listings/:id/promote`           | Платное продвижение. Body: `{ tariffCode }`. → `{ orderId, paymentUrl }`.                                                                                                                                                    |
+| POST   | `/listings/:id/report`            | Жалоба. Body: `{ reason, comment? }`.                                                                                                                                                                                        |
+| GET    | `/listings/:id/similar`           | Похожие.                                                                                                                                                                                                                     |
+| GET    | `/listings/:id/price-history`     | История цены.                                                                                                                                                                                                                |
+
+## Поиск (отдельно)
+
+| Method | Path                                                           |
+| ------ | -------------------------------------------------------------- |
+| GET    | `/search/suggest?q=...` — автокомплит брендов/моделей/городов. |
+| GET    | `/search/saved` — сохранённые поиски.                          |
+| POST   | `/search/saved` — сохранить.                                   |
+| DELETE | `/search/saved/:id`                                            |
+
+## Избранное
+
+| Method | Path                       |
+| ------ | -------------------------- |
+| GET    | `/me/favorites`            |
+| POST   | `/me/favorites/:listingId` |
+| DELETE | `/me/favorites/:listingId` |
+
+## Чат
+
+REST для CRUD, WebSocket для real-time.
+
+| Method | Path                                                                                |
+| ------ | ----------------------------------------------------------------------------------- |
+| GET    | `/conversations`                                                                    |
+| GET    | `/conversations/:id`                                                                |
+| GET    | `/conversations/:id/messages?cursor=...`                                            |
+| POST   | `/conversations/:id/messages` Body: `{ body, attachmentUrls? }`                     |
+| POST   | `/conversations/:id/read`                                                           |
+| POST   | `/conversations/start` Body: `{ listingId }` (создаёт или возвращает существующую). |
+
+**WebSocket:** `wss://api.avto05.ru/ws` (Socket.IO).
+
+- `auth` middleware: JWT в `query.token` или `auth.token`.
+- Rooms: `user:<id>`, `conversation:<id>`.
+- События:
+  - server → client: `message:new`, `message:read`, `conversation:updated`, `notification`, `listing:status-changed`
+  - client → server: `conversation:join`, `conversation:leave`, `typing`
+
+## Профиль
+
+| Method | Path                                                                              |
+| ------ | --------------------------------------------------------------------------------- |
+| GET    | `/me`                                                                             |
+| PATCH  | `/me`                                                                             |
+| POST   | `/me/avatar/upload-url`                                                           |
+| POST   | `/me/verification` — подача документов на верификацию.                            |
+| GET    | `/me/listings`                                                                    |
+| GET    | `/me/notifications`                                                               |
+| POST   | `/me/notifications/read-all`                                                      |
+| GET    | `/me/notification-preferences`                                                    |
+| PATCH  | `/me/notification-preferences`                                                    |
+| POST   | `/me/devices` — регистрация push-токена. Body: `{ platform, token, appVersion }`. |
+| DELETE | `/me/devices/:id`                                                                 |
+| GET    | `/users/:id` — публичный профиль продавца.                                        |
+| GET    | `/users/:id/listings`                                                             |
+| GET    | `/users/:id/reviews`                                                              |
+| POST   | `/users/:id/reviews` Body: `{ rating, text, conversationId }`                     |
+
+## Биллинг
+
+| Method | Path                                                                             |
+| ------ | -------------------------------------------------------------------------------- |
+| GET    | `/billing/tariffs`                                                               |
+| POST   | `/billing/orders` Body: `{ tariffCode, listingId? }` → `{ orderId, paymentUrl }` |
+| GET    | `/billing/orders/:id`                                                            |
+| GET    | `/me/orders`                                                                     |
+| POST   | `/billing/webhook/yookassa` (HMAC-validated, server-to-server)                   |
+
+## Модерация (роль MODERATOR/ADMIN)
+
+| Method | Path                                                       |
+| ------ | ---------------------------------------------------------- |
+| GET    | `/mod/queue?status=NEEDS_HUMAN&cursor=...`                 |
+| POST   | `/mod/listings/:id/approve`                                |
+| POST   | `/mod/listings/:id/reject` Body: `{ reason }`              |
+| POST   | `/mod/listings/:id/request-edit` Body: `{ reason }`        |
+| GET    | `/mod/reports?status=OPEN`                                 |
+| POST   | `/mod/reports/:id/resolve` Body: `{ resolution, action? }` |
+| POST   | `/mod/users/:id/ban` Body: `{ reason, durationDays? }`     |
+| POST   | `/mod/users/:id/unban`                                     |
+
+## Админка (роль ADMIN/SUPERADMIN)
+
+| Method                | Path                                                  |
+| --------------------- | ----------------------------------------------------- |
+| GET/POST/PATCH/DELETE | `/admin/catalog/brands`, `/admin/catalog/models`, ... |
+| GET/POST/PATCH/DELETE | `/admin/regions`, `/admin/cities`                     |
+| GET/PATCH             | `/admin/moderation/config`                            |
+| GET/POST/PATCH        | `/admin/tariffs`                                      |
+| GET                   | `/admin/users?...`                                    |
+| PATCH                 | `/admin/users/:id/role` (только SUPERADMIN, MFA)      |
+| GET                   | `/admin/analytics/overview`                           |
+| GET                   | `/admin/audit-log`                                    |
+| GET                   | `/admin/banners`                                      |
+
+## Загрузка медиа
+
+Алгоритм:
+
+1. Клиент → `POST /listings/:id/photos/upload-url` → `{ uploadUrl, fileKey, fields }`.
+2. Клиент → `PUT uploadUrl` напрямую в S3/MinIO.
+3. Клиент → `POST /listings/:id/photos` с `fileKey`.
+4. Worker подхватывает, обрабатывает (ресайз, AVIF, blur плейтс, pHash), обновляет запись.
+
+Лимиты: фото ≤ 12 МБ, ≤ 30 шт на объявление, форматы JPEG/PNG/HEIC/WebP. Видео не в MVP.
+
+## VIN — декодирование и распознавание
+
+| Method | Path                   | Описание                                                                                                                |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/vin/:vin/decode`     | WMI + NHTSA enrichment по VIN (track-O1).                                                                               |
+| GET    | `/vehicle/report/:vin` | Aggregator: VIN-decode + платный report (track-O6). Public, throttle 10/мин.                                            |
+| POST   | `/vin/recognize`       | **track-O5**. OCR-распознавание VIN с фотографии шильдика. Public, throttle 30/мин.                                     |
+
+### `POST /v1/vin/recognize` (track-O5)
+
+`multipart/form-data`, единственное поле `image`:
+
+| Поле     | Тип    | Лимиты                                                  |
+| -------- | ------ | ------------------------------------------------------- |
+| `image`  | File   | `image/jpeg`, `image/png`, `image/webp`; до 10 MiB      |
+
+**Ответ `200`/`201`** (Zod-схема `VinOcrRecognizeResponse`):
+
+```json
+{
+  "candidates": [
+    { "vin": "1HGCM82633A004352", "confidence": 0.92, "valid": true }
+  ],
+  "cached": false
+}
+```
+
+`candidates` отсортированы: сначала прошедшие ISO 3779 чек-цифру (`valid: true`), затем остальные. `cached: true` означает, что Redis-кэш `vin-ocr:<sha256(image)>` (TTL = `VIN_OCR_CACHE_TTL_SEC`, default 1ч) вернул прежний результат — OCR не запускался.
+
+**Ошибки:**
+
+| Код | Условие                                          |
+| --- | ------------------------------------------------ |
+| 400 | Не multipart / нет поля `image` / пустой файл    |
+| 413 | Файл больше 10 MiB                               |
+| 415 | MIME не из списка разрешённых                    |
+| 429 | Превышен throttle 30 rpm                         |
+
+Подробности pipeline и ENV (`VIN_OCR_LANG`, `VIN_OCR_CACHE_TTL_SEC`) — см. `apps/api/src/modules/vin-ocr/README.md`.
+
+## Контракты — Zod в `packages/validators`
+
+Каждый эндпоинт имеет Zod-схему `Request` и `Response`. NestJS controller использует Zod через адаптер (`nestjs-zod`), фронт импортирует те же схемы. Это и есть единая правда контракта (а OpenAPI генерится автоматически из неё).
+
+## Rate limits (per user / per IP)
+
+- `/auth/register`, `/auth/login`, `/auth/password/forgot`: 5/час per IP, 20/день per email
+- `/verification/phone/start`: 1/мин, 5/час, 10/день per (userId, phone)
+- `/listings` POST: 30/день per user
+- `/conversations/:id/messages`: 60/мин per user
+- остальное: 600/мин per user
+
+## Backwards compatibility для мобилок
+
+- Не удаляем поля в `v1` ответах.
+- Новые поля — опциональные.
+- Новые обязательные поля — только в `/v2`.
+- Сервер уведомляет клиент о deprecation через `Sunset: <RFC1123>` header.
+- Минимальная поддерживаемая версия мобильного приложения хранится в `/system/min-app-version` — ниже неё клиент показывает экран «Обновите приложение».
+
+## [track-W11] Parts foundation — контракты (реализация в W12)
+
+Контракт расширяет существующий `/v1/listings`, не ломает старый. Подробности — `docs/PARTS-PLAN.md` §4. **Реализация — трек W12**, в W11 фиксируем только контракты.
+
+### Новые поля в листинге
+
+`Listing` получает опциональные поля: `kind` (default `VEHICLE`), `partCondition`, `partOriginality`, `partNumber`, `partBrand`, `partCategorySlug`, `compatibleVehicles[]`. См. `docs/DATABASE.md` секцию W11.
+
+### POST /v1/listings (расширение)
+
+Тело запроса принимает дополнительный дискриминатор `kind`:
+
+- `kind=VEHICLE` (default) — без изменений, обратно совместимо.
+- `kind=PART | WHEEL` — обязательны:
+  - `partCategorySlug: string` (формат `parts/<segment>(/<segment>)*`)
+  - `partCondition: PartCondition`
+  - `compatibleVehicles: PartCompatibility[]` — `≥1` для `PART`, опционально для `WHEEL`
+  - опционально: `partOriginality`, `partNumber` (нормализуется к uppercase без пробелов/дефисов, ≤40), `partBrand` (≤64), `attributes` (валидируется по `Category.attributesSchema`)
+
+Схема: `partListingCreateSchema` в `@avto05/validators`.
+
+### GET /v1/listings (расширение фильтров)
+
+Новые query-параметры:
+
+- `kind=VEHICLE|PART|WHEEL`
+- `partCategorySlug=<slug>`
+- `partCondition=NEW|USED|REFURBISHED|FOR_REPAIR`
+- `partOriginality=OEM|ORIGINAL|AFTERMARKET|UNKNOWN`
+- `partNumber=<нормализованный>`
+- `partBrand=<строка>`
+- `compatibleBrandId=<id>` / `compatibleModelId=<id>` — фильтрация через `ListingPartCompat`
+
+Старые фильтры авто (`brandId`, `modelId`, `year`) применяются только при `kind=VEHICLE` (или отсутствует — backwards compat).
+
+### GET /v1/parts/vehicle-by-vin/:vin
+
+Использует существующий VIN-декодер (трек O1) и возвращает `{ brandId, modelId, generationId, year }` для предзаполнения формы совместимости.
+
+### Контракт совместимости
+
+```
+PartCompatibility = {
+  brandId: string;
+  modelId?: string;
+  generationId?: string;
+  yearFrom?: number;   // 1900..2100
+  yearTo?: number;     // ≥ yearFrom
+}
+```
+
+### Заявки на покупку (V2)
+
+`POST /v1/part-requests`, `GET /v1/part-requests?...`, `POST /v1/part-requests/:id/offers` — выносится на трек W16, в W11 не реализуется.
+
+## [track-W12] Parts API — реализация
+
+Реализация контрактов из секции [track-W11]. Все эндпоинты back-compat: существующие авто-объявления и фильтры работают без изменений.
+
+### POST /v1/listings — дискриминатор `kind`
+
+Контроллер диспетчеризует по полю `kind` в теле:
+
+- `kind` отсутствует или `VEHICLE` — schema `CreateListingRequest`, путь `ListingsService.createDraft` (старое поведение).
+- `kind=PART | WHEEL` — schema `partListingCreateSchema` (W11), путь `ListingsService.createPartDraft`.
+
+Пример запроса (PART):
+
+```json
+POST /v1/listings
+{
+  "kind": "PART",
+  "categoryId": "<id>",
+  "partCategorySlug": "parts/brakes",
+  "partCondition": "USED",
+  "partOriginality": "AFTERMARKET",
+  "partNumber": "34116858652",
+  "partBrand": "Brembo",
+  "title": "Тормозные колодки BMW X5",
+  "description": "Снято с авто, в хорошем состоянии.",
+  "price": "5000",
+  "currency": "RUB",
+  "regionId": "<id>",
+  "cityId": "<id>",
+  "compatibleVehicles": [
+    { "brandId": "<bmw-id>", "modelId": "<x5-id>" }
+  ],
+  "attributes": { "condition": "USED", "originality": "AFTERMARKET" }
+}
+```
+
+Ответ — `ListingDto` со scalar-полями запчасти и массивом `compatibleVehicles[]` из `ListingPartCompat`.
+
+Валидации:
+
+- `partCategorySlug` должен ссылаться на существующую `Category` с slug, начинающимся с `parts/`. Иначе `404 PARTS_CATEGORY_NOT_FOUND`.
+- `attributes` валидируются через `validatePartAttributesAgainstSchema()` против `Category.attributesSchema`. Невалидные → `422 Validation failed` с массивом `errors[]` (`path: attributes.<field>`, `code: invalid_attribute`).
+- Каждая запись в `compatibleVehicles`: `brandId` обязателен и существует; `modelId`, если указан, принадлежит `brandId`; `generationId`, если указан, принадлежит `modelId`. Иначе `404`/`409`.
+- `partNumber` нормализуется через `normalizePartNumber()` (uppercase, без пробелов/дефисов) перед сохранением.
+- Транзакция: создаются `Listing` + N `ListingPartCompat` записей (Prisma `createMany`) атомарно.
+
+### GET /v1/listings — новые фильтры
+
+Реализованы оба пути: Prisma fallback и Meilisearch.
+
+- `kind=PART|WHEEL|VEHICLE` — точное совпадение. Без параметра — back-compat (все типы).
+- `partCategorySlug=<slug>` — точное совпадение.
+- `partCondition` / `partOriginality` — enum-фильтры.
+- `partNumber=<value>` — точное совпадение по нормализованной форме (клиент шлёт raw, сервер нормализует через `normalizePartNumber()` в Zod-pipe).
+- `partBrand=<value>` — Prisma `contains insensitive`; Meili — точное совпадение (для точечного фасета).
+- `compatibleBrandId=<id>` / `compatibleModelId=<id>` — Prisma JOIN через `ListingPartCompat` (`where.partCompat = { some: { brandId, modelId } }`); Meili — массив-фасет `compatibleBrandIds`/`compatibleModelIds`.
+
+### GET /v1/parts/vehicle-by-vin/:vin
+
+```
+GET /v1/parts/vehicle-by-vin/WBADT43452G296403
+→ 200 {
+    "vin": "WBADT43452G296403",
+    "brandId": "<id>",
+    "modelId": "<id|null>",
+    "generationId": "<id|null>",
+    "year": 2018,
+    "source": { "brand": "wmi" | "nhtsa" | "both" }
+  }
+→ 404 { "code": "BRAND_NOT_IN_CATALOG" | "VIN_NOT_RESOLVED" }
+→ 400 { "code": "VIN_INVALID" }  // от VinService
+```
+
+Алгоритм:
+
+1. Декодим VIN через `VinService` (трек O1): получаем `manufacturer.name`, `model`, `year`.
+2. Ищем `Brand` по имени (case-insensitive). Если нет в каталоге — `404 BRAND_NOT_IN_CATALOG`.
+3. Если есть `model` из декодера — ищем `Model` по `brandId + name`. Если нет — `modelId=null`, не падаем.
+4. Если есть `modelId + year` — ищем `Generation` по `yearStart ≤ year ≤ yearEnd` (или `yearEnd=null`), берём самое свежее. Если нет — `generationId=null`.
+
+Эндпоинт публичный (`@Public()`), без auth.
+
+### Meilisearch — фасеты для запчастей
+
+`apps/worker/src/search/`:
+
+- `listing-document.ts`: документ расширен полями `kind`, `partCategorySlug`, `partCondition`, `partOriginality`, `partBrand`, `partNumber`, `compatibleBrandIds: string[]`, `compatibleModelIds: string[]` (агрегация из `ListingPartCompat` через Prisma include).
+- `listing-index.ts`: `LISTING_INDEX_SETTINGS.filterableAttributes` дополнен новыми полями.
+- `search-reindex.processor.ts`: `LISTING_SELECT` включает `partCompat: { select: { brandId, modelId } }`.
+
+Существующий поток реиндекса (`emitListingChanged` → BullMQ `listing.promotion-changed` → worker) работает без изменений: те же payload и jobId.
+
+### Back-compat
+
+- Существующие e2e и unit-тесты `listings.*` зелёные без правок (340/340 в apps/api, 36/36 в apps/worker).
+- `POST /v1/listings` без `kind` → `kind=VEHICLE` по умолчанию (Prisma).
+- `GET /v1/listings` без part-фильтров → выдача всех типов (как до W12). Старые клиенты, не знающие о `kind`, видят и авто, и запчасти — но они и не фильтруют, так что это согласовано с продуктовым решением (см. `PARTS-PLAN.md` §5.1, переключатель `Авто|Запчасти` в шапке).
+- `ListingDto` дополнен полями `kind` (default `VEHICLE`), `partCondition?`, `partOriginality?`, `partNumber?`, `partBrand?`, `partCategorySlug?`, `compatibleVehicles?` — все nullable/optional. Старые клиенты их просто игнорируют.
+
+## [track-W14] Dealer type & Dismantlers
+
+Управление типом дилерского профиля и публичный листинг разборок. Поле
+`DealerProfile.type: DealerType` уже добавлено в W11 (миграция
+`20260511101033_w11_parts_foundation`); W14 добавляет API и UI.
+
+### Enum `DealerType`
+
+`DEALERSHIP | DISMANTLING | PARTS_SHOP | SERVICE_STATION`. В W14 SERVICE_STATION
+не доступен для self-assign дилером (V2-only, см. `PARTS-PLAN.md` §6); admin
+видит и фильтрует все четыре варианта.
+
+### `GET /v1/me/dealer-profile`
+
+Auth required. Возвращает приватный профиль текущего пользователя:
+
+```json
+{ "type": "DEALERSHIP", "companyName": "...", "status": "ACTIVE" }
+```
+
+`404 dealer_profile_not_found` — если у пользователя нет `DealerProfile`.
+
+### `PATCH /v1/me/dealer-profile`
+
+Auth required. Только владелец `DealerProfile`. Body:
+
+```json
+{ "type": "DISMANTLING" }
+```
+
+- Допустимые значения: `DEALERSHIP | DISMANTLING | PARTS_SHOP`.
+- `SERVICE_STATION` → `400 dealer_type_not_self_assignable` (V2).
+- Не-дилер → `403 dealer_profile_required`.
+- Невалидный тип → `422 validation`.
+
+Response: `{ "type": "DISMANTLING" }`.
+
+### `GET /v1/dealers`
+
+Public. Query: `type?`, `regionId?`, `cursor?`, `limit?` (default 20, max 100).
+
+- Возвращает только `DealerProfile.status = ACTIVE`.
+- `regionId` резолвится в `User.region` (имя региона) — фильтрует профили
+  владельцев с указанным регионом.
+- `listingsCount` — count активных публикаций `kind=PART` владельца.
+- Пагинация cursor-based по `id` desc.
+
+```json
+{
+  "items": [
+    {
+      "userId": "...",
+      "name": "Магомед",
+      "avatarUrl": null,
+      "type": "DISMANTLING",
+      "companyName": "Авторазборка №1",
+      "region": "Дагестан",
+      "city": "Махачкала",
+      "regionId": "...",
+      "listingsCount": 12,
+      "createdAt": "2026-04-10T08:00:00.000Z"
+    }
+  ],
+  "page": { "nextCursor": null, "limit": 20 }
+}
+```
+
+### `GET /v1/users/:id` — расширение (additive)
+
+В ответ добавлено опциональное поле `dealerType: DealerType | null`. Заполнено
+только если у пользователя есть `DealerProfile.status = ACTIVE`. Используется
+SellerPage для отрисовки `DealerTypeBadge`. Старые клиенты игнорируют поле —
+изменение back-compat.

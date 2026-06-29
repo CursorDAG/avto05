@@ -1,0 +1,9 @@
+# Default owners — заменить на реальные команды/логины при настройке репозитория.
+* @avto05/core
+
+# Контракты — изменения только через ревью архитектора.
+/docs/                       @avto05/architects
+/packages/config/            @avto05/architects
+/packages/ui/                @avto05/design
+/infra/                      @avto05/devops
+/.github/                    @avto05/devops

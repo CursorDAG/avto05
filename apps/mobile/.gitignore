@@ -1,0 +1,25 @@
+node_modules/
+.expo/
+.expo-shared/
+dist/
+build/
+web-build/
+*.tsbuildinfo
+
+# Native build outputs
+android/
+ios/
+*.jks
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Misc
+.DS_Store
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.env.local
+.env.*.local
+*.log

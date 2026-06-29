@@ -1,0 +1,11 @@
+{
+  "extends": "@avto05/config/tsconfig/react-library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"],
+  "exclude": ["node_modules", "dist", ".turbo", ".storybook", "**/*.stories.tsx"]
+}

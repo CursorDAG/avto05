@@ -1,0 +1,63 @@
+# Whitelist моделей, обязательных к включению в models.csv.
+# Sanity-check (validate-catalog.ts) падает, если хоть одна priority-строка
+# отсутствует. Фокус на ТОП-продажах в Республике Дагестан / СКФО за 2018-2025.
+#
+# Формат: <brand_slug>/<model_slug>, по одной паре на строку. Комментарии — после #.
+
+# --- LADA: ядро вторички в Дагестане ---
+lada/granta
+lada/vesta
+lada/niva
+lada/largus
+lada/xray
+
+# --- Японцы (массовые) ---
+toyota/camry
+toyota/corolla
+toyota/rav4
+toyota/land-cruiser
+nissan/qashqai
+nissan/x-trail
+nissan/almera
+
+# --- Корейцы (топ-продажи в РФ за 2018-2022) ---
+hyundai/solaris
+hyundai/creta
+hyundai/tucson
+kia/rio
+kia/sportage
+kia/optima
+kia/cerato
+
+# --- Немцы (премиум, активная вторичка) ---
+bmw/3-series
+bmw/5-series
+bmw/x5
+mercedes-benz/e-class
+mercedes-benz/c-class
+volkswagen/polo
+volkswagen/tiguan
+volkswagen/passat
+audi/a4
+audi/q5
+
+# --- Французы / чехи / прочие массовые ---
+renault/logan
+renault/duster
+renault/sandero
+skoda/octavia
+skoda/rapid
+ford/focus
+mitsubishi/outlander
+
+# --- Китайские (растущая доля рынка 2023-2025) ---
+haval/jolion
+haval/f7
+chery/tiggo-7-pro
+chery/tiggo-4
+geely/coolray
+changan/cs35plus
+
+# --- Российские утилитарные ---
+uaz/patriot
+gaz/gazelle-next

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 64" role="img" aria-label="Avto05.ru" fill="none">
+  <text x="0" y="46" font-family="Inter, &quot;Segoe UI&quot;, system-ui, -apple-system, Roboto, sans-serif" font-weight="900" font-size="44" letter-spacing="-2" fill="#FFFFFF">Avto</text>
+  <rect x="108" y="12" width="80" height="44" rx="11" fill="#FFFFFF"/>
+  <text x="148" y="46" font-family="Inter, &quot;Segoe UI&quot;, system-ui, -apple-system, Roboto, sans-serif" font-weight="900" font-size="34" letter-spacing="-2" fill="#0F172A" text-anchor="middle">05</text>
+  <text x="194" y="46" font-family="Inter, &quot;Segoe UI&quot;, system-ui, -apple-system, Roboto, sans-serif" font-weight="700" font-size="22" letter-spacing="-0.3" fill="#FFFFFF">.ru</text>
+</svg>

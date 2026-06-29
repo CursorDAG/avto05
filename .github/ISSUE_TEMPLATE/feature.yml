@@ -1,0 +1,46 @@
+name: Feature request
+description: Предложить новую функциональность
+title: '[feat]: '
+labels: ['feature', 'triage']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Проблема пользователя
+      description: Какую боль решает фича?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативы
+  - type: dropdown
+    id: track
+    attributes:
+      label: Трек
+      options:
+        - 'F0 Foundation'
+        - 'A Auth & Verification'
+        - 'B Catalog & Geo'
+        - 'C Listings'
+        - 'D Search'
+        - 'E Chat'
+        - 'F Media'
+        - 'G Moderation'
+        - 'H Billing'
+        - 'Прочее'
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Definition of Done — пункты, по которым проверим.
+    validations:
+      required: true

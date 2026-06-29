@@ -1,0 +1,13 @@
+{
+  "extends": "@avto05/config/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "prisma/seed/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "dist", ".turbo", "scripts/__tests__/parts-validators.spec.ts", "scripts/__tests__/dealer-validators.spec.ts"]
+}

@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+build/
+.next/
+.turbo/
+out/
+coverage/
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Storybook
+storybook-static/
+
+# Prisma
+*.db
+*.db-journal
+
+# Misc
+.cache/
+*.pem
+
+# Sensitive
+connections.md
+ORCHESTRATOR-NEEDS-YOU.txt
+.orchestrator/

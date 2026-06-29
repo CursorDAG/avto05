@@ -1,0 +1,438 @@
+brand_slug,slug,name,body_types_csv,year_start,year_end,source_url
+lada,granta,Granta,SEDAN|HATCHBACK,2011,,https://en.wikipedia.org/wiki/Lada_Granta
+lada,vesta,Vesta,SEDAN|WAGON,2015,,https://en.wikipedia.org/wiki/Lada_Vesta
+lada,niva,Niva,SUV,1977,,https://en.wikipedia.org/wiki/Lada_Niva
+lada,largus,Largus,WAGON|MINIVAN,2012,,https://en.wikipedia.org/wiki/Lada_Largus
+lada,xray,XRAY,HATCHBACK|CROSSOVER,2015,2022,https://en.wikipedia.org/wiki/Lada_Xray
+lada,kalina,Kalina,HATCHBACK|SEDAN|WAGON,2004,2018,https://en.wikipedia.org/wiki/Lada_Kalina
+lada,priora,Priora,SEDAN|HATCHBACK|WAGON,2007,2018,https://en.wikipedia.org/wiki/Lada_Priora
+lada,samara,Samara,HATCHBACK|SEDAN,1984,2013,https://en.wikipedia.org/wiki/Lada_Samara
+lada,2107,2107,SEDAN,1982,2012,https://en.wikipedia.org/wiki/VAZ-2107
+lada,2105,2105,SEDAN,1979,2010,https://en.wikipedia.org/wiki/VAZ-2105
+lada,2106,2106,SEDAN,1976,2006,https://en.wikipedia.org/wiki/VAZ-2106
+lada,2108,2108,HATCHBACK,1984,2003,https://en.wikipedia.org/wiki/Lada_Samara
+lada,2109,2109,HATCHBACK,1987,2004,https://en.wikipedia.org/wiki/Lada_Samara
+lada,21099,21099,SEDAN,1990,2004,https://en.wikipedia.org/wiki/Lada_Samara
+lada,2110,2110,SEDAN,1995,2007,https://en.wikipedia.org/wiki/Lada_110
+lada,2111,2111,WAGON,1997,2009,https://en.wikipedia.org/wiki/Lada_110
+lada,2112,2112,HATCHBACK,1999,2009,https://en.wikipedia.org/wiki/Lada_110
+lada,2113,2113,HATCHBACK,2004,2013,https://en.wikipedia.org/wiki/Lada_Samara
+lada,2114,2114,HATCHBACK,2003,2013,https://en.wikipedia.org/wiki/Lada_Samara
+lada,2115,2115,SEDAN,1997,2012,https://en.wikipedia.org/wiki/Lada_Samara
+lada,niva-travel,Niva Travel,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Lada_Niva_Travel
+uaz,patriot,Patriot,SUV,2005,,https://en.wikipedia.org/wiki/UAZ_Patriot
+uaz,hunter,Hunter,SUV,2003,,https://en.wikipedia.org/wiki/UAZ_Hunter
+uaz,pickup,Pickup,PICKUP,2008,,https://en.wikipedia.org/wiki/UAZ_Pickup
+uaz,profi,Profi,PICKUP,2017,,https://en.wikipedia.org/wiki/UAZ_Profi
+uaz,452,452 (Буханка),MINIVAN,1965,,https://en.wikipedia.org/wiki/UAZ-452
+gaz,gazelle,Gazelle,MINIVAN|PICKUP,1994,,https://en.wikipedia.org/wiki/GAZelle
+gaz,gazelle-next,Gazelle Next,MINIVAN|PICKUP,2013,,https://en.wikipedia.org/wiki/GAZelle_Next
+gaz,sobol,Sobol,MINIVAN,1998,,https://en.wikipedia.org/wiki/GAZ_Sobol
+gaz,volga,Volga,SEDAN,1956,2010,https://en.wikipedia.org/wiki/GAZ_Volga
+gaz,siber,Siber,SEDAN,2008,2010,https://en.wikipedia.org/wiki/GAZ_Siber
+moskvich,412,412,SEDAN,1967,1976,https://en.wikipedia.org/wiki/Moskvitch_412
+moskvich,2141,2141,HATCHBACK,1986,2003,https://en.wikipedia.org/wiki/Moskvitch_2141
+moskvich,3,3,CROSSOVER,2022,,https://en.wikipedia.org/wiki/Moskvich_3
+moskvich,6,6,SEDAN,2023,,https://en.wikipedia.org/wiki/Moskvich_6
+aurus,senat,Senat,SEDAN,2018,,https://en.wikipedia.org/wiki/Aurus_Senat
+aurus,komendant,Komendant,SUV,2022,,https://en.wikipedia.org/wiki/Aurus_Komendant
+toyota,camry,Camry,SEDAN,1982,,https://en.wikipedia.org/wiki/Toyota_Camry
+toyota,corolla,Corolla,SEDAN|HATCHBACK|WAGON,1966,,https://en.wikipedia.org/wiki/Toyota_Corolla
+toyota,rav4,RAV4,SUV|CROSSOVER,1994,,https://en.wikipedia.org/wiki/Toyota_RAV4
+toyota,land-cruiser,Land Cruiser,SUV,1951,,https://en.wikipedia.org/wiki/Toyota_Land_Cruiser
+toyota,land-cruiser-prado,Land Cruiser Prado,SUV,1996,,https://en.wikipedia.org/wiki/Toyota_Land_Cruiser_Prado
+toyota,highlander,Highlander,CROSSOVER,2000,,https://en.wikipedia.org/wiki/Toyota_Highlander
+toyota,avensis,Avensis,SEDAN|WAGON,1997,2018,https://en.wikipedia.org/wiki/Toyota_Avensis
+toyota,yaris,Yaris,HATCHBACK|SEDAN,1999,,https://en.wikipedia.org/wiki/Toyota_Yaris
+toyota,auris,Auris,HATCHBACK,2006,2018,https://en.wikipedia.org/wiki/Toyota_Auris
+toyota,fortuner,Fortuner,SUV,2004,,https://en.wikipedia.org/wiki/Toyota_Fortuner
+toyota,hilux,Hilux,PICKUP,1968,,https://en.wikipedia.org/wiki/Toyota_Hilux
+toyota,crown,Crown,SEDAN,1955,,https://en.wikipedia.org/wiki/Toyota_Crown
+toyota,mark-ii,Mark II,SEDAN,1968,2007,https://en.wikipedia.org/wiki/Toyota_Mark_II
+toyota,supra,Supra,COUPE,1978,,https://en.wikipedia.org/wiki/Toyota_Supra
+toyota,celica,Celica,COUPE,1970,2006,https://en.wikipedia.org/wiki/Toyota_Celica
+toyota,prius,Prius,HATCHBACK|LIFTBACK,1997,,https://en.wikipedia.org/wiki/Toyota_Prius
+toyota,previa,Previa,MINIVAN,1990,2019,https://en.wikipedia.org/wiki/Toyota_Previa
+toyota,alphard,Alphard,MINIVAN,2002,,https://en.wikipedia.org/wiki/Toyota_Alphard
+toyota,venza,Venza,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Toyota_Venza
+toyota,c-hr,C-HR,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Toyota_C-HR
+honda,civic,Civic,SEDAN|HATCHBACK|COUPE,1972,,https://en.wikipedia.org/wiki/Honda_Civic
+honda,accord,Accord,SEDAN|COUPE,1976,,https://en.wikipedia.org/wiki/Honda_Accord
+honda,cr-v,CR-V,CROSSOVER,1995,,https://en.wikipedia.org/wiki/Honda_CR-V
+honda,pilot,Pilot,SUV,2002,,https://en.wikipedia.org/wiki/Honda_Pilot
+honda,fit,Fit,HATCHBACK,2001,,https://en.wikipedia.org/wiki/Honda_Fit
+honda,hr-v,HR-V,CROSSOVER,1998,,https://en.wikipedia.org/wiki/Honda_HR-V
+honda,odyssey,Odyssey,MINIVAN,1994,,https://en.wikipedia.org/wiki/Honda_Odyssey
+honda,legend,Legend,SEDAN,1985,,https://en.wikipedia.org/wiki/Honda_Legend
+nissan,qashqai,Qashqai,CROSSOVER,2006,,https://en.wikipedia.org/wiki/Nissan_Qashqai
+nissan,x-trail,X-Trail,CROSSOVER|SUV,2000,,https://en.wikipedia.org/wiki/Nissan_X-Trail
+nissan,almera,Almera,SEDAN,1995,,https://en.wikipedia.org/wiki/Nissan_Almera
+nissan,juke,Juke,CROSSOVER,2010,,https://en.wikipedia.org/wiki/Nissan_Juke
+nissan,murano,Murano,CROSSOVER,2002,,https://en.wikipedia.org/wiki/Nissan_Murano
+nissan,patrol,Patrol,SUV,1951,,https://en.wikipedia.org/wiki/Nissan_Patrol
+nissan,pathfinder,Pathfinder,SUV,1985,,https://en.wikipedia.org/wiki/Nissan_Pathfinder
+nissan,terrano,Terrano,SUV,1986,2017,https://en.wikipedia.org/wiki/Nissan_Terrano
+nissan,teana,Teana,SEDAN,2003,,https://en.wikipedia.org/wiki/Nissan_Teana
+nissan,note,Note,HATCHBACK,2004,,https://en.wikipedia.org/wiki/Nissan_Note
+nissan,tiida,Tiida,SEDAN|HATCHBACK,2004,,https://en.wikipedia.org/wiki/Nissan_Tiida
+nissan,sentra,Sentra,SEDAN,1982,,https://en.wikipedia.org/wiki/Nissan_Sentra
+nissan,micra,Micra,HATCHBACK,1982,,https://en.wikipedia.org/wiki/Nissan_Micra
+nissan,navara,Navara,PICKUP,1985,,https://en.wikipedia.org/wiki/Nissan_Navara
+nissan,gtr,GT-R,COUPE,2007,,https://en.wikipedia.org/wiki/Nissan_GT-R
+nissan,350z,350Z,COUPE,2002,2008,https://en.wikipedia.org/wiki/Nissan_350Z
+nissan,370z,370Z,COUPE,2009,2020,https://en.wikipedia.org/wiki/Nissan_370Z
+nissan,leaf,Leaf,HATCHBACK,2010,,https://en.wikipedia.org/wiki/Nissan_Leaf
+mazda,3,3,SEDAN|HATCHBACK,2003,,https://en.wikipedia.org/wiki/Mazda3
+mazda,6,6,SEDAN|WAGON,2002,,https://en.wikipedia.org/wiki/Mazda6
+mazda,cx-3,CX-3,CROSSOVER,2015,,https://en.wikipedia.org/wiki/Mazda_CX-3
+mazda,cx-5,CX-5,CROSSOVER,2012,,https://en.wikipedia.org/wiki/Mazda_CX-5
+mazda,cx-7,CX-7,CROSSOVER,2006,2012,https://en.wikipedia.org/wiki/Mazda_CX-7
+mazda,cx-9,CX-9,CROSSOVER,2006,,https://en.wikipedia.org/wiki/Mazda_CX-9
+mazda,cx-30,CX-30,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Mazda_CX-30
+mazda,mx-5,MX-5,CABRIO,1989,,https://en.wikipedia.org/wiki/Mazda_MX-5
+mazda,mpv,MPV,MINIVAN,1989,2016,https://en.wikipedia.org/wiki/Mazda_MPV
+mazda,bt-50,BT-50,PICKUP,2006,,https://en.wikipedia.org/wiki/Mazda_BT-50
+mitsubishi,outlander,Outlander,CROSSOVER,2001,,https://en.wikipedia.org/wiki/Mitsubishi_Outlander
+mitsubishi,pajero,Pajero,SUV,1981,2021,https://en.wikipedia.org/wiki/Mitsubishi_Pajero
+mitsubishi,pajero-sport,Pajero Sport,SUV,1996,,https://en.wikipedia.org/wiki/Mitsubishi_Pajero_Sport
+mitsubishi,asx,ASX,CROSSOVER,2010,,https://en.wikipedia.org/wiki/Mitsubishi_ASX
+mitsubishi,lancer,Lancer,SEDAN,1973,2017,https://en.wikipedia.org/wiki/Mitsubishi_Lancer
+mitsubishi,eclipse-cross,Eclipse Cross,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Mitsubishi_Eclipse_Cross
+mitsubishi,l200,L200,PICKUP,1978,,https://en.wikipedia.org/wiki/Mitsubishi_L200
+mitsubishi,galant,Galant,SEDAN,1969,2012,https://en.wikipedia.org/wiki/Mitsubishi_Galant
+mitsubishi,carisma,Carisma,SEDAN|HATCHBACK,1995,2004,https://en.wikipedia.org/wiki/Mitsubishi_Carisma
+mitsubishi,delica,Delica,MINIVAN,1968,,https://en.wikipedia.org/wiki/Mitsubishi_Delica
+suzuki,swift,Swift,HATCHBACK,1983,,https://en.wikipedia.org/wiki/Suzuki_Swift
+suzuki,sx4,SX4,CROSSOVER|SEDAN,2006,,https://en.wikipedia.org/wiki/Suzuki_SX4
+suzuki,grand-vitara,Grand Vitara,CROSSOVER|SUV,1998,,https://en.wikipedia.org/wiki/Suzuki_Grand_Vitara
+suzuki,vitara,Vitara,CROSSOVER,1988,,https://en.wikipedia.org/wiki/Suzuki_Vitara
+suzuki,jimny,Jimny,SUV,1970,,https://en.wikipedia.org/wiki/Suzuki_Jimny
+suzuki,baleno,Baleno,SEDAN|HATCHBACK,1995,,https://en.wikipedia.org/wiki/Suzuki_Baleno
+subaru,forester,Forester,CROSSOVER|SUV,1997,,https://en.wikipedia.org/wiki/Subaru_Forester
+subaru,outback,Outback,WAGON|CROSSOVER,1994,,https://en.wikipedia.org/wiki/Subaru_Outback
+subaru,impreza,Impreza,SEDAN|HATCHBACK,1992,,https://en.wikipedia.org/wiki/Subaru_Impreza
+subaru,legacy,Legacy,SEDAN|WAGON,1989,,https://en.wikipedia.org/wiki/Subaru_Legacy
+subaru,xv,XV,CROSSOVER,2011,,https://en.wikipedia.org/wiki/Subaru_XV
+subaru,tribeca,Tribeca,CROSSOVER,2005,2014,https://en.wikipedia.org/wiki/Subaru_Tribeca
+subaru,brz,BRZ,COUPE,2012,,https://en.wikipedia.org/wiki/Subaru_BRZ
+subaru,wrx,WRX,SEDAN,2014,,https://en.wikipedia.org/wiki/Subaru_WRX
+lexus,rx,RX,CROSSOVER|SUV,1998,,https://en.wikipedia.org/wiki/Lexus_RX
+lexus,nx,NX,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Lexus_NX
+lexus,lx,LX,SUV,1995,,https://en.wikipedia.org/wiki/Lexus_LX
+lexus,gx,GX,SUV,2002,,https://en.wikipedia.org/wiki/Lexus_GX
+lexus,es,ES,SEDAN,1989,,https://en.wikipedia.org/wiki/Lexus_ES
+lexus,is,IS,SEDAN,1998,,https://en.wikipedia.org/wiki/Lexus_IS
+lexus,ls,LS,SEDAN,1989,,https://en.wikipedia.org/wiki/Lexus_LS
+lexus,gs,GS,SEDAN,1991,2020,https://en.wikipedia.org/wiki/Lexus_GS
+lexus,ux,UX,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Lexus_UX
+lexus,rc,RC,COUPE,2014,,https://en.wikipedia.org/wiki/Lexus_RC
+infiniti,fx,FX,CROSSOVER,2003,2013,https://en.wikipedia.org/wiki/Infiniti_FX
+infiniti,qx70,QX70,CROSSOVER,2013,2017,https://en.wikipedia.org/wiki/Infiniti_QX70
+infiniti,qx80,QX80,SUV,2010,,https://en.wikipedia.org/wiki/Infiniti_QX80
+infiniti,qx60,QX60,CROSSOVER,2013,,https://en.wikipedia.org/wiki/Infiniti_QX60
+infiniti,qx50,QX50,CROSSOVER,2013,,https://en.wikipedia.org/wiki/Infiniti_QX50
+infiniti,q50,Q50,SEDAN,2013,,https://en.wikipedia.org/wiki/Infiniti_Q50
+infiniti,q70,Q70,SEDAN,2013,2019,https://en.wikipedia.org/wiki/Infiniti_Q70
+isuzu,d-max,D-Max,PICKUP,2002,,https://en.wikipedia.org/wiki/Isuzu_D-Max
+isuzu,mu-x,MU-X,SUV,2013,,https://en.wikipedia.org/wiki/Isuzu_MU-X
+hyundai,solaris,Solaris,SEDAN|HATCHBACK,2010,2022,https://en.wikipedia.org/wiki/Hyundai_Solaris
+hyundai,creta,Creta,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Hyundai_Creta
+hyundai,tucson,Tucson,CROSSOVER,2004,,https://en.wikipedia.org/wiki/Hyundai_Tucson
+hyundai,santa-fe,Santa Fe,CROSSOVER|SUV,2000,,https://en.wikipedia.org/wiki/Hyundai_Santa_Fe
+hyundai,elantra,Elantra,SEDAN,1990,,https://en.wikipedia.org/wiki/Hyundai_Elantra
+hyundai,accent,Accent,SEDAN|HATCHBACK,1994,,https://en.wikipedia.org/wiki/Hyundai_Accent
+hyundai,sonata,Sonata,SEDAN,1985,,https://en.wikipedia.org/wiki/Hyundai_Sonata
+hyundai,i20,i20,HATCHBACK,2008,,https://en.wikipedia.org/wiki/Hyundai_i20
+hyundai,i30,i30,HATCHBACK|WAGON,2007,,https://en.wikipedia.org/wiki/Hyundai_i30
+hyundai,i40,i40,SEDAN|WAGON,2011,2019,https://en.wikipedia.org/wiki/Hyundai_i40
+hyundai,ix35,ix35,CROSSOVER,2009,2015,https://en.wikipedia.org/wiki/Hyundai_ix35
+hyundai,palisade,Palisade,SUV,2018,,https://en.wikipedia.org/wiki/Hyundai_Palisade
+hyundai,h1,H-1,MINIVAN,1997,2021,https://en.wikipedia.org/wiki/Hyundai_Starex
+hyundai,getz,Getz,HATCHBACK,2002,2011,https://en.wikipedia.org/wiki/Hyundai_Getz
+hyundai,veloster,Veloster,HATCHBACK|COUPE,2011,2022,https://en.wikipedia.org/wiki/Hyundai_Veloster
+kia,rio,Rio,SEDAN|HATCHBACK,1999,,https://en.wikipedia.org/wiki/Kia_Rio
+kia,sportage,Sportage,CROSSOVER,1993,,https://en.wikipedia.org/wiki/Kia_Sportage
+kia,optima,Optima,SEDAN,2000,2020,https://en.wikipedia.org/wiki/Kia_Optima
+kia,cerato,Cerato,SEDAN,2003,,https://en.wikipedia.org/wiki/Kia_Cerato
+kia,sorento,Sorento,CROSSOVER|SUV,2002,,https://en.wikipedia.org/wiki/Kia_Sorento
+kia,soul,Soul,HATCHBACK|CROSSOVER,2008,,https://en.wikipedia.org/wiki/Kia_Soul
+kia,picanto,Picanto,HATCHBACK,2003,,https://en.wikipedia.org/wiki/Kia_Picanto
+kia,ceed,Ceed,HATCHBACK|WAGON,2006,,https://en.wikipedia.org/wiki/Kia_Ceed
+kia,seltos,Seltos,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Kia_Seltos
+kia,carnival,Carnival,MINIVAN,1998,,https://en.wikipedia.org/wiki/Kia_Carnival
+kia,mohave,Mohave,SUV,2008,,https://en.wikipedia.org/wiki/Kia_Mohave
+kia,stinger,Stinger,LIFTBACK,2017,2023,https://en.wikipedia.org/wiki/Kia_Stinger
+kia,k5,K5,SEDAN,2020,,https://en.wikipedia.org/wiki/Kia_K5
+genesis,g70,G70,SEDAN,2017,,https://en.wikipedia.org/wiki/Genesis_G70
+genesis,g80,G80,SEDAN,2016,,https://en.wikipedia.org/wiki/Genesis_G80
+genesis,g90,G90,SEDAN,2015,,https://en.wikipedia.org/wiki/Genesis_G90
+genesis,gv70,GV70,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Genesis_GV70
+genesis,gv80,GV80,SUV,2020,,https://en.wikipedia.org/wiki/Genesis_GV80
+bmw,1-series,1 Series,HATCHBACK,2004,,https://en.wikipedia.org/wiki/BMW_1_Series
+bmw,2-series,2 Series,COUPE|MINIVAN,2014,,https://en.wikipedia.org/wiki/BMW_2_Series
+bmw,3-series,3 Series,SEDAN|WAGON|COUPE,1975,,https://en.wikipedia.org/wiki/BMW_3_Series
+bmw,4-series,4 Series,COUPE|CABRIO,2013,,https://en.wikipedia.org/wiki/BMW_4_Series
+bmw,5-series,5 Series,SEDAN|WAGON,1972,,https://en.wikipedia.org/wiki/BMW_5_Series
+bmw,6-series,6 Series,COUPE|CABRIO|LIFTBACK,1976,,https://en.wikipedia.org/wiki/BMW_6_Series
+bmw,7-series,7 Series,SEDAN,1977,,https://en.wikipedia.org/wiki/BMW_7_Series
+bmw,8-series,8 Series,COUPE|CABRIO,1989,,https://en.wikipedia.org/wiki/BMW_8_Series
+bmw,x1,X1,CROSSOVER,2009,,https://en.wikipedia.org/wiki/BMW_X1
+bmw,x2,X2,CROSSOVER,2017,,https://en.wikipedia.org/wiki/BMW_X2
+bmw,x3,X3,CROSSOVER|SUV,2003,,https://en.wikipedia.org/wiki/BMW_X3
+bmw,x4,X4,CROSSOVER,2014,,https://en.wikipedia.org/wiki/BMW_X4
+bmw,x5,X5,SUV,1999,,https://en.wikipedia.org/wiki/BMW_X5
+bmw,x6,X6,SUV,2008,,https://en.wikipedia.org/wiki/BMW_X6
+bmw,x7,X7,SUV,2018,,https://en.wikipedia.org/wiki/BMW_X7
+bmw,z4,Z4,CABRIO,2002,,https://en.wikipedia.org/wiki/BMW_Z4
+bmw,m3,M3,SEDAN|COUPE,1986,,https://en.wikipedia.org/wiki/BMW_M3
+bmw,m5,M5,SEDAN,1985,,https://en.wikipedia.org/wiki/BMW_M5
+bmw,i3,i3,HATCHBACK,2013,2022,https://en.wikipedia.org/wiki/BMW_i3
+bmw,i8,i8,COUPE,2014,2020,https://en.wikipedia.org/wiki/BMW_i8
+mercedes-benz,a-class,A-Class,HATCHBACK|SEDAN,1997,,https://en.wikipedia.org/wiki/Mercedes-Benz_A-Class
+mercedes-benz,b-class,B-Class,MINIVAN,2005,2024,https://en.wikipedia.org/wiki/Mercedes-Benz_B-Class
+mercedes-benz,c-class,C-Class,SEDAN|WAGON|COUPE,1993,,https://en.wikipedia.org/wiki/Mercedes-Benz_C-Class
+mercedes-benz,e-class,E-Class,SEDAN|WAGON|COUPE|CABRIO,1985,,https://en.wikipedia.org/wiki/Mercedes-Benz_E-Class
+mercedes-benz,s-class,S-Class,SEDAN,1972,,https://en.wikipedia.org/wiki/Mercedes-Benz_S-Class
+mercedes-benz,cls,CLS,SEDAN|COUPE,2004,,https://en.wikipedia.org/wiki/Mercedes-Benz_CLS-Class
+mercedes-benz,cla,CLA,SEDAN,2013,,https://en.wikipedia.org/wiki/Mercedes-Benz_CLA-Class
+mercedes-benz,gla,GLA,CROSSOVER,2013,,https://en.wikipedia.org/wiki/Mercedes-Benz_GLA-Class
+mercedes-benz,glb,GLB,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Mercedes-Benz_GLB-Class
+mercedes-benz,glc,GLC,CROSSOVER,2015,,https://en.wikipedia.org/wiki/Mercedes-Benz_GLC-Class
+mercedes-benz,gle,GLE,SUV|COUPE,2015,,https://en.wikipedia.org/wiki/Mercedes-Benz_GLE-Class
+mercedes-benz,gls,GLS,SUV,2015,,https://en.wikipedia.org/wiki/Mercedes-Benz_GLS-Class
+mercedes-benz,g-class,G-Class,SUV,1979,,https://en.wikipedia.org/wiki/Mercedes-Benz_G-Class
+mercedes-benz,v-class,V-Class,MINIVAN,1996,,https://en.wikipedia.org/wiki/Mercedes-Benz_V-Class
+mercedes-benz,ml,M-Class,SUV,1997,2015,https://en.wikipedia.org/wiki/Mercedes-Benz_M-Class
+mercedes-benz,gl,GL,SUV,2006,2015,https://en.wikipedia.org/wiki/Mercedes-Benz_GL-Class
+mercedes-benz,amg-gt,AMG GT,COUPE,2014,,https://en.wikipedia.org/wiki/Mercedes-AMG_GT
+mercedes-benz,sl,SL,CABRIO,1954,,https://en.wikipedia.org/wiki/Mercedes-Benz_SL-Class
+mercedes-benz,slk,SLK,CABRIO,1996,2020,https://en.wikipedia.org/wiki/Mercedes-Benz_SLK-Class
+mercedes-benz,eqs,EQS,SEDAN,2021,,https://en.wikipedia.org/wiki/Mercedes-Benz_EQS
+audi,a1,A1,HATCHBACK,2010,,https://en.wikipedia.org/wiki/Audi_A1
+audi,a3,A3,HATCHBACK|SEDAN,1996,,https://en.wikipedia.org/wiki/Audi_A3
+audi,a4,A4,SEDAN|WAGON,1994,,https://en.wikipedia.org/wiki/Audi_A4
+audi,a5,A5,COUPE|LIFTBACK|CABRIO,2007,,https://en.wikipedia.org/wiki/Audi_A5
+audi,a6,A6,SEDAN|WAGON,1994,,https://en.wikipedia.org/wiki/Audi_A6
+audi,a7,A7,LIFTBACK,2010,,https://en.wikipedia.org/wiki/Audi_A7
+audi,a8,A8,SEDAN,1994,,https://en.wikipedia.org/wiki/Audi_A8
+audi,q2,Q2,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Audi_Q2
+audi,q3,Q3,CROSSOVER,2011,,https://en.wikipedia.org/wiki/Audi_Q3
+audi,q5,Q5,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Audi_Q5
+audi,q7,Q7,SUV,2005,,https://en.wikipedia.org/wiki/Audi_Q7
+audi,q8,Q8,SUV,2018,,https://en.wikipedia.org/wiki/Audi_Q8
+audi,tt,TT,COUPE|CABRIO,1998,2023,https://en.wikipedia.org/wiki/Audi_TT
+audi,r8,R8,COUPE,2006,,https://en.wikipedia.org/wiki/Audi_R8
+audi,e-tron,e-tron,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Audi_e-tron
+audi,100,100,SEDAN,1968,1997,https://en.wikipedia.org/wiki/Audi_100
+audi,80,80,SEDAN,1966,1996,https://en.wikipedia.org/wiki/Audi_80
+volkswagen,polo,Polo,SEDAN|HATCHBACK,1975,,https://en.wikipedia.org/wiki/Volkswagen_Polo
+volkswagen,golf,Golf,HATCHBACK|WAGON,1974,,https://en.wikipedia.org/wiki/Volkswagen_Golf
+volkswagen,jetta,Jetta,SEDAN,1979,,https://en.wikipedia.org/wiki/Volkswagen_Jetta
+volkswagen,passat,Passat,SEDAN|WAGON,1973,,https://en.wikipedia.org/wiki/Volkswagen_Passat
+volkswagen,tiguan,Tiguan,CROSSOVER,2007,,https://en.wikipedia.org/wiki/Volkswagen_Tiguan
+volkswagen,touareg,Touareg,SUV,2002,,https://en.wikipedia.org/wiki/Volkswagen_Touareg
+volkswagen,touran,Touran,MINIVAN,2003,,https://en.wikipedia.org/wiki/Volkswagen_Touran
+volkswagen,caddy,Caddy,MINIVAN,1979,,https://en.wikipedia.org/wiki/Volkswagen_Caddy
+volkswagen,transporter,Transporter,MINIVAN,1950,,https://en.wikipedia.org/wiki/Volkswagen_Transporter
+volkswagen,multivan,Multivan,MINIVAN,1985,,https://en.wikipedia.org/wiki/Volkswagen_Multivan
+volkswagen,amarok,Amarok,PICKUP,2010,,https://en.wikipedia.org/wiki/Volkswagen_Amarok
+volkswagen,arteon,Arteon,LIFTBACK,2017,,https://en.wikipedia.org/wiki/Volkswagen_Arteon
+volkswagen,cc,CC,SEDAN,2008,2016,https://en.wikipedia.org/wiki/Volkswagen_CC
+volkswagen,tiguan-allspace,Tiguan Allspace,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Volkswagen_Tiguan_Allspace
+volkswagen,teramont,Teramont,SUV,2017,,https://en.wikipedia.org/wiki/Volkswagen_Teramont
+volkswagen,id4,ID.4,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Volkswagen_ID.4
+volkswagen,beetle,Beetle,HATCHBACK,1998,2019,https://en.wikipedia.org/wiki/Volkswagen_New_Beetle
+porsche,911,911,COUPE|CABRIO,1963,,https://en.wikipedia.org/wiki/Porsche_911
+porsche,cayenne,Cayenne,SUV,2002,,https://en.wikipedia.org/wiki/Porsche_Cayenne
+porsche,macan,Macan,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Porsche_Macan
+porsche,panamera,Panamera,LIFTBACK|SEDAN,2009,,https://en.wikipedia.org/wiki/Porsche_Panamera
+porsche,boxster,Boxster,CABRIO,1996,,https://en.wikipedia.org/wiki/Porsche_Boxster
+porsche,cayman,Cayman,COUPE,2005,,https://en.wikipedia.org/wiki/Porsche_Cayman
+porsche,taycan,Taycan,SEDAN,2019,,https://en.wikipedia.org/wiki/Porsche_Taycan
+opel,astra,Astra,HATCHBACK|SEDAN|WAGON,1991,,https://en.wikipedia.org/wiki/Opel_Astra
+opel,corsa,Corsa,HATCHBACK,1982,,https://en.wikipedia.org/wiki/Opel_Corsa
+opel,insignia,Insignia,SEDAN|WAGON,2008,2022,https://en.wikipedia.org/wiki/Opel_Insignia
+opel,mokka,Mokka,CROSSOVER,2012,,https://en.wikipedia.org/wiki/Opel_Mokka
+opel,zafira,Zafira,MINIVAN,1999,,https://en.wikipedia.org/wiki/Opel_Zafira
+opel,antara,Antara,CROSSOVER,2006,2015,https://en.wikipedia.org/wiki/Opel_Antara
+opel,vectra,Vectra,SEDAN|WAGON,1988,2008,https://en.wikipedia.org/wiki/Opel_Vectra
+skoda,octavia,Octavia,LIFTBACK|WAGON,1996,,https://en.wikipedia.org/wiki/%C5%A0koda_Octavia
+skoda,rapid,Rapid,LIFTBACK,2012,2020,https://en.wikipedia.org/wiki/%C5%A0koda_Rapid
+skoda,fabia,Fabia,HATCHBACK|WAGON,1999,,https://en.wikipedia.org/wiki/%C5%A0koda_Fabia
+skoda,superb,Superb,SEDAN|WAGON|LIFTBACK,2001,,https://en.wikipedia.org/wiki/%C5%A0koda_Superb
+skoda,yeti,Yeti,CROSSOVER,2009,2017,https://en.wikipedia.org/wiki/%C5%A0koda_Yeti
+skoda,karoq,Karoq,CROSSOVER,2017,,https://en.wikipedia.org/wiki/%C5%A0koda_Karoq
+skoda,kodiaq,Kodiaq,CROSSOVER,2016,,https://en.wikipedia.org/wiki/%C5%A0koda_Kodiaq
+skoda,kamiq,Kamiq,CROSSOVER,2018,,https://en.wikipedia.org/wiki/%C5%A0koda_Kamiq
+skoda,enyaq,Enyaq,CROSSOVER,2020,,https://en.wikipedia.org/wiki/%C5%A0koda_Enyaq
+volvo,xc60,XC60,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Volvo_XC60
+volvo,xc90,XC90,SUV,2002,,https://en.wikipedia.org/wiki/Volvo_XC90
+volvo,xc40,XC40,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Volvo_XC40
+volvo,s60,S60,SEDAN,2000,,https://en.wikipedia.org/wiki/Volvo_S60
+volvo,s90,S90,SEDAN,2016,,https://en.wikipedia.org/wiki/Volvo_S90
+volvo,v60,V60,WAGON,2010,,https://en.wikipedia.org/wiki/Volvo_V60
+volvo,v90,V90,WAGON,2016,,https://en.wikipedia.org/wiki/Volvo_V90
+volvo,xc70,XC70,WAGON,1997,2016,https://en.wikipedia.org/wiki/Volvo_XC70
+volvo,s40,S40,SEDAN,1995,2012,https://en.wikipedia.org/wiki/Volvo_S40
+volvo,s80,S80,SEDAN,1998,2016,https://en.wikipedia.org/wiki/Volvo_S80
+jaguar,xe,XE,SEDAN,2014,,https://en.wikipedia.org/wiki/Jaguar_XE
+jaguar,xf,XF,SEDAN|WAGON,2007,,https://en.wikipedia.org/wiki/Jaguar_XF
+jaguar,xj,XJ,SEDAN,1968,2019,https://en.wikipedia.org/wiki/Jaguar_XJ
+jaguar,f-pace,F-Pace,CROSSOVER,2015,,https://en.wikipedia.org/wiki/Jaguar_F-Pace
+jaguar,e-pace,E-Pace,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Jaguar_E-Pace
+jaguar,i-pace,I-Pace,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Jaguar_I-Pace
+jaguar,f-type,F-Type,COUPE|CABRIO,2013,,https://en.wikipedia.org/wiki/Jaguar_F-Type
+land-rover,range-rover,Range Rover,SUV,1970,,https://en.wikipedia.org/wiki/Range_Rover
+land-rover,range-rover-sport,Range Rover Sport,SUV,2005,,https://en.wikipedia.org/wiki/Range_Rover_Sport
+land-rover,range-rover-evoque,Range Rover Evoque,CROSSOVER,2011,,https://en.wikipedia.org/wiki/Range_Rover_Evoque
+land-rover,range-rover-velar,Range Rover Velar,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Range_Rover_Velar
+land-rover,discovery,Discovery,SUV,1989,,https://en.wikipedia.org/wiki/Land_Rover_Discovery
+land-rover,discovery-sport,Discovery Sport,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Land_Rover_Discovery_Sport
+land-rover,defender,Defender,SUV,1983,,https://en.wikipedia.org/wiki/Land_Rover_Defender
+land-rover,freelander,Freelander,CROSSOVER,1997,2014,https://en.wikipedia.org/wiki/Land_Rover_Freelander
+mini,hatch,Hatch (Cooper),HATCHBACK,2001,,https://en.wikipedia.org/wiki/Mini_Hatch
+mini,countryman,Countryman,CROSSOVER,2010,,https://en.wikipedia.org/wiki/Mini_Countryman
+mini,clubman,Clubman,WAGON,2007,,https://en.wikipedia.org/wiki/Mini_Clubman
+mini,paceman,Paceman,COUPE,2012,2016,https://en.wikipedia.org/wiki/Mini_Paceman
+fiat,500,500,HATCHBACK|CABRIO,2007,,https://en.wikipedia.org/wiki/Fiat_500_(2007)
+fiat,panda,Panda,HATCHBACK,1980,,https://en.wikipedia.org/wiki/Fiat_Panda
+fiat,punto,Punto,HATCHBACK,1993,2018,https://en.wikipedia.org/wiki/Fiat_Punto
+fiat,ducato,Ducato,MINIVAN,1981,,https://en.wikipedia.org/wiki/Fiat_Ducato
+fiat,doblo,Doblò,MINIVAN,2000,,https://en.wikipedia.org/wiki/Fiat_Doblo
+fiat,tipo,Tipo,SEDAN|HATCHBACK|WAGON,2015,,https://en.wikipedia.org/wiki/Fiat_Tipo
+ferrari,488,488,COUPE,2015,2020,https://en.wikipedia.org/wiki/Ferrari_488
+ferrari,f8-tributo,F8 Tributo,COUPE,2019,,https://en.wikipedia.org/wiki/Ferrari_F8_Tributo
+ferrari,portofino,Portofino,CABRIO,2018,,https://en.wikipedia.org/wiki/Ferrari_Portofino
+ferrari,roma,Roma,COUPE,2020,,https://en.wikipedia.org/wiki/Ferrari_Roma
+ferrari,sf90,SF90,COUPE,2020,,https://en.wikipedia.org/wiki/Ferrari_SF90_Stradale
+lamborghini,urus,Urus,SUV,2018,,https://en.wikipedia.org/wiki/Lamborghini_Urus
+lamborghini,huracan,Huracán,COUPE,2014,,https://en.wikipedia.org/wiki/Lamborghini_Hurac%C3%A1n
+lamborghini,aventador,Aventador,COUPE,2011,2022,https://en.wikipedia.org/wiki/Lamborghini_Aventador
+lamborghini,revuelto,Revuelto,COUPE,2023,,https://en.wikipedia.org/wiki/Lamborghini_Revuelto
+maserati,ghibli,Ghibli,SEDAN,2013,,https://en.wikipedia.org/wiki/Maserati_Ghibli
+maserati,quattroporte,Quattroporte,SEDAN,1963,,https://en.wikipedia.org/wiki/Maserati_Quattroporte
+maserati,levante,Levante,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Maserati_Levante
+maserati,grancabrio,GranCabrio,CABRIO,2010,,https://en.wikipedia.org/wiki/Maserati_GranCabrio
+maserati,mc20,MC20,COUPE,2020,,https://en.wikipedia.org/wiki/Maserati_MC20
+renault,logan,Logan,SEDAN,2004,,https://en.wikipedia.org/wiki/Dacia_Logan
+renault,duster,Duster,SUV|CROSSOVER,2010,,https://en.wikipedia.org/wiki/Dacia_Duster
+renault,sandero,Sandero,HATCHBACK,2007,,https://en.wikipedia.org/wiki/Dacia_Sandero
+renault,arkana,Arkana,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Renault_Arkana
+renault,kaptur,Kaptur,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Renault_Kaptur
+renault,megane,Megane,HATCHBACK|SEDAN|WAGON,1995,,https://en.wikipedia.org/wiki/Renault_Megane
+renault,clio,Clio,HATCHBACK,1990,,https://en.wikipedia.org/wiki/Renault_Clio
+renault,fluence,Fluence,SEDAN,2009,2017,https://en.wikipedia.org/wiki/Renault_Fluence
+renault,scenic,Scénic,MINIVAN,1996,,https://en.wikipedia.org/wiki/Renault_Sc%C3%A9nic
+renault,koleos,Koleos,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Renault_Koleos
+renault,master,Master,MINIVAN,1980,,https://en.wikipedia.org/wiki/Renault_Master
+renault,trafic,Trafic,MINIVAN,1980,,https://en.wikipedia.org/wiki/Renault_Trafic
+peugeot,207,207,HATCHBACK,2006,2014,https://en.wikipedia.org/wiki/Peugeot_207
+peugeot,208,208,HATCHBACK,2012,,https://en.wikipedia.org/wiki/Peugeot_208
+peugeot,308,308,HATCHBACK|WAGON,2007,,https://en.wikipedia.org/wiki/Peugeot_308
+peugeot,408,408,SEDAN,2010,,https://en.wikipedia.org/wiki/Peugeot_408
+peugeot,508,508,SEDAN|WAGON,2010,,https://en.wikipedia.org/wiki/Peugeot_508
+peugeot,2008,2008,CROSSOVER,2013,,https://en.wikipedia.org/wiki/Peugeot_2008
+peugeot,3008,3008,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Peugeot_3008
+peugeot,4008,4008,CROSSOVER,2012,2017,https://en.wikipedia.org/wiki/Peugeot_4008
+peugeot,5008,5008,CROSSOVER,2009,,https://en.wikipedia.org/wiki/Peugeot_5008
+peugeot,partner,Partner,MINIVAN,1996,,https://en.wikipedia.org/wiki/Peugeot_Partner
+peugeot,boxer,Boxer,MINIVAN,1994,,https://en.wikipedia.org/wiki/Peugeot_Boxer
+citroen,c3,C3,HATCHBACK,2002,,https://en.wikipedia.org/wiki/Citro%C3%ABn_C3
+citroen,c4,C4,HATCHBACK|SEDAN,2004,,https://en.wikipedia.org/wiki/Citro%C3%ABn_C4
+citroen,c5,C5,SEDAN|WAGON,2001,2017,https://en.wikipedia.org/wiki/Citro%C3%ABn_C5
+citroen,c-elysee,C-Elysée,SEDAN,2012,2021,https://en.wikipedia.org/wiki/Citro%C3%ABn_C-Elys%C3%A9e
+citroen,c4-cactus,C4 Cactus,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Citro%C3%ABn_C4_Cactus
+citroen,berlingo,Berlingo,MINIVAN,1996,,https://en.wikipedia.org/wiki/Citro%C3%ABn_Berlingo
+citroen,jumper,Jumper,MINIVAN,1994,,https://en.wikipedia.org/wiki/Citro%C3%ABn_Jumper
+ford,focus,Focus,HATCHBACK|SEDAN|WAGON,1998,,https://en.wikipedia.org/wiki/Ford_Focus
+ford,fiesta,Fiesta,HATCHBACK,1976,,https://en.wikipedia.org/wiki/Ford_Fiesta
+ford,mondeo,Mondeo,SEDAN|WAGON|LIFTBACK,1992,2022,https://en.wikipedia.org/wiki/Ford_Mondeo
+ford,kuga,Kuga,CROSSOVER,2008,,https://en.wikipedia.org/wiki/Ford_Kuga
+ford,ecosport,EcoSport,CROSSOVER,2003,,https://en.wikipedia.org/wiki/Ford_EcoSport
+ford,explorer,Explorer,SUV,1990,,https://en.wikipedia.org/wiki/Ford_Explorer
+ford,edge,Edge,CROSSOVER,2006,,https://en.wikipedia.org/wiki/Ford_Edge
+ford,mustang,Mustang,COUPE|CABRIO,1964,,https://en.wikipedia.org/wiki/Ford_Mustang
+ford,ranger,Ranger,PICKUP,1983,,https://en.wikipedia.org/wiki/Ford_Ranger
+ford,f-150,F-150,PICKUP,1948,,https://en.wikipedia.org/wiki/Ford_F-150
+ford,transit,Transit,MINIVAN,1965,,https://en.wikipedia.org/wiki/Ford_Transit
+ford,galaxy,Galaxy,MINIVAN,1995,,https://en.wikipedia.org/wiki/Ford_Galaxy
+ford,s-max,S-Max,MINIVAN,2006,,https://en.wikipedia.org/wiki/Ford_S-Max
+chevrolet,cruze,Cruze,SEDAN|HATCHBACK,2008,2019,https://en.wikipedia.org/wiki/Chevrolet_Cruze
+chevrolet,aveo,Aveo,SEDAN|HATCHBACK,2002,2020,https://en.wikipedia.org/wiki/Chevrolet_Aveo
+chevrolet,lacetti,Lacetti,SEDAN|HATCHBACK|WAGON,2003,2018,https://en.wikipedia.org/wiki/Chevrolet_Lacetti
+chevrolet,lanos,Lanos,SEDAN,1997,2017,https://en.wikipedia.org/wiki/Chevrolet_Lanos
+chevrolet,niva,Niva,CROSSOVER,2002,2020,https://en.wikipedia.org/wiki/Chevrolet_Niva
+chevrolet,captiva,Captiva,SUV,2006,2018,https://en.wikipedia.org/wiki/Chevrolet_Captiva
+chevrolet,orlando,Orlando,MINIVAN,2010,2018,https://en.wikipedia.org/wiki/Chevrolet_Orlando
+chevrolet,tahoe,Tahoe,SUV,1995,,https://en.wikipedia.org/wiki/Chevrolet_Tahoe
+chevrolet,suburban,Suburban,SUV,1935,,https://en.wikipedia.org/wiki/Chevrolet_Suburban
+chevrolet,camaro,Camaro,COUPE,1966,,https://en.wikipedia.org/wiki/Chevrolet_Camaro
+chevrolet,corvette,Corvette,COUPE,1953,,https://en.wikipedia.org/wiki/Chevrolet_Corvette
+chevrolet,spark,Spark,HATCHBACK,1998,2022,https://en.wikipedia.org/wiki/Chevrolet_Spark
+jeep,wrangler,Wrangler,SUV,1986,,https://en.wikipedia.org/wiki/Jeep_Wrangler
+jeep,grand-cherokee,Grand Cherokee,SUV,1992,,https://en.wikipedia.org/wiki/Jeep_Grand_Cherokee
+jeep,cherokee,Cherokee,SUV,1974,,https://en.wikipedia.org/wiki/Jeep_Cherokee
+jeep,compass,Compass,CROSSOVER,2006,,https://en.wikipedia.org/wiki/Jeep_Compass
+jeep,renegade,Renegade,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Jeep_Renegade
+jeep,patriot,Patriot,CROSSOVER,2007,2017,https://en.wikipedia.org/wiki/Jeep_Patriot
+jeep,gladiator,Gladiator,PICKUP,2019,,https://en.wikipedia.org/wiki/Jeep_Gladiator_(JT)
+cadillac,escalade,Escalade,SUV,1998,,https://en.wikipedia.org/wiki/Cadillac_Escalade
+cadillac,cts,CTS,SEDAN,2002,2019,https://en.wikipedia.org/wiki/Cadillac_CTS
+cadillac,xt5,XT5,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Cadillac_XT5
+cadillac,ats,ATS,SEDAN,2012,2019,https://en.wikipedia.org/wiki/Cadillac_ATS
+cadillac,srx,SRX,CROSSOVER,2003,2016,https://en.wikipedia.org/wiki/Cadillac_SRX
+tesla,model-s,Model S,LIFTBACK,2012,,https://en.wikipedia.org/wiki/Tesla_Model_S
+tesla,model-3,Model 3,SEDAN,2017,,https://en.wikipedia.org/wiki/Tesla_Model_3
+tesla,model-x,Model X,SUV,2015,,https://en.wikipedia.org/wiki/Tesla_Model_X
+tesla,model-y,Model Y,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Tesla_Model_Y
+tesla,cybertruck,Cybertruck,PICKUP,2023,,https://en.wikipedia.org/wiki/Tesla_Cybertruck
+chery,tiggo-7-pro,Tiggo 7 Pro,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Chery_Tiggo_7
+chery,tiggo-4,Tiggo 4,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Chery_Tiggo_4
+chery,tiggo-8-pro,Tiggo 8 Pro,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Chery_Tiggo_8
+chery,tiggo-2,Tiggo 2,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Chery_Tiggo_2
+chery,tiggo-3,Tiggo 3,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Chery_Tiggo_3
+chery,arrizo-8,Arrizo 8,SEDAN,2022,,https://en.wikipedia.org/wiki/Chery_Arrizo_8
+chery,arrizo-5,Arrizo 5,SEDAN,2016,,https://en.wikipedia.org/wiki/Chery_Arrizo_5
+chery,amulet,Amulet,SEDAN,2003,2010,https://en.wikipedia.org/wiki/Chery_Amulet
+geely,coolray,Coolray,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Geely_Coolray
+geely,atlas,Atlas,CROSSOVER,2016,,https://en.wikipedia.org/wiki/Geely_Atlas
+geely,tugella,Tugella,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Geely_Tugella
+geely,monjaro,Monjaro,CROSSOVER,2021,,https://en.wikipedia.org/wiki/Geely_Monjaro
+geely,emgrand,Emgrand,SEDAN,2009,,https://en.wikipedia.org/wiki/Geely_Emgrand
+geely,ck,CK,SEDAN,2005,2016,https://en.wikipedia.org/wiki/Geely_CK
+geely,mk,MK,SEDAN|HATCHBACK,2006,2014,https://en.wikipedia.org/wiki/Geely_MK
+haval,jolion,Jolion,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Haval_Jolion
+haval,f7,F7,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Haval_F7
+haval,f7x,F7x,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Haval_F7
+haval,h6,H6,CROSSOVER,2011,,https://en.wikipedia.org/wiki/Haval_H6
+haval,h9,H9,SUV,2014,,https://en.wikipedia.org/wiki/Haval_H9
+haval,dargo,Dargo,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Haval_Dargo
+changan,cs35plus,CS35 Plus,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Changan_CS35
+changan,cs55plus,CS55 Plus,CROSSOVER,2017,,https://en.wikipedia.org/wiki/Changan_CS55
+changan,cs75plus,CS75 Plus,CROSSOVER,2014,,https://en.wikipedia.org/wiki/Changan_CS75
+changan,cs95,CS95,SUV,2017,,https://en.wikipedia.org/wiki/Changan_CS95
+changan,uni-t,UNI-T,CROSSOVER,2020,,https://en.wikipedia.org/wiki/Changan_UNI-T
+changan,uni-k,UNI-K,CROSSOVER,2021,,https://en.wikipedia.org/wiki/Changan_UNI-K
+changan,eado,Eado,SEDAN,2012,,https://en.wikipedia.org/wiki/Changan_Eado
+changan,alsvin,Alsvin,SEDAN,2014,,https://en.wikipedia.org/wiki/Changan_Alsvin
+byd,song,Song,CROSSOVER,2015,,https://en.wikipedia.org/wiki/BYD_Song
+byd,han,Han,SEDAN,2020,,https://en.wikipedia.org/wiki/BYD_Han
+byd,tang,Tang,SUV,2015,,https://en.wikipedia.org/wiki/BYD_Tang
+byd,yuan,Yuan,CROSSOVER,2016,,https://en.wikipedia.org/wiki/BYD_Yuan
+byd,atto-3,Atto 3,CROSSOVER,2022,,https://en.wikipedia.org/wiki/BYD_Atto_3
+byd,seal,Seal,SEDAN,2022,,https://en.wikipedia.org/wiki/BYD_Seal
+byd,dolphin,Dolphin,HATCHBACK,2021,,https://en.wikipedia.org/wiki/BYD_Dolphin
+byd,f3,F3,SEDAN,2005,2014,https://en.wikipedia.org/wiki/BYD_F3
+exeed,tx,TX,CROSSOVER,2018,,https://en.wikipedia.org/wiki/Exeed_TX
+exeed,txl,TXL,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Exeed_TXL
+exeed,lx,LX,CROSSOVER,2019,,https://en.wikipedia.org/wiki/Exeed_LX
+exeed,vx,VX,SUV,2020,,https://en.wikipedia.org/wiki/Exeed_VX
+exeed,rx,RX,CROSSOVER,2022,,https://en.wikipedia.org/wiki/Exeed_RX
+omoda,c5,C5,CROSSOVER,2022,,https://en.wikipedia.org/wiki/Omoda_5
+gac,gs8,GS8,SUV,2016,,https://en.wikipedia.org/wiki/GAC_GS8
+gac,gs5,GS5,CROSSOVER,2012,,https://en.wikipedia.org/wiki/GAC_GS5
+gac,gs3,GS3,CROSSOVER,2017,,https://en.wikipedia.org/wiki/GAC_GS3
+gac,gn8,GN8,MINIVAN,2017,,https://en.wikipedia.org/wiki/GAC_GN8
+tank,300,300,SUV,2020,,https://en.wikipedia.org/wiki/Tank_300
+tank,500,500,SUV,2021,,https://en.wikipedia.org/wiki/Tank_500
+tank,400,400,SUV,2023,,https://en.wikipedia.org/wiki/Tank_400
