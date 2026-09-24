@@ -163,6 +163,7 @@ export function CreateListingForm() {
   const brandId = watch('brandId');
   const regionId = watch('regionId');
   const cityId = watch('cityId');
+  const vehicleAccounting = watch('vehicleAccounting');
 
   useEffect(() => {
     if (!brandId) {
@@ -287,6 +288,33 @@ export function CreateListingForm() {
               />
               {errors.description ? (
                 <span className="text-xs text-danger">{errors.description.message}</span>
+              ) : null}
+            </label>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+              Учет автомобиля
+            </h2>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-neutral-700">Тип учета</span>
+              <select
+                className={cn(selectClass, fieldBorder(!!errors.vehicleAccounting))}
+                aria-invalid={errors.vehicleAccounting ? true : undefined}
+                {...register('vehicleAccounting')}
+              >
+                <option value="RU">Российский учет</option>
+                <option value="KG_GTD">Кыргызский учет — ГТД</option>
+                <option value="KG_TPO">Кыргызский учет — ТПО (переоформление через год)</option>
+                <option value="KG_QUOTA">Кыргызский учет — квота (только электромобили)</option>
+              </select>
+              {vehicleAccounting === 'KG_QUOTA' ? (
+                <span className="text-xs text-neutral-500">
+                  Квотные электромобили остаются на кыргызском учете и не растамаживаются на российский учет.
+                </span>
+              ) : null}
+              {errors.vehicleAccounting ? (
+                <span className="text-xs text-danger">{errors.vehicleAccounting.message}</span>
               ) : null}
             </label>
           </section>

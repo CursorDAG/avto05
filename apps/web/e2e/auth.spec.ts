@@ -27,6 +27,15 @@ async function fetchLatestEmailLink(emailTo: string, urlMatcher: RegExp): Promis
   throw new Error(`mail with link ${urlMatcher} for ${emailTo} not found`);
 }
 
+async function solveCaptcha(page: import('@playwright/test').Page): Promise<void> {
+  const widget = page.getByTestId('captcha-widget');
+  const slider = widget.locator('input[type="range"]');
+  await expect(slider).toBeEnabled();
+  const target = await widget.getAttribute('data-target');
+  await slider.fill(target ?? '50');
+  await expect(widget).toHaveAttribute('data-state', 'valid');
+}
+
 test('register → verify email → login → /me рендерится', async ({ page }) => {
   const email = uniqueEmail();
   const password = 'password-12345';
@@ -35,18 +44,19 @@ test('register → verify email → login → /me рендерится', async (
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Ваше имя').fill('E2E User');
   await page.getByLabel('Пароль', { exact: true }).fill(password);
-  await page.getByRole('button', { name: /пропустить капчу/i }).click();
+  await solveCaptcha(page);
   await page.getByRole('button', { name: /создать аккаунт/i }).click();
   await expect(page.getByText(/проверьте почту/i)).toBeVisible();
 
   const verifyLink = await fetchLatestEmailLink(email, /https?:\/\/[^\s"<]+\/verify-email\?token=[A-Za-z0-9_-]+/);
   await page.goto(verifyLink.replace(/^https?:\/\/[^/]+/, ''));
+  await page.getByRole('button', { name: /подтвердить email/i }).click();
   await expect(page.getByText(/email подтверждён/i)).toBeVisible();
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill(password);
-  await page.getByRole('button', { name: /пропустить капчу/i }).click();
+  await solveCaptcha(page);
   await page.getByRole('button', { name: /войти/i }).click();
   await page.waitForURL('**/me');
   await expect(page.getByText('E2E User')).toBeVisible();
@@ -61,7 +71,7 @@ test('forgot → reset → новый пароль работает', async ({ p
 
   await page.goto('/forgot');
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: /пропустить капчу/i }).click();
+  await solveCaptcha(page);
   await page.getByRole('button', { name: /отправить ссылку/i }).click();
   await expect(page.getByText(/письмо отправлено/i)).toBeVisible();
 
@@ -81,7 +91,7 @@ test('phone-verify полный цикл (WA mock получил → ввест�
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill('pw-12345678');
-  await page.getByRole('button', { name: /пропустить капчу/i }).click();
+  await solveCaptcha(page);
   await page.getByRole('button', { name: /войти/i }).click();
   await page.waitForURL('**/me');
 

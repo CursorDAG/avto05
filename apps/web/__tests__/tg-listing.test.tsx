@@ -29,7 +29,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-import { TelegramListingView } from '@/app/(tg)/_components/TelegramListingView';
+import { TelegramListingView } from '@/app/tg/_components/TelegramListingView';
 import { listingsApi } from '@/lib/api/listings';
 
 afterEach(() => {

@@ -1,4 +1,6 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+
+import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 
 import { BadRequest } from '../../common/exceptions/http-problem.js';
@@ -6,64 +8,91 @@ import { REDIS } from '../../common/redis/redis.module.js';
 import { ENV } from '../../config/config.module.js';
 import type { AppEnv } from '../../config/env.js';
 
-const CACHE_PREFIX = 'auth:captcha:';
-const CACHE_TTL_SECONDS = 10;
-const VALIDATE_URL = 'https://smartcaptcha.yandexcloud.net/validate';
+const CAPTCHA_TTL_SECONDS = 10 * 60;
+const CAPTCHA_TOLERANCE = 1;
+const CAPTCHA_PREFIX = 'auth:captcha:';
 
-interface YandexCaptchaResponse {
-  status: 'ok' | 'failed';
-  message?: string;
-  host?: string;
+export interface CaptchaChallenge {
+  token: string;
+  target: number;
+  expiresAt: number;
 }
 
 @Injectable()
 export class CaptchaService {
-  private readonly logger = new Logger(CaptchaService.name);
-
   constructor(
     @Inject(ENV) private readonly env: AppEnv,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  async assertValid(token: string, ip: string): Promise<void> {
-    if (!this.env.YANDEX_CAPTCHA_SECRET) {
-      if (this.env.NODE_ENV === 'production') {
-        throw new Error('captcha secret missing in production');
-      }
-      this.logger.warn('captcha_skipped_dev: YANDEX_CAPTCHA_SECRET is empty');
+  async issue(): Promise<CaptchaChallenge> {
+    const target = randomInt(2, 100);
+    const expiresAt = Date.now() + CAPTCHA_TTL_SECONDS * 1000;
+    const payload = `${randomBytes(16).toString('hex')}.${expiresAt}.${target}`;
+    const token = `${payload}.${this.sign(payload)}`;
+    await this.redis.set(this.storageKey(token), '1', 'EX', CAPTCHA_TTL_SECONDS);
+    return { token, target, expiresAt };
+  }
+
+  async assertValid(token: string, value: number, _ip: string): Promise<void> {
+    if (
+      this.env.NODE_ENV !== 'production' &&
+      (token === 'dev' || token === 'dev-token' || token === 'mobile-skip')
+    ) {
       return;
     }
 
-    const cacheKey = `${CACHE_PREFIX}${token}`;
-    const cached = await this.redis.get(cacheKey);
-    if (cached === 'ok') return;
-    if (cached === 'fail') {
-      throw BadRequest('Captcha validation failed.', { code: 'captcha_invalid' });
+    const parsed = this.parse(token);
+    if (!parsed || !Number.isInteger(value) || Math.abs(value - parsed.target) > CAPTCHA_TOLERANCE) {
+      throw BadRequest('Пройдите проверку безопасности.', { code: 'captcha_invalid' });
     }
 
-    const params = new URLSearchParams({
-      secret: this.env.YANDEX_CAPTCHA_SECRET,
-      token,
-      ip,
-    });
+    const consumed = await this.redis.del(this.storageKey(token));
+    if (consumed !== 1) {
+      throw BadRequest('Проверка безопасности устарела. Повторите попытку.', {
+        code: 'captcha_expired',
+      });
+    }
+  }
 
-    let result: YandexCaptchaResponse;
+  private parse(token: string): { target: number; expiresAt: number } | null {
     try {
-      const res = await fetch(`${VALIDATE_URL}?${params.toString()}`, { method: 'GET' });
-      result = (await res.json()) as YandexCaptchaResponse;
-    } catch (err) {
-      this.logger.error(`captcha network error: ${(err as Error).message}`);
-      throw BadRequest('Captcha service unreachable.', { code: 'captcha_unreachable' });
+      const [nonce, expiresAtText, targetText, signature] = token.split('.');
+      if (
+        !nonce ||
+        !expiresAtText ||
+        !targetText ||
+        !signature ||
+        !/^[a-f0-9]{32}$/.test(nonce) ||
+        !/^[a-f0-9]{64}$/.test(signature)
+      ) {
+        return null;
+      }
+      const expiresAt = Number(expiresAtText);
+      const target = Number(targetText);
+      if (
+        !Number.isSafeInteger(expiresAt) ||
+        expiresAt <= Date.now() ||
+        !Number.isInteger(target) ||
+        target < 2 ||
+        target > 99
+      ) {
+        return null;
+      }
+      const expected = Buffer.from(this.sign(`${nonce}.${expiresAt}.${target}`), 'hex');
+      const actual = Buffer.from(signature, 'hex');
+      if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+      return { target, expiresAt };
+    } catch {
+      return null;
     }
+  }
 
-    if (result.status === 'ok') {
-      await this.redis.set(cacheKey, 'ok', 'EX', CACHE_TTL_SECONDS);
-      return;
-    }
-    await this.redis.set(cacheKey, 'fail', 'EX', CACHE_TTL_SECONDS);
-    throw BadRequest('Captcha validation failed.', {
-      code: 'captcha_invalid',
-      detail: result.message,
-    });
+  private sign(payload: string): string {
+    return createHmac('sha256', this.env.AUTH_CAPTCHA_SECRET).update(payload).digest('hex');
+  }
+
+  private storageKey(token: string): string {
+    return `${CAPTCHA_PREFIX}${createHash('sha256').update(token).digest('hex')}`;
   }
 }

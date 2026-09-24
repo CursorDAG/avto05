@@ -12,7 +12,7 @@ process.env.JWT_REFRESH_SECRET =
 process.env.JWT_ACCESS_TTL = process.env.JWT_ACCESS_TTL ?? '15m';
 process.env.JWT_REFRESH_TTL = process.env.JWT_REFRESH_TTL ?? '30d';
 
-process.env.YANDEX_CAPTCHA_SECRET = ''; // dev-skip путь
+process.env.AUTH_CAPTCHA_SECRET = process.env.AUTH_CAPTCHA_SECRET ?? 'integration-auth-captcha-secret-0123456789012345';
 process.env.UNISENDER_GO_API_KEY = ''; // SMTP-адаптер по умолчанию (заменяется TestMailerAdapter)
 process.env.GREEN_API_HOST = process.env.GREEN_API_HOST ?? 'http://localhost:3030';
 

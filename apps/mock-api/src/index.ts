@@ -230,7 +230,7 @@ function getListingById(_req: FastifyRequest, reply: FastifyReply) {
   const id = (_req.params as any).id;
   const listing = LISTINGS.find((l) => l.id === id || l.shortId === id);
   if (!listing) {
-    const fallback = LISTINGS[randInt(0, LISTINGS.length - 1)];
+    const fallback = LISTINGS[randInt(0, LISTINGS.length - 1)]!;
     return reply.code(200).send(listingToDto(fallback));
   }
   return reply.code(200).send(listingToDto(listing));

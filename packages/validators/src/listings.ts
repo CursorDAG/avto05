@@ -13,6 +13,7 @@ import {
   PromotionType,
   PtsType,
   Transmission,
+  VehicleAccounting,
 } from "./enums.js";
 
 export const ListingPhotoDto = z
@@ -56,6 +57,7 @@ export const ListingCore = z
     hasPts: z.boolean().optional(),
     ptsType: PtsType.optional(),
     customsCleared: z.boolean().default(true),
+    vehicleAccounting: VehicleAccounting.default("RU"),
     condition: Condition.nullable(),
 
     regionId: Id,
@@ -73,6 +75,18 @@ export const CreateListingRequest = ListingCore.partial({
   title: true,
   description: true,
   price: true,
+  brandId: true,
+  modelId: true,
+  year: true,
+  mileage: true,
+  bodyType: true,
+  fuelType: true,
+  transmission: true,
+  drive: true,
+  color: true,
+  condition: true,
+  regionId: true,
+  cityId: true,
 })
   .extend({
     categoryId: Id,
@@ -147,6 +161,8 @@ export const ListingListItem = ListingDto.pick({
   status: true,
   publishedAt: true,
   promotionType: true,
+  customsCleared: true,
+  vehicleAccounting: true,
 }).extend({
   // ListingListItem отдаётся только для PUBLISHED-объявлений (см. listPublic),
   // где базовые поля гарантированно заполнены. Переопределяем nullable из

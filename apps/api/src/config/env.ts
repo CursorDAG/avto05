@@ -32,7 +32,7 @@ const envSchema = z
       .union([z.literal('true'), z.literal('false')])
       .default('false')
       .transform((v) => v === 'true'),
-    SMTP_FROM: z.string().default('Avto05 <noreply@avto05.local>'),
+    SMTP_FROM: z.string().default('Avto05 <avto05@3k.su>'),
 
     UNISENDER_GO_API_KEY: z.string().optional().default(''),
     UNISENDER_GO_API_URL: z
@@ -40,7 +40,11 @@ const envSchema = z
       .url()
       .default('https://go1.unisender.ru/ru/transactional/api/v1'),
 
-    YANDEX_CAPTCHA_SECRET: z.string().optional().default(''),
+    AUTH_CAPTCHA_SECRET: z.string().min(32).default('dev-auth-captcha-secret-change-me-32'),
+    BILLING_ENABLED: z
+      .union([z.literal('0'), z.literal('1')])
+      .default('0')
+      .transform((v) => v === '1'),
 
     GREEN_API_HOST: z.string().url().default('http://localhost:3030'),
     GREEN_API_INSTANCE_ID: z.string().default('mock-instance'),
@@ -136,18 +140,23 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
-      if (!env.YANDEX_CAPTCHA_SECRET) {
+      if (env.AUTH_CAPTCHA_SECRET.includes('change-me')) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ['YANDEX_CAPTCHA_SECRET'],
-          message: 'YANDEX_CAPTCHA_SECRET обязателен в production.',
+          path: ['AUTH_CAPTCHA_SECRET'],
+          message: 'AUTH_CAPTCHA_SECRET должен быть заменён в production.',
         });
       }
-      if (!env.UNISENDER_GO_API_KEY) {
+      const smtpConfigured =
+        env.SMTP_HOST !== 'localhost' &&
+        env.SMTP_HOST !== '127.0.0.1' &&
+        env.SMTP_PORT >= 1 &&
+        Boolean(env.SMTP_FROM);
+      if (!env.UNISENDER_GO_API_KEY && !smtpConfigured) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['UNISENDER_GO_API_KEY'],
-          message: 'UNISENDER_GO_API_KEY обязателен в production.',
+          message: 'В production настройте UNISENDER_GO_API_KEY или внешний SMTP relay.',
         });
       }
       if (env.JWT_SECRET === env.JWT_REFRESH_SECRET) {
@@ -172,21 +181,21 @@ const envSchema = z
         });
       }
       // [track-J] В production все три YOOKASSA_* обязательны.
-      if (!env.YOOKASSA_SHOP_ID) {
+      if (env.BILLING_ENABLED && !env.YOOKASSA_SHOP_ID) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['YOOKASSA_SHOP_ID'],
           message: 'YOOKASSA_SHOP_ID обязателен в production.',
         });
       }
-      if (!env.YOOKASSA_SECRET_KEY) {
+      if (env.BILLING_ENABLED && !env.YOOKASSA_SECRET_KEY) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['YOOKASSA_SECRET_KEY'],
           message: 'YOOKASSA_SECRET_KEY обязателен в production.',
         });
       }
-      if (!env.YOOKASSA_WEBHOOK_SECRET) {
+      if (env.BILLING_ENABLED && !env.YOOKASSA_WEBHOOK_SECRET) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['YOOKASSA_WEBHOOK_SECRET'],

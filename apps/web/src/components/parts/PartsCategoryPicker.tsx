@@ -3,8 +3,8 @@
 // [track-W13] Двухуровневый picker категорий parts/* (родитель → ребёнок).
 import type { CategoryNodeDto } from '@avto05/types';
 import { cn } from '@avto05/ui';
-import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useEffect, useMemo, useState } from 'react';
 
 export interface PartsCategoryPickerProps {
   partsRoot: CategoryNodeDto | null;

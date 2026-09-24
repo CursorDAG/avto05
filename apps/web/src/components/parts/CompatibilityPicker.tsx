@@ -115,8 +115,11 @@ export function CompatibilityPicker({
           yearFrom: res.year ?? undefined,
           yearTo: res.year ?? undefined,
         };
-        onChange([next, ...value.filter((v) => v.brandId !== res.brandId || v.modelId !== res.modelId)]);
-      } catch (err) {
+        onChange([
+          next,
+          ...value.filter((v) => v.brandId !== res.brandId || v.modelId !== res.modelId),
+        ]);
+      } catch (_err) {
         if (ctrl.signal.aborted) return;
         setVinStatus({ state: 'error' });
       }
@@ -264,7 +267,12 @@ function CompatibilityRow({
           className={selectClass}
           value={entry.brandId}
           onChange={(e) =>
-            onChange({ ...entry, brandId: e.target.value, modelId: undefined, generationId: undefined })
+            onChange({
+              ...entry,
+              brandId: e.target.value,
+              modelId: undefined,
+              generationId: undefined,
+            })
           }
           data-testid="compat-brand"
         >

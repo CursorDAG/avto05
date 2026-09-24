@@ -38,6 +38,7 @@ const LISTING_SELECT = {
   transmission: true,
   drive: true,
   promotionType: true,
+  vehicleAccounting: true,
   promotedUntil: true,
   createdAt: true,
 } as const;

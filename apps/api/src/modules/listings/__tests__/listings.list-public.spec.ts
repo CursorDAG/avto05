@@ -107,7 +107,9 @@ function buildService(opts: {
     searchIds: meiliSearchIds,
   } as unknown as ConstructorParameters<typeof ListingsService>[5];
 
-  const service = new ListingsService(prisma, history, events, analytics, searchIndex, meili);
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
+
+  const service = new ListingsService(prisma, history, events, analytics, searchIndex, meili, config);
   return { service, findMany, meiliSearchIds };
 }
 

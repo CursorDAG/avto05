@@ -11,12 +11,16 @@ interface LocationBlockProps {
 export function LocationBlock({ cityName, regionName, lat, lng }: LocationBlockProps) {
   const t = useTranslations('listing.detail.location');
   const hasCoords = typeof lat === 'number' && typeof lng === 'number';
-  const coords = hasCoords ? `${lat},${lng}` : '42.985,47.505';
   const zoom = hasCoords ? 13 : 10;
-  const center = hasCoords ? `${lat},${lng}` : '42.985,47.505';
+  const centerLat = hasCoords ? lat : 42.985;
+  const centerLng = hasCoords ? lng : 47.505;
+  const center = `${centerLat},${centerLng}`;
 
   return (
-    <section aria-labelledby="location-title" className="rounded-lg border border-neutral-200 bg-white p-5">
+    <section
+      aria-labelledby="location-title"
+      className="rounded-lg border border-neutral-200 bg-white p-5"
+    >
       <h2 id="location-title" className="mb-3 text-lg font-semibold text-neutral-900">
         {t('title')}
       </h2>
@@ -37,11 +41,11 @@ export function LocationBlock({ cityName, regionName, lat, lng }: LocationBlockP
           scrolling="no"
           marginHeight={0}
           marginWidth={0}
-          src={`https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(center.split(',')[1]) - 0.05}%2C${parseFloat(center.split(',')[0]) - 0.03}%2C${parseFloat(center.split(',')[1]) + 0.05}%2C${parseFloat(center.split(',')[0]) + 0.03}&layer=mapnik&marker=${center}`}
+          src={`https://www.openstreetmap.org/export/embed.html?bbox=${centerLng - 0.05}%2C${centerLat - 0.03}%2C${centerLng + 0.05}%2C${centerLat + 0.03}&layer=mapnik&marker=${center}`}
           className="w-full"
         />
         <a
-          href={`https://www.openstreetmap.org/?mlat=${lat || 42.985}&mlon=${lng || 47.505}#map=${zoom}/${center}`}
+          href={`https://www.openstreetmap.org/?mlat=${centerLat}&mlon=${centerLng}#map=${zoom}/${center}`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-center gap-1.5 border-t border-neutral-100 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"

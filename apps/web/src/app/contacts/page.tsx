@@ -3,13 +3,12 @@ import { useTranslations } from 'next-intl';
 
 export const metadata: Metadata = {
   title: 'Контакты — Avto05.ru',
-  description:
-    'Как связаться с командой Avto05.ru: email поддержки и время работы.',
+  description: 'Как связаться с командой Avto05.ru: email поддержки и время работы.',
   alternates: { canonical: '/contacts' },
   robots: { index: true, follow: true },
 };
 
-const SUPPORT_EMAIL = 'support@avto05.ru';
+const SUPPORT_EMAIL = 'avto05@3k.su';
 
 export default function ContactsPage() {
   const t = useTranslations('static.contacts');

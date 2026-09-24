@@ -5,7 +5,7 @@
 - `MAILER_ADAPTER` → `TestMailerAdapter` (письма в `TestMailbox`, токены извлекаются regex'ом из html/text)
 - `GreenApiService` → in-memory spy (захват вызовов, опциональный `failNext` для теста email-fallback)
 
-Captcha скипается автоматически (`YANDEX_CAPTCHA_SECRET=''` в setup-env).
+Captcha в интеграционных тестах использует dev-токен и не обращается к внешнему сервису.
 
 ## Требования к инфре
 

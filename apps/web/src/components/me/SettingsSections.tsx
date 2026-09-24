@@ -16,10 +16,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { DealerTypeSection } from '@/components/dealer/DealerTypeSection';
 import { authApi, meApi } from '@/lib/api/auth';
 // [track-W14] dealer-type — секция «Тип дилера», рендерится только если у
 // пользователя есть DealerProfile (компонент сам решает по 404 от /me/dealer-profile).
-import { DealerTypeSection } from '@/components/dealer/DealerTypeSection';
 import { mapApiErrorToI18n } from '@/lib/error-i18n';
 
 const PasswordSchema = PasswordChangeRequest.extend({

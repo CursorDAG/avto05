@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 
+import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
 import { RequireVerifiedPhoneGuard } from '../../common/auth/require-verified-phone.guard.js';
 import {
   CurrentUser,
@@ -49,7 +50,7 @@ export class ConversationsController {
 
   @Post('start')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(RequireVerifiedPhoneGuard)
+  @UseGuards(RequireVerifiedEmailGuard, RequireVerifiedPhoneGuard)
   async start(
     @CurrentUser() user: AuthenticatedUser,
     @Body(StartPipe) body: { listingId: string },
@@ -58,10 +59,7 @@ export class ConversationsController {
   }
 
   @Get(':id')
-  async getOne(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  async getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.conversations.getOne(user.id, id);
   }
 
@@ -84,7 +82,8 @@ export class ConversationsController {
   async sendMessage(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body(SendMessagePipe) body: {
+    @Body(SendMessagePipe)
+    body: {
       body: string;
       attachmentUrls?: string[];
       clientMessageId?: string;
@@ -95,10 +94,7 @@ export class ConversationsController {
 
   @Post(':id/read')
   @HttpCode(HttpStatus.OK)
-  async markRead(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  async markRead(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.conversations.markRead(user.id, id);
   }
 

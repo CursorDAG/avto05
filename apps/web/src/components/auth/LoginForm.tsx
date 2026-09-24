@@ -42,13 +42,14 @@ export function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(LoginRequest),
-    defaultValues: { email: '', password: '', captchaToken: '' },
+    defaultValues: { email: '', password: '', captchaToken: '', captchaValue: 0 },
   });
 
   const captchaToken = watch('captchaToken');
 
   async function onSubmit(values: FormValues): Promise<void> {
     setServerError(null);
+    console.log('[LoginForm] Submitting:', JSON.stringify(values, null, 2));
     try {
       await authApi.login(values);
       track('login_completed', { method: 'email' });
@@ -85,9 +86,12 @@ export function LoginForm() {
               {...register('password')}
             />
           </label>
+          <input type="hidden" {...register('captchaToken')} />
+          <input type="hidden" {...register('captchaValue')} />
           <CaptchaWidget
-            siteKey={publicEnv.NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY || undefined}
+            apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
+            onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">

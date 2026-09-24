@@ -84,7 +84,7 @@ export function renderPasswordChanged(vars: PasswordChangedVars): RenderedTempla
   const bodyHtml = renderHtml(
     `<p>Здравствуйте, {{name}}!</p>
      <p>Пароль вашего аккаунта на Avto05.ru только что был изменён.</p>
-     <p>Если это сделали не вы — немедленно сбросьте пароль и напишите нам на support@avto05.ru.</p>`,
+     <p>Если это сделали не вы — немедленно сбросьте пароль и напишите нам на avto05@3k.su.</p>`,
     { name: safeName },
   );
   return {
@@ -134,7 +134,7 @@ export function renderEmailChangeNotice(vars: EmailChangeNoticeVars): RenderedTe
   const bodyHtml = renderHtml(
     `<p>Здравствуйте, {{name}}!</p>
      <p>Email вашего аккаунта на Avto05.ru был изменён на <b>{{newEmail}}</b>.</p>
-     <p>Если это сделали не вы — срочно свяжитесь с поддержкой: support@avto05.ru.</p>
+     <p>Если это сделали не вы — срочно свяжитесь с поддержкой: avto05@3k.su.</p>
      <p style="font-size:13px;color:#6b7280;">Из соображений безопасности все активные сессии были завершены.</p>`,
     { name: safeName, newEmail: vars.newEmail },
   );
@@ -142,7 +142,7 @@ export function renderEmailChangeNotice(vars: EmailChangeNoticeVars): RenderedTe
     subject: 'Email аккаунта был изменён — Avto05.ru',
     html: renderHtml(LAYOUT_HTML, { body: '__BODY__' }).replace('__BODY__', bodyHtml),
     text: renderText(
-      'Здравствуйте, {{name}}!\n\nEmail аккаунта изменён на {{newEmail}}. Если это не вы — свяжитесь с support@avto05.ru.',
+      'Здравствуйте, {{name}}!\n\nEmail аккаунта изменён на {{newEmail}}. Если это не вы — свяжитесь с avto05@3k.su.',
       { name: safeName, newEmail: vars.newEmail },
     ),
   };

@@ -34,6 +34,7 @@ export interface ListingsQueryParams {
   condition?: string[];
   isNegotiable?: boolean;
   customsCleared?: boolean;
+  vehicleAccounting?: string[];
   onlyWithPhoto?: boolean;
   sort?: string;
   cursor?: string;

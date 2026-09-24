@@ -12,6 +12,7 @@ import {
   RefreshRequest,
   RefreshResponse,
   RegisterRequest,
+  RegisterResponse,
 } from '@avto05/validators';
 import {
   Body,
@@ -31,7 +32,10 @@ import type { z } from 'zod';
 
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard.js';
 import { Public } from '../../common/auth/public.decorator.js';
-import { CurrentUser, type AuthenticatedUser } from '../../common/decorators/current-user.decorator.js';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../../common/decorators/current-user.decorator.js';
 import { Unauthorized } from '../../common/exceptions/http-problem.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { ENV } from '../../config/config.module.js';
@@ -39,12 +43,8 @@ import type { AppEnv } from '../../config/env.js';
 
 import { toAuthMeDto, toLoginResponseDto } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
-import {
-  clearRefreshCookie,
-  isWebClient,
-  readRefreshCookie,
-  setRefreshCookie,
-} from './cookie.js';
+import { CaptchaService } from './captcha.service.js';
+import { clearRefreshCookie, isWebClient, readRefreshCookie, setRefreshCookie } from './cookie.js';
 
 interface RequestCtx {
   ip: string;
@@ -65,7 +65,15 @@ export class AuthController {
   constructor(
     @Inject(ENV) private readonly env: AppEnv,
     private readonly auth: AuthService,
+    private readonly captcha: CaptchaService,
   ) {}
+
+  @Public()
+  @Get('captcha')
+  @HttpCode(HttpStatus.OK)
+  async captchaChallenge(): Promise<Awaited<ReturnType<CaptchaService['issue']>>> {
+    return this.captcha.issue();
+  }
 
   @Public()
   @Post('register')
@@ -74,12 +82,10 @@ export class AuthController {
   async register(
     @Body() body: z.infer<typeof RegisterRequest>,
     @Req() req: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<z.infer<typeof LoginResponse>> {
+  ): Promise<z.infer<typeof RegisterResponse>> {
     const ctx = buildRefreshContext(req);
     const result = await this.auth.register(body, ctx);
-    this.attachRefreshCookieIfWeb(req, reply, result.refreshToken);
-    return toLoginResponseDto(result);
+    return result;
   }
 
   @Public()

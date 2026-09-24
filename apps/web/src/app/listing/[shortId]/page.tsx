@@ -4,15 +4,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { CompareButton } from '@/components/compare/CompareButton';
-import { ListingHistoryTracker } from '@/components/listing/ListingHistoryTracker';
-import { ListingViewTracker } from '@/components/listing/ListingViewTracker';
-import { PriceHistorySection } from '@/components/listing/PriceHistorySection';
-import { RecentlyViewed } from '@/components/recently-viewed/RecentlyViewed';
-import { RecentlyViewedTracker } from '@/components/recently-viewed/RecentlyViewedTracker';
-import { fetchListingByShortIdServer } from '@/lib/api/listings';
-import { publicEnv } from '@/lib/env';
-
 import { DescriptionBlock } from './_components/DescriptionBlock';
 import { LocationBlock } from './_components/LocationBlock';
 import { MobilePriceBar } from './_components/MobilePriceBar';
@@ -22,6 +13,15 @@ import { PriceCard } from './_components/PriceCard';
 import { SellerCard } from './_components/SellerCard';
 import { SimilarListings } from './_components/SimilarListings';
 import { SpecsTable } from './_components/SpecsTable';
+
+import { CompareButton } from '@/components/compare/CompareButton';
+import { ListingHistoryTracker } from '@/components/listing/ListingHistoryTracker';
+import { ListingViewTracker } from '@/components/listing/ListingViewTracker';
+import { PriceHistorySection } from '@/components/listing/PriceHistorySection';
+import { RecentlyViewed } from '@/components/recently-viewed/RecentlyViewed';
+import { RecentlyViewedTracker } from '@/components/recently-viewed/RecentlyViewedTracker';
+import { fetchListingByShortIdServer } from '@/lib/api/listings';
+import { publicEnv } from '@/lib/env';
 
 interface ListingPageProps {
   params: Promise<{ shortId: string }>;
@@ -45,9 +45,7 @@ function buildHeading(listing: ListingDto): string {
   return parts.join(' ');
 }
 
-export async function generateMetadata(
-  { params }: ListingPageProps,
-): Promise<Metadata> {
+export async function generateMetadata({ params }: ListingPageProps): Promise<Metadata> {
   const { shortId } = await params;
   let listing: ListingDto | null = null;
   try {
@@ -85,9 +83,7 @@ export async function generateMetadata(
       type: 'website',
       ...(cover ? { images: [{ url: cover }] } : {}),
     },
-    ...(listing.status !== 'PUBLISHED'
-      ? { robots: { index: false, follow: false } }
-      : {}),
+    ...(listing.status !== 'PUBLISHED' ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -174,7 +170,6 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
@@ -241,9 +236,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
                 {t('draftBadge')}
               </div>
             ) : null}
-            <h1 className="text-2xl font-semibold text-neutral-900 sm:text-3xl">
-              {heading}
-            </h1>
+            <h1 className="text-2xl font-semibold text-neutral-900 sm:text-3xl">{heading}</h1>
             <p className="mt-1 max-w-2xl text-base text-neutral-600">{listing.title}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
               {publishedAt ? <span>{t('publishedAt', { date: publishedAt })}</span> : null}

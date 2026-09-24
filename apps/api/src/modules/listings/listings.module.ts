@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { StorageModule } from '../storage/storage.module.js';
@@ -35,6 +36,7 @@ import { ListingSimilarService } from './similar.service.js';
     InlineWorkerHost,
     SearchIndexEventsService,
     MeiliSearchService,
+    RequireVerifiedEmailGuard,
   ],
   exports: [ListingsService, ListingHistoryService],
 })

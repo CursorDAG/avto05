@@ -2,8 +2,8 @@
 
 import { ChevronLeft, ChevronRight, Car, X, Maximize2 } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface Photo {
   id: string;
@@ -163,12 +163,15 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
       ) : null}
 
       {lightboxOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
-          role="dialog"
+        <dialog
+          open
+          className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center border-0 bg-black/90 p-0"
           aria-modal="true"
           aria-label={t('gallery.openLightbox')}
-          onClick={() => setLightboxOpen(false)}
+          tabIndex={-1}
+          onKeyDown={(ev) => {
+            if (ev.key === 'Escape') setLightboxOpen(false);
+          }}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
@@ -183,10 +186,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
           <span className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white">
             {t('photoCounter', { current: activeIdx + 1, total })}
           </span>
-          <div
-            className="relative h-full max-h-[90vh] w-full max-w-6xl"
-            onClick={(ev) => ev.stopPropagation()}
-          >
+          <div className="relative h-full max-h-[90vh] w-full max-w-6xl">
             <Image
               src={active.url}
               alt={`${t('gallery.thumb', { index: activeIdx + 1 })} — ${title}`}
@@ -217,7 +217,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
               </>
             ) : null}
           </div>
-        </div>
+        </dialog>
       ) : null}
     </div>
   );

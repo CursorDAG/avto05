@@ -43,7 +43,7 @@ export const CaptchaToken = z
   .string()
   .min(1)
   .max(2048)
-  .openapi({ description: "Токен Yandex SmartCaptcha." });
+  .openapi({ description: "Одноразовый токен slider-CAPTCHA Avto05." });
 
 export const Cursor = z.string().min(1).max(512).optional();
 

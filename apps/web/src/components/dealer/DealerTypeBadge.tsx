@@ -1,5 +1,5 @@
-import { DealerTypeBadge as UIDealerTypeBadge } from '@avto05/ui';
 import type { DealerType } from '@avto05/types';
+import { DealerTypeBadge as UIDealerTypeBadge } from '@avto05/ui';
 import { useTranslations } from 'next-intl';
 
 // [track-W14] dealer-type-badge — i18n-обёртка над презентационным компонентом

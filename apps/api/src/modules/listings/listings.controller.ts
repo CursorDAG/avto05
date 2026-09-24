@@ -25,6 +25,7 @@ import type { FastifyReply } from 'fastify';
 
 import { OptionalJwtAuthGuard } from '../../common/auth/optional-jwt.guard.js';
 import { Public } from '../../common/auth/public.decorator.js';
+import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
 import { RequireVerifiedPhoneGuard } from '../../common/auth/require-verified-phone.guard.js';
 import {
   CurrentUser,
@@ -71,9 +72,7 @@ export class ListingsController {
 
   @Public()
   @Get()
-  async list(
-    @Query() rawQuery: unknown,
-  ): Promise<{
+  async list(@Query() rawQuery: unknown): Promise<{
     items: ListingListItem[];
     page: { nextCursor: string | null; limit: number };
   }> {
@@ -98,17 +97,12 @@ export class ListingsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ default: { limit: 30, ttl: 24 * 60 * 60 * 1000 } })
-  async create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() body: unknown,
-  ): Promise<ListingDto> {
+  async create(@CurrentUser() user: AuthenticatedUser, @Body() body: unknown): Promise<ListingDto> {
     // [track-W12] Дискриминатор kind: PART|WHEEL → partListingCreateSchema +
     // PartsService путь. По умолчанию (отсутствие kind или kind=VEHICLE) —
     // back-compat-путь CreateListingRequest.
     const kind =
-      body && typeof body === 'object'
-        ? (body as Record<string, unknown>).kind
-        : undefined;
+      body && typeof body === 'object' ? (body as Record<string, unknown>).kind : undefined;
     if (kind === 'PART' || kind === 'WHEEL') {
       const parsed = partListingCreateSchema.safeParse(body);
       if (!parsed.success) throw new ZodValidationException(parsed.error);
@@ -129,12 +123,9 @@ export class ListingsController {
   }
 
   @Post(':id/submit')
-  @UseGuards(RequireVerifiedPhoneGuard)
+  @UseGuards(RequireVerifiedEmailGuard, RequireVerifiedPhoneGuard)
   @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
-  async submit(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  async submit(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.listings.submit(user, id);
   }
 
@@ -168,10 +159,7 @@ export class ListingsController {
   @Public()
   @UseGuards(OptionalJwtAuthGuard)
   @Get(':id/price-history')
-  async priceHistory(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthenticatedUser | undefined,
-  ) {
+  async priceHistory(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser | undefined) {
     const items = await this.listings.getPriceHistory(id, user);
     return { items };
   }
@@ -232,11 +220,7 @@ export class UserListingsController {
     @Param('id') userId: string,
     @Query(PaginationParamsPipe) query: { cursor?: string; limit: number },
   ) {
-    const page = await this.listings.listByAuthorPublic(
-      userId,
-      query.cursor,
-      query.limit,
-    );
+    const page = await this.listings.listByAuthorPublic(userId, query.cursor, query.limit);
     return {
       items: page.items satisfies ListingListItem[],
       page: { nextCursor: page.nextCursor, limit: query.limit },

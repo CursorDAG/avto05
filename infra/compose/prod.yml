@@ -90,6 +90,65 @@ services:
     networks:
       - avto05-net
 
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    image: avto05/api:latest
+    container_name: avto05-api
+    restart: always
+    env_file:
+      - ../../.env.prod
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      HOST: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      WORKER_INLINE: ${WORKER_INLINE:-0}
+    expose:
+      - '4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/v1/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - avto05-net
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/worker.Dockerfile
+    image: avto05/worker:latest
+    container_name: avto05-worker
+    restart: always
+    env_file:
+      - ../../.env.prod
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      MEILI_HOST: http://meilisearch:7700
+    expose:
+      - '4100'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    networks:
+      - avto05-net
+
   web:
     build:
       context: ../..
@@ -111,7 +170,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/health']
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/']
       interval: 30s
       timeout: 10s
       retries: 3

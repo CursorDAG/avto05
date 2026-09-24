@@ -25,6 +25,7 @@ export interface ListingForIndex {
   transmission: string | null;
   drive: string | null;
   promotionType: PromotionTypeValue;
+  vehicleAccounting: string;
   promotedUntil: Date | null;
   createdAt: Date;
   // [track-W12] Parts API.
@@ -68,6 +69,7 @@ export interface ListingDocument {
   partNumber: string | null;
   compatibleBrandIds: string[];
   compatibleModelIds: string[];
+  vehicleAccounting: string;
 }
 
 function priceToNumber(price: ListingForIndex['price']): number {
@@ -123,5 +125,6 @@ export function buildListingDocument(
     partNumber: listing.partNumber,
     compatibleBrandIds,
     compatibleModelIds,
+    vehicleAccounting: listing.vehicleAccounting,
   };
 }

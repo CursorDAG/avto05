@@ -1,6 +1,5 @@
 import { forwardRef, type SVGAttributes } from 'react';
 
-
 import logoFullUrl from '../../assets/logo/logo-full.svg';
 import logoMarkUrl from '../../assets/logo/logo-mark.svg';
 import logoMonoDarkUrl from '../../assets/logo/logo-mono-dark.svg';
@@ -67,55 +66,42 @@ function LogoFull({ variant }: LogoFullProps) {
   const palette = (() => {
     switch (variant) {
       case 'mono-dark':
-        return { word: '#0F172A', badge: '#0F172A', num: '#FFFFFF', road: '#FFFFFF', tld: '#0F172A', highlight: 'transparent' };
+        return {
+          word: '#0F172A',
+          badge: '#0F172A',
+          num: '#FFFFFF',
+          road: '#FFFFFF',
+          tld: '#0F172A',
+          highlight: 'transparent',
+        };
       case 'mono-light':
-        return { word: '#FFFFFF', badge: '#FFFFFF', num: '#0F172A', road: '#0F172A', tld: '#FFFFFF', highlight: 'transparent' };
+        return {
+          word: '#FFFFFF',
+          badge: '#FFFFFF',
+          num: '#0F172A',
+          road: '#0F172A',
+          tld: '#FFFFFF',
+          highlight: 'transparent',
+        };
       case 'full':
       default:
-        return { word: '#0F172A', badge: '#E11D2B', num: '#FFFFFF', road: '#FFFFFF', tld: '#475569', highlight: '#FFFFFF' };
+        return {
+          word: '#0F172A',
+          badge: '#E11D2B',
+          num: '#FFFFFF',
+          road: '#FFFFFF',
+          tld: '#475569',
+          highlight: '#FFFFFF',
+        };
     }
   })();
 
-  const fontFamily =
-    'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
-
+  const fontFamily = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
   return (
     <>
-      <text
-        x={0}
-        y={46}
-        fontFamily={fontFamily}
-        fontWeight={900}
-        fontSize={44}
-        fill={palette.word}
-        style={{ letterSpacing: -2 }}
-      >
-        Avto
-      </text>
-      <rect x={108} y={12} width={80} height={44} rx={11} fill={palette.badge} />
-      <rect x={111} y={15} width={74} height={14} rx={8} fill={palette.highlight} fillOpacity={0.1} />
-      <text
-        x={148}
-        y={46}
-        fontFamily={fontFamily}
-        fontWeight={900}
-        fontSize={34}
-        fill={palette.num}
-        textAnchor="middle"
-      >
-        05
-      </text>
-      <text
-        x={194}
-        y={46}
-        fontFamily={fontFamily}
-        fontWeight={700}
-        fontSize={22}
-        fill={palette.tld}
-        style={{ letterSpacing: -0.3 }}
-      >
-        .ru
-      </text>
+      <text x={4} y={50} fontFamily={fontFamily} fontWeight={850} fontSize={44} fill={palette.word} style={{ letterSpacing: -1.8 }}>AVTO</text>
+      <text x={119} y={50} fontFamily={fontFamily} fontWeight={850} fontSize={44} fill={palette.badge} style={{ letterSpacing: -1.8 }}>05</text>
+      <text x={184} y={50} fontFamily={fontFamily} fontWeight={750} fontSize={17} fill={palette.tld}>.ru</text>
     </>
   );
 }
@@ -125,25 +111,10 @@ interface LogoMarkProps {
 }
 
 function LogoMark(_: LogoMarkProps) {
-  const fontFamily =
-    'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
-
   return (
     <>
-      <rect x={0} y={0} width={64} height={64} rx={14} fill="#E11D2B" />
-      <rect x={3} y={3} width={58} height={22} rx={11} fill="#FFFFFF" fillOpacity={0.1} />
-      <text
-        x={32}
-        y={48}
-        fontFamily={fontFamily}
-        fontWeight={900}
-        fontSize={38}
-        letterSpacing={-2.5}
-        fill="#FFFFFF"
-        textAnchor="middle"
-      >
-        05
-      </text>
+      <rect x={0} y={0} width={64} height={64} rx={16} fill="#E11D2B" />
+      <text x={32} y={45} fontFamily="Inter, 'Segoe UI', system-ui, sans-serif" fontWeight={850} fontSize={36} letterSpacing={-2} fill="#FFFFFF" textAnchor="middle">05</text>
     </>
   );
 }

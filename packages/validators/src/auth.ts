@@ -38,6 +38,7 @@ export const RegisterRequest = z
     password: Password,
     name: z.string().min(1).max(128).optional(),
     captchaToken: CaptchaToken,
+    captchaValue: z.coerce.number().int().min(0).max(100).default(0),
   })
   .openapi("RegisterRequest");
 
@@ -54,6 +55,7 @@ export const LoginRequest = z
     email: Email,
     password: Password,
     captchaToken: CaptchaToken,
+    captchaValue: z.coerce.number().int().min(0).max(100).default(0),
   })
   .openapi("LoginRequest");
 
@@ -76,12 +78,12 @@ export const EmailVerifyRequest = z
   .openapi("EmailVerifyRequest");
 
 export const EmailResendRequest = z
-  .object({ email: Email, captchaToken: CaptchaToken })
+  .object({ email: Email, captchaToken: CaptchaToken, captchaValue: z.coerce.number().int().min(0).max(100).default(0) })
   .openapi("EmailResendRequest");
 
 // ---- /auth/password/* ----
 export const PasswordForgotRequest = z
-  .object({ email: Email, captchaToken: CaptchaToken })
+  .object({ email: Email, captchaToken: CaptchaToken, captchaValue: z.coerce.number().int().min(0).max(100).default(0) })
   .openapi("PasswordForgotRequest");
 
 export const PasswordResetRequest = z

@@ -18,6 +18,8 @@ export class SmtpMailerAdapter implements MailerAdapter {
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
       auth,
+      requireTLS: !env.SMTP_SECURE && env.SMTP_PORT === 587,
+      tls: { rejectUnauthorized: true },
     });
   }
 

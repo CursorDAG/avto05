@@ -14,7 +14,7 @@ import type { Logger } from 'pino';
 export interface VapidConfig {
   publicKey: string; // base64url
   privateKey: string; // base64url
-  subject: string; // 'mailto:noreply@avto05.ru'
+  subject: string; // 'mailto:avto05@3k.su'
 }
 
 export interface WebPushSubscription {

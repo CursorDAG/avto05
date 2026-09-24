@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { OtpChannel, OtpPurpose, UserStatus, type User } from '@avto05/db';
 import {
   type LoginRequest,
@@ -12,8 +14,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { z } from 'zod';
 
-
-import { BadRequest, Conflict, Unauthorized } from '../../common/exceptions/http-problem.js';
+import { BadRequest, Unauthorized } from '../../common/exceptions/http-problem.js';
 import { ENV } from '../../config/config.module.js';
 import type { AppEnv } from '../../config/env.js';
 import { MailerService } from '../mailer/mailer.service.js';
@@ -51,13 +52,7 @@ function ttlToSeconds(ttl: string): number {
   if (!m) return ACCESS_TTL_DEFAULT_SECONDS;
   const n = Number(m[1]);
   const unit = m[2];
-  return unit === 's'
-    ? n
-    : unit === 'm'
-      ? n * 60
-      : unit === 'h'
-        ? n * 3600
-        : n * 86_400;
+  return unit === 's' ? n : unit === 'm' ? n * 60 : unit === 'h' ? n * 3600 : n * 86_400;
 }
 
 function normalizeEmail(email: string): string {
@@ -87,14 +82,14 @@ export class AuthService {
   async register(
     body: z.infer<typeof RegisterRequest>,
     ctx: RefreshContext,
-  ): Promise<AuthResult> {
+  ): Promise<{ userId: string; emailVerificationRequired: true }> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('register', ctx.ip, email);
-    await this.captcha.assertValid(body.captchaToken, ctx.ip);
+    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ctx.ip);
 
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
-      throw Conflict('Этот email уже используется.', { code: 'email_taken' });
+      return { userId: randomUUID(), emailVerificationRequired: true };
     }
 
     const passwordHash = await this.password.hash(body.password);
@@ -115,17 +110,13 @@ export class AuthService {
 
     await this.sendEmailVerification(user);
 
-    const issued = await this.refresh.issue(user.id, ctx);
-    return this.assemble(user, issued);
+    return { userId: user.id, emailVerificationRequired: true };
   }
 
-  async login(
-    body: z.infer<typeof LoginRequest>,
-    ctx: RefreshContext,
-  ): Promise<AuthResult> {
+  async login(body: z.infer<typeof LoginRequest>, ctx: RefreshContext): Promise<AuthResult> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('login', ctx.ip, email);
-    await this.captcha.assertValid(body.captchaToken, ctx.ip);
+    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ctx.ip);
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status === UserStatus.DELETED) {
@@ -160,10 +151,7 @@ export class AuthService {
     return this.assemble(user, issued);
   }
 
-  async refreshSession(
-    rawToken: string,
-    ctx: RefreshContext,
-  ): Promise<AuthResult> {
+  async refreshSession(rawToken: string, ctx: RefreshContext): Promise<AuthResult> {
     const rotated = await this.refresh.rotate(rawToken, ctx);
     const user = await this.prisma.user.findUnique({ where: { id: rotated.userId } });
     if (!user) {
@@ -202,21 +190,27 @@ export class AuthService {
     if (!attempt.userId) {
       throw BadRequest('Ссылка не привязана к пользователю.', { code: 'token_orphan' });
     }
+    const userId = attempt.userId;
 
     const now = new Date();
-    await this.prisma.$transaction([
-      this.prisma.otpAttempt.update({
-        where: { id: attempt.id },
+    const consumed = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.otpAttempt.updateMany({
+        where: { id: attempt.id, consumedAt: null },
         data: { consumedAt: now, attemptsLeft: 0 },
-      }),
-      this.prisma.user.update({
-        where: { id: attempt.userId },
+      });
+      if (result.count !== 1) return false;
+      await tx.user.update({
+        where: { id: userId },
         data: {
           emailVerifiedAt: now,
           status: UserStatus.ACTIVE,
         },
-      }),
-    ]);
+      });
+      return true;
+    });
+    if (!consumed) {
+      throw BadRequest('Ссылка недействительна.', { code: 'token_invalid' });
+    }
   }
 
   async resendEmailVerification(
@@ -225,7 +219,7 @@ export class AuthService {
   ): Promise<void> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('resend', ip, email);
-    await this.captcha.assertValid(body.captchaToken, ip);
+    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ip);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.emailVerifiedAt || user.status === UserStatus.DELETED) {
       // Не разглашаем существование email.
@@ -234,13 +228,10 @@ export class AuthService {
     await this.sendEmailVerification(user);
   }
 
-  async forgotPassword(
-    body: z.infer<typeof PasswordForgotRequest>,
-    ip: string,
-  ): Promise<void> {
+  async forgotPassword(body: z.infer<typeof PasswordForgotRequest>, ip: string): Promise<void> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('forgot', ip, email);
-    await this.captcha.assertValid(body.captchaToken, ip);
+    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ip);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status === UserStatus.DELETED) {
       return;
@@ -322,10 +313,7 @@ export class AuthService {
     }
   }
 
-  async changePassword(
-    userId: string,
-    body: z.infer<typeof PasswordChangeRequest>,
-  ): Promise<void> {
+  async changePassword(userId: string, body: z.infer<typeof PasswordChangeRequest>): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw Unauthorized('User not found.');
     const ok = await this.password.verify(user.passwordHash, body.currentPassword);
@@ -359,6 +347,14 @@ export class AuthService {
   }
 
   private async sendEmailVerification(user: User): Promise<void> {
+    await this.prisma.otpAttempt.updateMany({
+      where: {
+        userId: user.id,
+        purpose: OtpPurpose.EMAIL_VERIFICATION,
+        consumedAt: null,
+      },
+      data: { consumedAt: new Date(), attemptsLeft: 0 },
+    });
     const token = this.hasher.generate();
     const tokenHash = this.hasher.hash(token);
     const attempt = await this.prisma.otpAttempt.create({
@@ -374,7 +370,7 @@ export class AuthService {
       },
       select: { id: true },
     });
-    const url = `${this.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/auth/verify?token=${token}`;
+    const url = `${this.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(token)}`;
     await this.mailer.sendEmailVerification({
       to: user.email,
       name: user.name,

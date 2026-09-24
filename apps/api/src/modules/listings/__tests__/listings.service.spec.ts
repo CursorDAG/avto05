@@ -142,7 +142,12 @@ function buildService(overrides?: {
     searchIds: meiliSearchIds,
   } as unknown as ConstructorParameters<typeof ListingsService>[5];
 
-  const service = new ListingsService(prisma, history, events, analytics, searchIndex, meili);
+  const configGet = vi.fn().mockResolvedValue(false);
+  const config = {
+    get: configGet,
+  } as unknown as ConstructorParameters<typeof ListingsService>[6];
+
+  const service = new ListingsService(prisma, history, events, analytics, searchIndex, meili, config);
 
   return {
     service,
@@ -153,6 +158,7 @@ function buildService(overrides?: {
     analyticsCapture,
     searchIndexEmit,
     meiliSearchIds,
+    configGet,
   };
 }
 

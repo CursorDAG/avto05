@@ -13,6 +13,7 @@ interface HomeSearchProps {
   regions: RegionDto[];
   brands: BrandDto[];
   defaultRegionIso?: string;
+  embedded?: boolean;
 }
 
 const selectClass = cn(
@@ -22,7 +23,12 @@ const selectClass = cn(
   'disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-400',
 );
 
-export function HomeSearch({ regions, brands, defaultRegionIso = 'RU-DA' }: HomeSearchProps) {
+export function HomeSearch({
+  regions,
+  brands,
+  defaultRegionIso = 'RU-DA',
+  embedded = false,
+}: HomeSearchProps) {
   const t = useTranslations('home.hero');
   const router = useRouter();
 
@@ -66,7 +72,10 @@ export function HomeSearch({ regions, brands, defaultRegionIso = 'RU-DA' }: Home
   return (
     <form
       onSubmit={onSubmit}
-      className="grid w-full grid-cols-1 gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_auto]"
+      className={cn(
+        'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_auto]',
+        embedded ? 'p-0' : 'rounded-lg border border-neutral-200 bg-white p-4 shadow-sm',
+      )}
       aria-label={t('searchCta')}
     >
       <label className="flex flex-col gap-1 text-sm">

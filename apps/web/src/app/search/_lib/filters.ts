@@ -35,6 +35,7 @@ export const TRANSMISSIONS = ['MANUAL', 'AUTOMATIC', 'CVT', 'ROBOT'] as const;
 export const DRIVES = ['FWD', 'RWD', 'AWD'] as const;
 
 export const CONDITIONS = ['NEW', 'USED', 'DAMAGED'] as const;
+export const VEHICLE_ACCOUNTINGS = ['RU', 'KG_GTD', 'KG_TPO', 'KG_QUOTA'] as const;
 
 // [track-W13] Parts enums
 export const KINDS = ['VEHICLE', 'PART', 'WHEEL'] as const;
@@ -73,6 +74,7 @@ export interface SearchFilters {
   isNegotiable?: boolean;
   onlyWithPhoto?: boolean;
   customsCleared?: boolean;
+  vehicleAccounting?: string[];
   sort?: SortValue;
   cursor?: string;
   limit?: number;
@@ -173,6 +175,7 @@ export function parseSearchFilters(input: ParamsInput): SearchFilters {
     isNegotiable: readBool(input, 'isNegotiable'),
     onlyWithPhoto: readBool(input, 'onlyWithPhoto'),
     customsCleared: readBool(input, 'customsCleared'),
+    vehicleAccounting: pickEnums(readAll(input, 'vehicleAccounting'), VEHICLE_ACCOUNTINGS),
     sort: readSort(input),
     cursor: readString(input, 'cursor'),
     limit: readNumber(input, 'limit'),
@@ -210,6 +213,7 @@ export function filtersToQueryParams(f: SearchFilters): ListingsQueryParams {
   if (f.isNegotiable !== undefined) out.isNegotiable = f.isNegotiable;
   if (f.onlyWithPhoto !== undefined) out.onlyWithPhoto = f.onlyWithPhoto;
   if (f.customsCleared !== undefined) out.customsCleared = f.customsCleared;
+  if (f.vehicleAccounting?.length) out.vehicleAccounting = f.vehicleAccounting;
   if (f.sort) out.sort = f.sort;
   if (f.cursor) out.cursor = f.cursor;
   if (f.kind) out.kind = f.kind;
@@ -249,6 +253,7 @@ export function filtersToUrlSearchParams(f: SearchFilters): URLSearchParams {
   if (f.isNegotiable !== undefined) p.set('isNegotiable', f.isNegotiable ? 'true' : 'false');
   if (f.onlyWithPhoto !== undefined) p.set('onlyWithPhoto', f.onlyWithPhoto ? 'true' : 'false');
   if (f.customsCleared !== undefined) p.set('customsCleared', f.customsCleared ? 'true' : 'false');
+  for (const v of f.vehicleAccounting ?? []) p.append('vehicleAccounting', v);
   if (f.sort) p.set('sort', f.sort);
   if (f.kind) p.set('kind', f.kind);
   if (f.partCategorySlug) p.set('partCategorySlug', f.partCategorySlug);
@@ -280,6 +285,7 @@ export function countActiveFilters(f: SearchFilters): number {
   if (f.isNegotiable) n += 1;
   if (f.onlyWithPhoto) n += 1;
   if (f.customsCleared !== undefined) n += 1;
+  if (f.vehicleAccounting?.length) n += 1;
   if (f.partCategorySlug) n += 1;
   if (f.partCondition?.length) n += 1;
   if (f.partOriginality?.length) n += 1;

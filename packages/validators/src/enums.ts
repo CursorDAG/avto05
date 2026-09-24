@@ -68,6 +68,9 @@ export type PromotionType = z.infer<typeof PromotionType>;
 export const PtsType = z.enum(["ORIGINAL", "DUPLICATE", "ELECTRONIC"]);
 export type PtsType = z.infer<typeof PtsType>;
 
+export const VehicleAccounting = z.enum(["RU", "KG_GTD", "KG_TPO", "KG_QUOTA"]);
+export type VehicleAccounting = z.infer<typeof VehicleAccounting>;
+
 export const Condition = z.enum(["NEW", "USED", "DAMAGED"]);
 export type Condition = z.infer<typeof Condition>;
 

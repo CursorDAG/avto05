@@ -20,8 +20,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { z } from 'zod';
 
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator.js';
+import { AdminConfigService } from '../admin/config/admin-config.service.js';
 import { PostHogService } from '../analytics/posthog.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
 
 import { ListingHistoryService } from './history.service.js';
 import {
@@ -116,12 +118,26 @@ export class ListingsService {
     // Опциональный: если MEILI_HOST не задан — `.enabled=false` и
     // free-text search уходит в Prisma fallback (ILIKE по title).
     private readonly meili: MeiliSearchService,
+    // [production-ready] AdminConfig для проверки moderation.enabled
+    private readonly config: AdminConfigService,
   ) {}
 
   async createDraft(
     user: AuthenticatedUser,
     input: CreateListingInput,
   ): Promise<ListingDto> {
+    if (input.vehicleAccounting === 'KG_QUOTA' && input.fuelType !== 'ELECTRIC') {
+      throw new HttpException(
+        {
+          type: 'https://avto05.ru/errors/validation',
+          title: 'Validation failed',
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          detail: 'Квота доступна только для электромобилей.',
+          errors: [{ path: 'fuelType', code: 'quota_requires_electric', message: 'Для квоты укажите электромобиль.' }],
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
     const refs = await this.resolveCatalogRefs(input);
     const shortId = await this.allocateShortId();
 
@@ -163,7 +179,12 @@ export class ListingsService {
           ownersCount: input.ownersCount ?? null,
           hasPts: input.hasPts ?? null,
           ptsType: input.ptsType ?? null,
-          customsCleared: input.customsCleared ?? true,
+          vehicleAccounting: input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
+          customsCleared:
+            (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
+              'KG_TPO' &&
+            (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
+              'KG_QUOTA',
           condition: input.condition ?? null,
           regionId: refs.region.id,
           regionName: refs.region.name,
@@ -289,7 +310,12 @@ export class ListingsService {
           isExchange: input.isExchange ?? false,
           year: null,
           mileage: null,
-          customsCleared: true,
+          vehicleAccounting: input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
+          customsCleared:
+            (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
+              'KG_TPO' &&
+            (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
+              'KG_QUOTA',
           regionId: region.id,
           regionName: region.name,
           cityId: city.id,
@@ -444,6 +470,19 @@ export class ListingsService {
     input: UpdateListingInput,
   ): Promise<ListingDto> {
     const existing = await this.findOwnedOrThrow(user, idOrShortId);
+    const nextVehicleAccounting = input.vehicleAccounting ?? existing.vehicleAccounting;
+    if (nextVehicleAccounting === 'KG_QUOTA' && (input.fuelType ?? existing.fuelType) !== 'ELECTRIC') {
+      throw new HttpException(
+        {
+          type: 'https://avto05.ru/errors/validation',
+          title: 'Validation failed',
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          detail: 'Квота доступна только для электромобилей.',
+          errors: [{ path: 'fuelType', code: 'quota_requires_electric', message: 'Для квоты укажите электромобиль.' }],
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
     const refs = await this.resolveCatalogRefsPartial(input);
 
     const priceChanged =
@@ -529,10 +568,17 @@ export class ListingsService {
 
     this.assertReadyForSubmission(existing);
 
+    // [production-ready] Проверяем настройку модерации
+    const moderationEnabled = await this.config.get<boolean>('moderation.enabled', false);
+    const targetStatus = moderationEnabled ? 'SUBMITTED' : 'PUBLISHED';
+
     await this.prisma.$transaction(async (tx) => {
       await tx.listing.update({
         where: { id: existing.id },
-        data: { status: 'SUBMITTED' },
+        data: {
+          status: targetStatus,
+          publishedAt: moderationEnabled ? null : new Date(),
+        },
       });
       await this.history.record(
         {
@@ -541,7 +587,7 @@ export class ListingsService {
           actorRole: user.role,
           action: 'SUBMITTED',
           fromState: { status: existing.status },
-          toState: { status: 'SUBMITTED' },
+          toState: { status: targetStatus },
         },
         tx,
       );
@@ -555,6 +601,11 @@ export class ListingsService {
       listingId: existing.id,
       authorId: user.id,
     });
+
+    // [production-ready] Если модерация выключена и объявление опубликовано — индексируем в Meili
+    if (!moderationEnabled) {
+      this.searchIndex.emitListingChanged(existing.id, 'upsert');
+    }
 
     return {
       id: existing.id,
@@ -840,6 +891,9 @@ export class ListingsService {
 
     if (query.isNegotiable !== undefined) where.isNegotiable = query.isNegotiable;
     if (query.customsCleared !== undefined) where.customsCleared = query.customsCleared;
+    if (query.vehicleAccounting?.length) {
+      where.vehicleAccounting = { in: query.vehicleAccounting };
+    }
 
     if (query.onlyWithPhoto) {
       where.photos = { some: {} };
@@ -920,6 +974,9 @@ export class ListingsService {
     }
     if (query.compatibleModelId) {
       parts.push(`compatibleModelIds = "${this.escapeMeili(query.compatibleModelId)}"`);
+    }
+    if (query.vehicleAccounting?.length) {
+      parts.push(this.meiliInFilter('vehicleAccounting', query.vehicleAccounting));
     }
     return parts;
   }
@@ -1311,6 +1368,7 @@ export class ListingsService {
       'hasPts',
       'ptsType',
       'customsCleared',
+      'vehicleAccounting',
       'condition',
       'lat',
       'lng',
@@ -1320,6 +1378,9 @@ export class ListingsService {
       if (value !== undefined) {
         (data as Record<string, unknown>)[key] = value;
       }
+    }
+    if (input.vehicleAccounting !== undefined) {
+      data.customsCleared = !['KG_TPO', 'KG_QUOTA'].includes(input.vehicleAccounting);
     }
 
     if (input.attributes !== undefined) {

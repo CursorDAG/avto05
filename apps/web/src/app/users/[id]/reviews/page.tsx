@@ -1,9 +1,4 @@
-import type {
-  PaginationMeta,
-  ReviewDto,
-  SellerBadgeDto,
-  RatingSummaryDto,
-} from '@avto05/types';
+import type { PaginationMeta, ReviewDto, SellerBadgeDto, RatingSummaryDto } from '@avto05/types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -35,8 +30,7 @@ interface ReviewListResponse {
 
 const PAGE_SIZE = 20;
 
-const TYPE_FILTERS = ['ALL', 'BUYER_TO_SELLER', 'SELLER_TO_BUYER'] as const;
-type TypeFilter = (typeof TYPE_FILTERS)[number];
+type TypeFilter = 'ALL' | 'BUYER_TO_SELLER' | 'SELLER_TO_BUYER';
 
 const SORT_OPTIONS = ['DATE_DESC', 'DATE_ASC', 'RATING_DESC', 'RATING_ASC'] as const;
 type SortOption = (typeof SORT_OPTIONS)[number];
@@ -57,22 +51,16 @@ async function fetchProfile(id: string): Promise<ProfileResponse | null> {
   return (await res.json()) as ProfileResponse;
 }
 
-async function fetchReviews(
-  id: string,
-  type: TypeFilter,
-): Promise<ReviewListResponse> {
+async function fetchReviews(id: string, type: TypeFilter): Promise<ReviewListResponse> {
   const apiBase = getServerApiBase();
   const qs = new URLSearchParams();
   qs.set('limit', String(PAGE_SIZE));
   if (type !== 'ALL') qs.set('type', type);
   try {
-    const res = await fetch(
-      `${apiBase}/users/${encodeURIComponent(id)}/reviews?${qs}`,
-      {
-        next: { revalidate: 30 },
-        headers: { 'x-client': 'web-ssr' },
-      },
-    );
+    const res = await fetch(`${apiBase}/users/${encodeURIComponent(id)}/reviews?${qs}`, {
+      next: { revalidate: 30 },
+      headers: { 'x-client': 'web-ssr' },
+    });
     if (!res.ok) {
       return { items: [], page: { nextCursor: null, limit: PAGE_SIZE } };
     }
@@ -96,9 +84,7 @@ function applySort(items: ReviewDto[], sort: SortOption): ReviewDto[] {
   const arr = [...items];
   switch (sort) {
     case 'DATE_ASC':
-      return arr.sort(
-        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-      );
+      return arr.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     case 'RATING_DESC':
       return arr.sort((a, b) => b.rating - a.rating);
     case 'RATING_ASC':
@@ -137,10 +123,7 @@ export default async function UserReviewsPage(props: {
   const type = parseType(typeRaw);
   const sort = parseSort(sortRaw);
 
-  const [profile, reviews] = await Promise.all([
-    fetchProfile(id),
-    fetchReviews(id, type),
-  ]);
+  const [profile, reviews] = await Promise.all([fetchProfile(id), fetchReviews(id, type)]);
   if (!profile) notFound();
 
   const sortedItems = applySort(reviews.items, sort);
@@ -169,25 +152,19 @@ export default async function UserReviewsPage(props: {
 
       <header className="flex flex-col gap-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-xs lg:flex-row">
         <div className="flex flex-1 flex-col gap-3">
-          <h1 className="text-2xl font-semibold text-neutral-900">
-            Отзывы о {profile.name}
-          </h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Отзывы о {profile.name}</h1>
           <div className="flex flex-wrap items-baseline gap-3">
             <Stars value={profile.rating} size={20} />
             <span className="text-lg font-medium text-neutral-900">
               {profile.rating.toFixed(1)}
             </span>
-            <span className="text-sm text-neutral-500">
-              {profile.reviewsCount} отзывов
-            </span>
+            <span className="text-sm text-neutral-500">{profile.reviewsCount} отзывов</span>
           </div>
           <BadgeList badges={profile.badges} />
         </div>
         {totalRatings > 0 ? (
           <div className="flex flex-col gap-2 lg:w-72">
-            <h2 className="text-sm font-semibold text-neutral-700">
-              Распределение оценок
-            </h2>
+            <h2 className="text-sm font-semibold text-neutral-700">Распределение оценок</h2>
             <RatingDistribution
               distribution={profile.ratingSummary.distribution}
               total={totalRatings}

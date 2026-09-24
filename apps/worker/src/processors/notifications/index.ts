@@ -87,7 +87,7 @@ export function notificationsConfigFromEnv(env: NodeJS.ProcessEnv): {
   telegram: TelegramConfig;
   fromEmail: string;
 } {
-  const fromRaw = env.SMTP_FROM ?? 'Avto05 <noreply@avto05.local>';
+  const fromRaw = env.SMTP_FROM ?? 'Avto05 <avto05@3k.su>';
   const m = /^(.*?)\s*<(.+)>$/.exec(fromRaw);
   const fromName = m?.[1]?.trim() || 'Avto05';
   const fromEmail = m?.[2]?.trim() || fromRaw;
@@ -99,7 +99,7 @@ export function notificationsConfigFromEnv(env: NodeJS.ProcessEnv): {
       ? {
           publicKey: vapidPublic,
           privateKey: vapidPrivate,
-          subject: env.VAPID_SUBJECT || 'mailto:noreply@avto05.ru',
+          subject: env.VAPID_SUBJECT || 'mailto:avto05@3k.su',
         }
       : null;
 

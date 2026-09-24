@@ -7,10 +7,11 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
+import { PART_CONDITIONS, PART_ORIGINALITIES, type SearchFilters } from '../_lib/filters';
+
 import { catalogApi } from '@/lib/api/catalog';
 import { partsApi, extractPartsRoot } from '@/lib/api/parts';
 
-import { PART_CONDITIONS, PART_ORIGINALITIES, type SearchFilters } from '../_lib/filters';
 
 const inputClass = cn(
   'flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900',

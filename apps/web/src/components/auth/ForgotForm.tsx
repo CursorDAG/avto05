@@ -38,7 +38,7 @@ export function ForgotForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(PasswordForgotRequest),
-    defaultValues: { email: '', captchaToken: '' },
+    defaultValues: { email: '', captchaToken: '', captchaValue: 0 },
   });
 
   const captchaToken = watch('captchaToken');
@@ -82,8 +82,9 @@ export function ForgotForm() {
             <Input type="email" autoComplete="email" invalid={!!errors.email} {...register('email')} />
           </label>
           <CaptchaWidget
-            siteKey={publicEnv.NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY || undefined}
+            apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
+            onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">

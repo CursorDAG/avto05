@@ -1,6 +1,6 @@
 import type { CategoryCountDto } from '@avto05/types';
 import { cn } from '@avto05/ui';
-import { Car, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Car, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -40,14 +40,19 @@ export function HomeCategoryTile({ category }: HomeCategoryTileProps) {
     <Link
       href={`/search?categoryId=${encodeURIComponent(category.id)}`}
       className={cn(
-        'group relative flex items-center gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 sm:px-5',
-        'shadow-xs transition-all duration-small ease-out-quart',
-        'hover:-translate-y-px hover:shadow-md',
+        'group relative flex min-h-[76px] items-center gap-3 rounded-md border border-neutral-200 bg-white px-4 py-3 sm:px-5',
+        'transition-colors duration-small ease-out-quart',
+        'hover:border-brand-red-300 hover:bg-brand-red-50/40',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
         ring,
       )}
     >
-      <div className={cn('inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', accent)}>
+      <div
+        className={cn(
+          'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md',
+          accent,
+        )}
+      >
         <Icon className="h-5 w-5" aria-hidden />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -56,6 +61,10 @@ export function HomeCategoryTile({ category }: HomeCategoryTileProps) {
           {t('count', { count: category.listingCount })}
         </span>
       </div>
+      <ArrowUpRight
+        className="h-4 w-4 shrink-0 text-neutral-400 transition-colors group-hover:text-brand-red-600"
+        aria-hidden
+      />
     </Link>
   );
 }

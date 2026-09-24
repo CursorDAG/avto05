@@ -54,6 +54,25 @@ const DEFAULT_REGION_ISO = 'RU-DA';
 const FRESH_LIMIT = 12;
 const POPULAR_BRANDS_LIMIT = 12;
 const POPULAR_CITIES_LIMIT = 12;
+const PREFERRED_BRAND_ORDER = ['lada', 'changan', 'toyota', 'geely', 'li auto', 'li xiang', 'lixiang', 'лисян', 'zeekr'];
+const HIDDEN_HOME_BRANDS = new Set(['honda', 'nissan', 'mazda', 'mitsubishi']);
+
+function brandKey(name: string): string {
+  return name.trim().toLowerCase().replace(/[()\s-]+/g, ' ');
+}
+
+function sortHomeBrands(items: BrandPopularDto[]): BrandPopularDto[] {
+  return [...items].sort((a, b) => {
+    const rank = (brand: BrandPopularDto) => {
+      const keys = [brandKey(brand.name), brandKey(brand.slug)];
+      const index = PREFERRED_BRAND_ORDER.findIndex((preferred) =>
+        keys.includes(brandKey(preferred)),
+      );
+      return index === -1 ? PREFERRED_BRAND_ORDER.length : index;
+    };
+    return rank(a) - rank(b);
+  });
+}
 
 interface ItemsResponse<T> {
   items: T[];
@@ -117,7 +136,31 @@ export default async function HomePage() {
 
   const regions = regionsRes?.items ?? [];
   const brands = brandsRes?.items ?? [];
-  const popularBrands = (popularBrandsRes?.items ?? []).filter((b) => b.listingCount > 0);
+  const popularBrands = (popularBrandsRes?.items ?? []).filter(
+    (b) => b.listingCount > 0 && !HIDDEN_HOME_BRANDS.has(brandKey(b.name)),
+  );
+  const catalogBrands = brands.filter((b) => !HIDDEN_HOME_BRANDS.has(brandKey(b.name)));
+  const catalogByKey = new Map(
+    catalogBrands.flatMap((b) => [
+      [brandKey(b.name), b] as const,
+      [brandKey(b.slug), b] as const,
+    ]),
+  );
+  const preferredBrands = PREFERRED_BRAND_ORDER.map((name) => catalogByKey.get(brandKey(name)))
+    .filter((b): b is BrandDto => Boolean(b))
+    .map((b) => ({ ...b, listingCount: popularBrands.find((p) => p.id === b.id)?.listingCount ?? 0 }));
+  const otherCatalogBrands = catalogBrands
+    .filter((b) => !preferredBrands.some((preferred) => preferred.id === b.id))
+    .map((b) => ({ ...b, listingCount: popularBrands.find((p) => p.id === b.id)?.listingCount ?? 0 }));
+  const virtualPreferredBrands: BrandPopularDto[] = [
+    { id: 'home-lixiang', slug: 'lixiang', name: 'Li Xiang', logoUrl: null, popular: true, sortOrder: 0, listingCount: 0 },
+    { id: 'home-zeekr', slug: 'zeekr', name: 'Zeekr', logoUrl: null, popular: true, sortOrder: 0, listingCount: 0 },
+  ].filter((b) => !catalogByKey.has(brandKey(b.slug)));
+  const brandTiles = sortHomeBrands(
+    [...preferredBrands, ...virtualPreferredBrands, ...otherCatalogBrands, ...popularBrands]
+      .filter((b, index, all) => all.findIndex((item) => item.id === b.id) === index)
+      .slice(0, POPULAR_BRANDS_LIMIT),
+  );
   const popularCities = popularCitiesRes?.items ?? [];
   const categoryCounts = categoryCountsRes?.items ?? [];
   const freshListings = freshRes?.items ?? [];
@@ -243,7 +286,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      {popularBrands.length > 0 ? (
+      {brandTiles.length > 0 ? (
         <section className="container-content py-4 sm:py-6">
           <div className="mb-3 flex items-end justify-between gap-4">
             <h2 className="text-lg font-semibold text-neutral-900 sm:text-xl">
@@ -258,7 +301,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 md:grid-cols-6">
-            {popularBrands.map((b) => (
+            {brandTiles.map((b) => (
               <HomeBrandTile key={b.id} brand={b} />
             ))}
           </div>

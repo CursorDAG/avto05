@@ -79,11 +79,11 @@ function monogramLetters(name: string): string {
   if (tokens.length === 0) return '?';
 
   if (tokens.length === 1) {
-    const t = tokens[0];
+    const t = tokens[0]!;
     return t.length >= 2 ? t.slice(0, 2).toUpperCase() : t.toUpperCase();
   }
 
-  return (tokens[0].charAt(0) + tokens[1].charAt(0)).toUpperCase();
+  return (tokens[0]!.charAt(0) + tokens[1]!.charAt(0)).toUpperCase();
 }
 
 function monogramSvg(name: string): string {

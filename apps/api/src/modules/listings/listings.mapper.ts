@@ -79,6 +79,7 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
     hasPts: listing.hasPts ?? undefined,
     ptsType: listing.ptsType ?? undefined,
     customsCleared: listing.customsCleared,
+    vehicleAccounting: listing.vehicleAccounting,
     condition: listing.condition,
 
     regionId: listing.regionId,
@@ -152,6 +153,8 @@ export function mapListingToListItem(
     status: listing.status,
     publishedAt: isoOrNull(listing.publishedAt),
     promotionType: listing.promotionType ?? null,
+    customsCleared: listing.customsCleared,
+    vehicleAccounting: listing.vehicleAccounting,
     cover: cover ? mapPhoto(cover) : null,
   };
 }

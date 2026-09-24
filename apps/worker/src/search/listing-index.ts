@@ -19,6 +19,7 @@ export const LISTING_INDEX_SETTINGS = {
     'transmission',
     'driveType',
     'promotionType',
+    'vehicleAccounting',
     // [track-W12] Parts API facets.
     'kind',
     'partCategorySlug',

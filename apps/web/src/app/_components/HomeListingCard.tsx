@@ -64,6 +64,15 @@ export function HomeListingCard({ item, priority = false }: HomeListingCardProps
             {t('new')}
           </Badge>
         ) : null}
+        {item.vehicleAccounting && item.vehicleAccounting !== 'RU' ? (
+          <span className="absolute right-2 top-2 rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 shadow-sm">
+            {item.vehicleAccounting === 'KG_GTD'
+              ? 'KG: ГТД'
+              : item.vehicleAccounting === 'KG_TPO'
+                ? 'KG: ТПО'
+                : 'KG: квота'}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">

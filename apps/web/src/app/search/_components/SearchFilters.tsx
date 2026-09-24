@@ -13,6 +13,7 @@ import {
   DRIVES,
   FUEL_TYPES,
   TRANSMISSIONS,
+  VEHICLE_ACCOUNTINGS,
   type SearchFilters,
 } from '../_lib/filters';
 
@@ -390,6 +391,38 @@ export function SearchFilters({
             label={t('flags.customsCleared')}
             checked={filters.customsCleared === true}
             onChange={(v) => patch({ customsCleared: v ? true : undefined })}
+          />
+          <div className="mt-2 flex flex-col gap-1">
+            <span className="text-sm font-medium text-neutral-700">Учет автомобиля</span>
+            {VEHICLE_ACCOUNTINGS.map((accounting) => (
+              <label key={accounting} className="flex items-center gap-2 text-sm text-neutral-600">
+                <input
+                  type="checkbox"
+                  checked={filters.vehicleAccounting?.includes(accounting) ?? false}
+                  onChange={(event) => {
+                    const current = filters.vehicleAccounting ?? [];
+                    const next = event.target.checked
+                      ? accounting === 'RU'
+                        ? ['RU']
+                        : [...current.filter((value) => value !== 'RU'), accounting]
+                      : current.filter((value) => value !== accounting);
+                    onChange({ ...filters, vehicleAccounting: next.length ? next : undefined });
+                  }}
+                />
+                {accounting === 'RU'
+                  ? 'РФ'
+                  : accounting === 'KG_GTD'
+                    ? 'KG: ГТД'
+                    : accounting === 'KG_TPO'
+                      ? 'KG: ТПО (переоформление через год)'
+                      : 'KG: квота (только электромобили)'}
+              </label>
+            ))}
+          </div>
+          <BooleanRow
+            label={'\u041a\u044b\u0440\u0433\u044b\u0437\u0441\u043a\u0438\u0439 \u0443\u0447\u0435\u0442 / \u043d\u0435 \u0440\u0430\u0441\u0442\u0430\u043c\u043e\u0436\u0435\u043d'}
+            checked={filters.customsCleared === false}
+            onChange={(v) => patch({ customsCleared: v ? false : undefined })}
           />
         </div>
       </Section>

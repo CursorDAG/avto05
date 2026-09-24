@@ -10,6 +10,7 @@ import {
   PartCondition,
   PartOriginality,
   Transmission,
+  VehicleAccounting,
 } from "./enums.js";
 import { normalizePartNumber } from "./parts.js";
 
@@ -46,6 +47,7 @@ export const ListingFilters = z
     onlyWithPhoto: BoolQuery.optional(),
     isNegotiable: BoolQuery.optional(),
     customsCleared: BoolQuery.optional(),
+    vehicleAccounting: z.array(VehicleAccounting).optional(),
     // [track-W12] Parts API — фильтры запчастей. Без kind — back-compat: выдача
     // включает все типы (VEHICLE + PART + WHEEL), как и до W12. Явный
     // kind=VEHICLE сохраняет старое поведение клиентов, явно фильтрующих авто.

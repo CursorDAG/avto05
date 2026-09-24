@@ -59,20 +59,33 @@ export function CookieBanner() {
       role="dialog"
       aria-live="polite"
       aria-label={t('aria')}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-neutral-200 bg-white shadow-lg"
+      className="fixed inset-x-3 bottom-3 z-50 rounded-lg border border-neutral-200 bg-white shadow-lg sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0"
     >
-      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:py-3">
-        <p className="flex-1 text-sm text-neutral-700">
+      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-3">
+        <p className="flex-1 text-xs leading-5 text-neutral-700 sm:text-sm sm:leading-5">
           {t('text')}{' '}
-          <Link href="/legal/cookies" className="font-medium text-sky-600 underline hover:text-sky-700">
+          <Link
+            href="/legal/cookies"
+            className="font-medium text-sky-600 underline hover:text-sky-700"
+          >
             {t('more')}
           </Link>
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-shrink-0">
-          <Button variant="ghost" size="sm" onClick={essentialOnly}>
+        <div className="flex flex-row gap-2 sm:flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-w-0 flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm"
+            onClick={essentialOnly}
+          >
             {t('essentialOnly')}
           </Button>
-          <Button variant="primary" size="sm" onClick={accept}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="min-w-0 flex-1 px-3 sm:flex-none"
+            onClick={accept}
+          >
             {t('accept')}
           </Button>
         </div>

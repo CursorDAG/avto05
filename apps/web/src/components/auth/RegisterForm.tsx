@@ -45,7 +45,7 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(RegisterRequest),
-    defaultValues: { email: '', password: '', name: '', captchaToken: '' },
+    defaultValues: { email: '', password: '', name: '', captchaToken: '', captchaValue: 0 },
   });
 
   const captchaToken = watch('captchaToken');
@@ -104,8 +104,9 @@ export function RegisterForm() {
             <span className="text-xs text-neutral-500">{t('passwordHint')}</span>
           </label>
           <CaptchaWidget
-            siteKey={publicEnv.NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY || undefined}
+            apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
+            onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">

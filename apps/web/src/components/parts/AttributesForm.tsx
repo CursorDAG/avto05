@@ -5,13 +5,12 @@
 // категорий parts/wheels-tires/* — дополнительные поля шин/дисков, валидируются
 // через @avto05/validators wheelTireSchema на submit.
 import { Input, cn } from '@avto05/ui';
-import { useTranslations } from 'next-intl';
-
 import { normalizePartNumber } from '@avto05/validators';
+import { useTranslations } from 'next-intl';
 
 const PART_CONDITIONS = ['NEW', 'USED', 'REFURBISHED', 'FOR_REPAIR'] as const;
 const PART_ORIGINALITIES = ['OEM', 'ORIGINAL', 'AFTERMARKET', 'UNKNOWN'] as const;
-const SEASONS = ['SUMMER', 'WINTER', 'ALL_SEASON'] as const;
+type Season = 'SUMMER' | 'WINTER' | 'ALL_SEASON';
 
 const selectClass = cn(
   'flex h-10 w-full rounded-md border bg-white px-3 text-base text-neutral-900',
@@ -29,7 +28,7 @@ export interface PartAttributesValue {
     profile?: number;
     loadIndex?: number;
     speedIndex?: string;
-    season?: (typeof SEASONS)[number];
+    season?: Season;
     pcd?: string;
     offset?: number;
   };
@@ -65,9 +64,14 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
             {t('condition.label')} <span className="text-danger">*</span>
           </span>
           <select
-            className={cn(selectClass, errors?.partCondition ? 'border-danger' : 'border-neutral-200')}
+            className={cn(
+              selectClass,
+              errors?.partCondition ? 'border-danger' : 'border-neutral-200',
+            )}
             value={value.partCondition}
-            onChange={(e) => set('partCondition', e.target.value as PartAttributesValue['partCondition'])}
+            onChange={(e) =>
+              set('partCondition', e.target.value as PartAttributesValue['partCondition'])
+            }
             data-testid="part-condition"
             aria-invalid={!!errors?.partCondition || undefined}
           >
@@ -155,7 +159,9 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
                 type="number"
                 inputMode="numeric"
                 value={value.wheel?.diameter ?? ''}
-                onChange={(e) => setWheel('diameter', e.target.value ? Number(e.target.value) : undefined)}
+                onChange={(e) =>
+                  setWheel('diameter', e.target.value ? Number(e.target.value) : undefined)
+                }
                 invalid={!!errors?.['wheel.diameter']}
                 data-testid="wheel-diameter"
               />
@@ -168,7 +174,9 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
                 type="number"
                 inputMode="numeric"
                 value={value.wheel?.width ?? ''}
-                onChange={(e) => setWheel('width', e.target.value ? Number(e.target.value) : undefined)}
+                onChange={(e) =>
+                  setWheel('width', e.target.value ? Number(e.target.value) : undefined)
+                }
                 invalid={!!errors?.['wheel.width']}
                 data-testid="wheel-width"
               />
@@ -181,7 +189,9 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
                 type="number"
                 inputMode="numeric"
                 value={value.wheel?.profile ?? ''}
-                onChange={(e) => setWheel('profile', e.target.value ? Number(e.target.value) : undefined)}
+                onChange={(e) =>
+                  setWheel('profile', e.target.value ? Number(e.target.value) : undefined)
+                }
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
@@ -214,7 +224,10 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
                 className={cn(selectClass, 'border-neutral-200')}
                 value={value.wheel?.season ?? ''}
                 onChange={(e) =>
-                  setWheel('season', (e.target.value || undefined) as 'SUMMER' | 'WINTER' | 'ALL_SEASON' | undefined)
+                  setWheel(
+                    'season',
+                    (e.target.value || undefined) as 'SUMMER' | 'WINTER' | 'ALL_SEASON' | undefined,
+                  )
                 }
               >
                 <option value="">—</option>
@@ -241,7 +254,9 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
                 type="number"
                 inputMode="numeric"
                 value={value.wheel?.offset ?? ''}
-                onChange={(e) => setWheel('offset', e.target.value ? Number(e.target.value) : undefined)}
+                onChange={(e) =>
+                  setWheel('offset', e.target.value ? Number(e.target.value) : undefined)
+                }
               />
             </label>
           </div>

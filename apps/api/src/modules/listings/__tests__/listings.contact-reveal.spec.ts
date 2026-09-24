@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ListingsService } from '../listings.service.js';
@@ -96,6 +96,7 @@ function buildService(opts: BuildOpts = {}) {
     emitListingChanged: noop,
   } as unknown as ConstructorParameters<typeof ListingsService>[4];
   const meili = { enabled: false } as unknown as ConstructorParameters<typeof ListingsService>[5];
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
 
   const service = new ListingsService(
     prisma,
@@ -104,6 +105,7 @@ function buildService(opts: BuildOpts = {}) {
     analytics,
     searchIndex,
     meili,
+    config,
   );
 
   return { service, listingUpdate, dealerProfileFindUnique, verifiedPhoneFindFirst };

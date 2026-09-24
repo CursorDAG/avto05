@@ -48,7 +48,6 @@ export function SpecsTable({ listing }: SpecsTableProps) {
 
   const empty = t('empty');
   const yesText = t('yes');
-  const noText = t('no');
 
   const rows: Array<{ label: string; value: React.ReactNode } | null> = [
     listing.year !== null
@@ -94,7 +93,14 @@ export function SpecsTable({ listing }: SpecsTableProps) {
     listing.condition ? { label: t('condition'), value: tCond(listing.condition) } : null,
     {
       label: t('customs'),
-      value: listing.customsCleared ? yesText : noText,
+      value:
+        listing.vehicleAccounting === 'RU'
+          ? yesText
+          : listing.vehicleAccounting === 'KG_GTD'
+            ? 'Кыргызский учет — ГТД'
+            : listing.vehicleAccounting === 'KG_TPO'
+              ? 'Кыргызский учет — ТПО'
+              : 'Кыргызский учет — квота',
     },
     listing.ownersCount !== undefined && listing.ownersCount !== null
       ? { label: t('owners'), value: String(listing.ownersCount) }

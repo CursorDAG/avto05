@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -44,7 +44,9 @@ async function fillAndSubmit(): Promise<void> {
   await user.type(getInput('email'), 'a@b.ru');
   await user.type(getInput('name'), 'Тест');
   await user.type(getInput('password'), 'password123');
-  await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+  const slider = screen.getByRole('slider', { name: /положение маркера/i });
+  await waitFor(() => expect(slider).not.toBeDisabled());
+  fireEvent.change(slider, { target: { value: '50' } });
   await user.click(getSubmitButton());
 }
 
@@ -55,7 +57,7 @@ describe('RegisterForm', () => {
   });
 
   it('после успешной регистрации один раз вызывает syncLocalRecentlyViewedToServer', async () => {
-    registerMock.mockResolvedValueOnce({ accessToken: 't', refreshToken: 'r', expiresIn: 900, user: {} as never });
+    registerMock.mockResolvedValueOnce({ userId: 'u', emailVerificationRequired: true });
     render(<RegisterForm />);
     await fillAndSubmit();
     await waitFor(() => {
@@ -67,7 +69,7 @@ describe('RegisterForm', () => {
   });
 
   it('ошибка sync не блокирует переход в success-стейт (checkInbox)', async () => {
-    registerMock.mockResolvedValueOnce({ accessToken: 't', refreshToken: 'r', expiresIn: 900, user: {} as never });
+    registerMock.mockResolvedValueOnce({ userId: 'u', emailVerificationRequired: true });
     syncMock.mockRejectedValueOnce(new Error('network down'));
     render(<RegisterForm />);
     await fillAndSubmit();
@@ -82,7 +84,7 @@ describe('RegisterForm', () => {
     const order: string[] = [];
     registerMock.mockImplementationOnce(async () => {
       order.push('register');
-      return { accessToken: 't', refreshToken: 'r', expiresIn: 900, user: {} as never };
+      return { userId: 'u', emailVerificationRequired: true };
     });
     syncMock.mockImplementationOnce(async () => {
       order.push('sync');

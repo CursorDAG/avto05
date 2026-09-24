@@ -43,6 +43,7 @@ function fixture(): CatalogDataset {
       {
         iso: 'RU-DA',
         name: 'Республика Дагестан',
+        priority_weight: '1',
         source_url: 'https://en.wikipedia.org/wiki/Dagestan',
       },
     ],
@@ -52,6 +53,7 @@ function fixture(): CatalogDataset {
         name: 'Махачкала',
         lat: '42.9831',
         lng: '47.5045',
+        type: 'CITY',
         population: '604266',
         popular: 'true',
         source_url: 'https://en.wikipedia.org/wiki/Makhachkala',

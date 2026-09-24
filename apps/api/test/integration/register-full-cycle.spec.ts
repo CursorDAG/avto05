@@ -29,14 +29,14 @@ describe.skipIf(skipReason)(
       const email = uniqueEmail();
 
       // 1. POST /auth/register → 201
-      const reg = await http<{ user: { id: string }; refreshToken: string }>(
+      const reg = await http<{ userId: string; emailVerificationRequired: true }>(
         ctx.fastify,
         'POST',
         '/v1/auth/register',
         { body: { email, password: TEST_PASSWORD, name: 'Test', captchaToken: TEST_CAPTCHA } },
       );
       expect(reg.status).toBe(201);
-      expect(reg.body.user.id).toMatch(/.+/);
+      expect(reg.body.userId).toMatch(/.+/);
 
       // 2. Письмо verify-email в мейлбоксе → достаём токен
       const mail = await ctx.mailbox.waitForMail(email, 'email-verification');
@@ -86,7 +86,7 @@ describe.skipIf(skipReason)(
       expect(newAlsoDead.status).toBe(401);
 
       // Проверяем БД-инвариант: все RT юзера revoked
-      const userId = reg.body.user.id;
+      const userId = reg.body.userId;
       const live = await ctx.prisma.refreshToken.count({
         where: { userId, revokedAt: null },
       });
@@ -101,7 +101,7 @@ describe.skipIf(skipReason)(
       expect(res.status).toBe(400);
     });
 
-    it('register дважды на тот же email → 409 email_taken', async () => {
+    it('register дважды на тот же email → нейтральный 201 без email-enumeration', async () => {
       const email = uniqueEmail();
       const first = await http(ctx.fastify, 'POST', '/v1/auth/register', {
         body: { email, password: TEST_PASSWORD, captchaToken: TEST_CAPTCHA },
@@ -110,7 +110,9 @@ describe.skipIf(skipReason)(
       const second = await http(ctx.fastify, 'POST', '/v1/auth/register', {
         body: { email, password: TEST_PASSWORD, captchaToken: TEST_CAPTCHA },
       });
-      expect(second.status).toBe(409);
+      expect(second.status).toBe(201);
+      expect(second.body).toMatchObject({ emailVerificationRequired: true });
+      expect(second.body.userId).not.toBe(first.body.userId);
     });
   },
 );

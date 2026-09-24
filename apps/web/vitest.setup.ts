@@ -2,6 +2,23 @@ import '@testing-library/jest-dom/vitest';
 
 import { vi } from 'vitest';
 
+const nativeFetch = globalThis.fetch.bind(globalThis);
+vi.stubGlobal(
+  'fetch',
+  vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/__test__/auth/captcha')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ token: 'test-captcha-token', target: 50, expiresAt: Date.now() + 600_000 }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+    }
+    return nativeFetch(input, init);
+  }),
+);
+
 const messages = {
   'auth.common.submitting': 'Отправляем...',
   'auth.common.errorGeneric': 'Что-то пошло не так. Попробуйте ещё раз.',
@@ -40,6 +57,5 @@ vi.mock('@/lib/env', () => ({
   publicEnv: {
     NEXT_PUBLIC_API_URL: 'http://localhost:4000/v1',
     NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
-    NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY: '',
   },
 }));

@@ -8,13 +8,13 @@
 // QueueRegistry ограничен `QueueName` enum (4 очереди), расширять его ради
 // одного publisher'а — лишний blast radius для других модулей. BillingEventsService
 // сделан по этому же паттерну (см. apps/api/src/modules/billing/billing-events.service.ts).
-import { BILLING_QUEUES } from '../billing/billing.constants.js';
 import type { ListingPromotionChangedPayload } from '@avto05/types';
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 
 import { REDIS } from '../../common/redis/redis.module.js';
+import { BILLING_QUEUES } from '../billing/billing.constants.js';
 
 export type SearchIndexAction = 'upsert' | 'delete';
 

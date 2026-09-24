@@ -155,6 +155,13 @@ export function ActiveFiltersBadges({
       onClear: () => clear({ customsCleared: undefined }),
     });
   }
+  if (filters.vehicleAccounting?.length) {
+    chips.push({
+      key: 'vehicle-accounting',
+      label: `Учет: ${filters.vehicleAccounting.join(', ')}`,
+      onClear: () => clear({ vehicleAccounting: undefined }),
+    });
+  }
 
   if (chips.length === 0) return null;
 

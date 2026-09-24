@@ -14,8 +14,9 @@ import { seedPartsCategories } from './parts-categories.js';
 
 const prisma = new PrismaClient();
 
+// Тестовый пароль: password123
 const PASSWORD_HASH_PLACEHOLDER =
-  'TODO_argon2id$placeholder$changeme123';
+  '$argon2id$v=19$m=19456,t=2,p=1$4AIyh97ZIc0asmFlW+VafA$sD1vmP9kLyFM8G1wFm9dHY5RovLAZSd6u3aVH1oHu/8';
 
 interface DemoListing {
   brandSlug: string;

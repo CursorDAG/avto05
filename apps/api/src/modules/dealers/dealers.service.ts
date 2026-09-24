@@ -2,9 +2,9 @@ import type { DealerType, Prisma } from '@avto05/db';
 import { Injectable } from '@nestjs/common';
 
 import { BadRequest, Forbidden, NotFound } from '../../common/exceptions/http-problem.js';
+import type { AppEnv } from '../../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { resolveAvatarUrl } from '../users/users.dto.js';
-import type { AppEnv } from '../../config/env.js';
 
 export interface DealerListItem {
   userId: string;

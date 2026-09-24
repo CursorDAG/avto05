@@ -33,21 +33,21 @@ export const REGIONS: RegionInfo[] = [
 ];
 
 export const CITIES: CityInfo[] = [
-  { id: nanoid(20), name: "Махачкала", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.9849, lng: 47.5047, population: 650000 },
-  { id: nanoid(20), name: "Дербент", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.0547, lng: 48.2886, population: 120000 },
-  { id: nanoid(20), name: "Хасавюрт", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 43.2439, lng: 46.6503, population: 150000 },
-  { id: nanoid(20), name: "Буйнакск", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.7706, lng: 47.2792, population: 70000 },
-  { id: nanoid(20), name: "Кизилюрт", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 43.2481, lng: 46.6931, population: 62000 },
-  { id: nanoid(20), name: "Кизляр", regionId: REGIONS[0].id, regionName: "Дагестан", regionIso: "RU-DA", lat: 44.3433, lng: 46.5933, population: 55000 },
-  { id: nanoid(20), name: "Грозный", regionId: REGIONS[9].id, regionName: "Чечня", regionIso: "RU-CE", lat: 43.3179, lng: 45.6981, population: 330000 },
-  { id: nanoid(20), name: "Ставрополь", regionId: REGIONS[1].id, regionName: "Ставропольский край", regionIso: "RU-ST", lat: 45.0428, lng: 41.9734, population: 450000 },
-  { id: nanoid(20), name: "Нальчик", regionId: REGIONS[2].id, regionName: "Кабардино-Балкария", regionIso: "RU-KB", lat: 43.4748, lng: 43.5911, population: 240000 },
-  { id: nanoid(20), name: "Владикавказ", regionId: REGIONS[3].id, regionName: "Северная Осетия", regionIso: "RU-SE", lat: 43.0116, lng: 44.6872, population: 305000 },
-  { id: nanoid(20), name: "Майкоп", regionId: REGIONS[5].id, regionName: "Адыгея", regionIso: "RU-AD", lat: 44.6098, lng: 40.1013, population: 180000 },
-  { id: nanoid(20), name: "Краснодар", regionId: REGIONS[6].id, regionName: "Краснодарский край", regionIso: "RU-KRA", lat: 45.0353, lng: 38.9753, population: 1000000 },
-  { id: nanoid(20), name: "Сочи", regionId: REGIONS[6].id, regionName: "Краснодарский край", regionIso: "RU-KRA", lat: 43.5855, lng: 39.7231, population: 450000 },
-  { id: nanoid(20), name: "Москва", regionId: REGIONS[7].id, regionName: "Москва", regionIso: "RU-MOW", lat: 55.7558, lng: 37.6173, population: 13000000 },
-  { id: nanoid(20), name: "Санкт-Петербург", regionId: REGIONS[8].id, regionName: "Санкт-Петербург", regionIso: "RU-SPB", lat: 59.9343, lng: 30.3351, population: 5600000 },
+  { id: nanoid(20), name: "Махачкала", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.9849, lng: 47.5047, population: 650000 },
+  { id: nanoid(20), name: "Дербент", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.0547, lng: 48.2886, population: 120000 },
+  { id: nanoid(20), name: "Хасавюрт", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 43.2439, lng: 46.6503, population: 150000 },
+  { id: nanoid(20), name: "Буйнакск", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 42.7706, lng: 47.2792, population: 70000 },
+  { id: nanoid(20), name: "Кизилюрт", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 43.2481, lng: 46.6931, population: 62000 },
+  { id: nanoid(20), name: "Кизляр", regionId: REGIONS[0]!.id, regionName: "Дагестан", regionIso: "RU-DA", lat: 44.3433, lng: 46.5933, population: 55000 },
+  { id: nanoid(20), name: "Грозный", regionId: REGIONS[9]!.id, regionName: "Чечня", regionIso: "RU-CE", lat: 43.3179, lng: 45.6981, population: 330000 },
+  { id: nanoid(20), name: "Ставрополь", regionId: REGIONS[1]!.id, regionName: "Ставропольский край", regionIso: "RU-ST", lat: 45.0428, lng: 41.9734, population: 450000 },
+  { id: nanoid(20), name: "Нальчик", regionId: REGIONS[2]!.id, regionName: "Кабардино-Балкария", regionIso: "RU-KB", lat: 43.4748, lng: 43.5911, population: 240000 },
+  { id: nanoid(20), name: "Владикавказ", regionId: REGIONS[3]!.id, regionName: "Северная Осетия", regionIso: "RU-SE", lat: 43.0116, lng: 44.6872, population: 305000 },
+  { id: nanoid(20), name: "Майкоп", regionId: REGIONS[5]!.id, regionName: "Адыгея", regionIso: "RU-AD", lat: 44.6098, lng: 40.1013, population: 180000 },
+  { id: nanoid(20), name: "Краснодар", regionId: REGIONS[6]!.id, regionName: "Краснодарский край", regionIso: "RU-KRA", lat: 45.0353, lng: 38.9753, population: 1000000 },
+  { id: nanoid(20), name: "Сочи", regionId: REGIONS[6]!.id, regionName: "Краснодарский край", regionIso: "RU-KRA", lat: 43.5855, lng: 39.7231, population: 450000 },
+  { id: nanoid(20), name: "Москва", regionId: REGIONS[7]!.id, regionName: "Москва", regionIso: "RU-MOW", lat: 55.7558, lng: 37.6173, population: 13000000 },
+  { id: nanoid(20), name: "Санкт-Петербург", regionId: REGIONS[8]!.id, regionName: "Санкт-Петербург", regionIso: "RU-SPB", lat: 59.9343, lng: 30.3351, population: 5600000 },
 ];
 
 export interface ModelInfo {
@@ -82,7 +82,6 @@ export const BRANDS: BrandInfo[] = [
   { name: "Mitsubishi", slug: "mitsubishi", popular: true, sortOrder: 15, models: { outrander: { name: "Outlander", bodyTypes: ["CROSSOVER"]}, asx: { name: "ASX", bodyTypes: ["CROSSOVER"]}, pajero: { name: "Pajero", bodyTypes: ["SUV"]} } },
 ];
 
-const BODY_TYPES = ["SEDAN", "HATCHBACK", "WAGON", "SUV", "CROSSOVER", "COUPE", "PICKUP", "MINIVAN"] as const;
 const FUEL_TYPES = ["PETROL", "DIESEL", "HYBRID", "ELECTRIC"] as const;
 const TRANSMISSIONS = ["MANUAL", "AUTOMATIC", "ROBOT", "CVT"] as const;
 const DRIVE_TYPES = ["FWD", "RWD", "AWD"] as const;

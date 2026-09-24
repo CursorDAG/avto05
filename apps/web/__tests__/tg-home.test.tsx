@@ -34,7 +34,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { TelegramFeed } from '@/app/(tg)/_components/TelegramFeed';
+import { TelegramFeed } from '@/app/tg/_components/TelegramFeed';
 import { listingsApi } from '@/lib/api/listings';
 
 afterEach(() => {

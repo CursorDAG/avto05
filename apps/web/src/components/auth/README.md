@@ -22,12 +22,12 @@
 
 ## Captcha
 
-`CaptchaWidget` из `@avto05/ui`. При пустом `NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY` — dev-skip кнопка, синхронизировано с API (`YANDEX_CAPTCHA_SECRET=''`).
+`CaptchaWidget` из `@avto05/ui` получает одноразовый slider challenge через `/api/v1/auth/captcha`; позиция и токен проверяются API.
 
 ## Env
 
 - `NEXT_PUBLIC_API_URL` — базовый URL API (с `/v1`).
-- `NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY` — site key Яндекс SmartCaptcha. Пусто = dev-skip.
+- CAPTCHA настраивается только на API через `AUTH_CAPTCHA_SECRET`; внешний браузерный виджет не используется.
 
 ## Запуск
 

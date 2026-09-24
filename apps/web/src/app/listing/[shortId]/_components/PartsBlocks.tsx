@@ -18,7 +18,7 @@ interface CompatItem {
 }
 
 export interface PartsBlocksProps {
-  listing: ListingDto & {
+  listing: Omit<ListingDto, 'compatibleVehicles'> & {
     kind?: string;
     partCondition?: string | null;
     partOriginality?: string | null;
@@ -44,7 +44,6 @@ export async function PartsBlocks({ listing }: PartsBlocksProps) {
   if (listing.kind !== 'PART' && listing.kind !== 'WHEEL') return null;
 
   const t = await getTranslations('parts.detail');
-  const tCond = await getTranslations('parts.form.condition');
   const tOrig = await getTranslations('parts.form.originality');
   const tWheel = await getTranslations('parts.form');
 
@@ -108,9 +107,7 @@ export async function PartsBlocks({ listing }: PartsBlocksProps) {
             {listing.compatibleVehicles.map((c, i) => {
               const params = new URLSearchParams({ kind: 'PART', compatibleBrandId: c.brandId });
               if (c.modelId) params.set('compatibleModelId', c.modelId);
-              const label = [c.brandName, c.modelName, c.generationName]
-                .filter(Boolean)
-                .join(' ');
+              const label = [c.brandName, c.modelName, c.generationName].filter(Boolean).join(' ');
               const years =
                 c.yearFrom || c.yearTo
                   ? ` (${c.yearFrom ?? ''}${c.yearTo && c.yearTo !== c.yearFrom ? `–${c.yearTo}` : ''})`

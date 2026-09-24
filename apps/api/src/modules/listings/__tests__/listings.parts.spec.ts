@@ -178,6 +178,7 @@ function buildService(prisma: ReturnType<typeof buildPrisma>['prisma']) {
     enabled: false,
     searchIds: vi.fn(),
   } as unknown as ConstructorParameters<typeof ListingsService>[5];
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
   return new ListingsService(
     prisma as unknown as ConstructorParameters<typeof ListingsService>[0],
     history,
@@ -185,6 +186,7 @@ function buildService(prisma: ReturnType<typeof buildPrisma>['prisma']) {
     analytics,
     searchIndex,
     meili,
+    config,
   );
 }
 

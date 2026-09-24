@@ -40,6 +40,18 @@ const BRAND_COLORS: Record<string, string> = {
   mitsubishi: 'bg-red-50 text-red-600',
 };
 
+const LOCAL_LOGOS: Record<string, string> = {
+  lexus: '/brand-logos/lexus.svg',
+  'mercedes-benz': '/brand-logos/mercedes-benz.svg',
+  lixiang: '/brand-logos/lixiang.svg',
+  zeekr: '/brand-logos/zeekr.svg',
+};
+
+const LOCAL_LOGO_SLUGS = new Set([
+  'audi', 'bmw', 'changan', 'geely', 'hyundai', 'kia', 'lada', 'lexus',
+  'mercedes-benz', 'toyota', 'volkswagen', 'lixiang', 'zeekr',
+]);
+
 function getInitials(name: string): string {
   const m = name.match(/[А-ЯЁA-Z]/);
   return m ? m[0] : name.charAt(0).toUpperCase();
@@ -54,10 +66,13 @@ export function HomeBrandTile({ brand }: HomeBrandTileProps) {
   const slug = brand.slug.toLowerCase();
   const emoji = BRAND_EMOJIS[slug];
   const colorClass = BRAND_COLORS[slug] ?? 'bg-neutral-50 text-neutral-600';
+  const localLogo = LOCAL_LOGOS[slug] ?? (LOCAL_LOGO_SLUGS.has(slug) ? `/brand-logos/${slug}.svg` : undefined);
 
   return (
     <Link
-      href={`/search?brandId=${encodeURIComponent(brand.id)}`}
+      href={brand.id.startsWith('home-')
+        ? `/search?q=${encodeURIComponent(brand.name)}`
+        : `/search?brandId=${encodeURIComponent(brand.id)}`}
       className={cn(
         'group flex min-w-[120px] flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200',
         'bg-white p-4 shadow-xs transition-all duration-small ease-out-quart',
@@ -66,14 +81,19 @@ export function HomeBrandTile({ brand }: HomeBrandTileProps) {
       )}
     >
       <div className={cn('flex h-12 w-12 items-center justify-center rounded-full', colorClass)}>
-        {brand.logoUrl ? (
+        {localLogo || brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={brand.logoUrl}
+            src={localLogo ?? brand.logoUrl ?? undefined}
             alt={brand.name}
             width={32}
             height={32}
-            className="h-8 w-8 object-contain"
+            className={cn(
+              'object-contain',
+              ['geely', 'lixiang', 'zeekr', 'lexus', 'mercedes-benz'].includes(slug)
+                ? 'h-7 w-12'
+                : 'h-8 w-8',
+            )}
             loading="lazy"
           />
         ) : emoji ? (

@@ -117,6 +117,13 @@ enum PtsType {
   ELECTRONIC
 }
 
+enum VehicleAccounting {
+  RU
+  KG_GTD
+  KG_TPO
+  KG_QUOTA
+}
+
 enum Condition {
   NEW
   USED
@@ -525,6 +532,7 @@ model Listing {
   hasPts         Boolean?
   ptsType        PtsType?
   customsCleared Boolean      @default(true)
+  vehicleAccounting VehicleAccounting @default(RU)
   condition      Condition?
 
   regionId   String

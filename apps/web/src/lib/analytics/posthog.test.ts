@@ -8,7 +8,6 @@ vi.mock('@/lib/env', () => ({
     NEXT_PUBLIC_POSTHOG_HOST: 'https://eu.posthog.com',
     NEXT_PUBLIC_API_URL: 'http://localhost:4000/v1',
     NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
-    NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY: '',
   },
 }));
 

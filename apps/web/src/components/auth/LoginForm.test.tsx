@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -20,6 +20,12 @@ import { syncLocalRecentlyViewedToServer } from '@/lib/recently-viewed/useRecent
 const loginMock = vi.mocked(authApi.login);
 const syncMock = vi.mocked(syncLocalRecentlyViewedToServer);
 
+async function completeCaptcha(): Promise<void> {
+  const slider = screen.getByRole('slider', { name: /положение маркера/i });
+  await waitFor(() => expect(slider).not.toBeDisabled());
+  fireEvent.change(slider, { target: { value: '50' } });
+}
+
 beforeEach(() => {
   loginMock.mockReset();
   syncMock.mockReset();
@@ -33,19 +39,20 @@ describe('LoginForm', () => {
     expect(btn).toBeDisabled();
   });
 
-  it('после dev-skip captcha и валидного ввода — вызывает authApi.login', async () => {
+  it('после slider captcha и валидного ввода — вызывает authApi.login', async () => {
     loginMock.mockResolvedValueOnce({ accessToken: 't', refreshToken: 'r', expiresIn: 900, user: {} as never });
     const user = userEvent.setup();
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'a@b.ru');
     await user.type(screen.getByLabelText('Пароль'), 'password123');
-    await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+    await completeCaptcha();
     await user.click(screen.getByRole('button', { name: /войти/i }));
     await waitFor(() => {
       expect(loginMock).toHaveBeenCalledWith({
         email: 'a@b.ru',
         password: 'password123',
-        captchaToken: 'dev-token',
+        captchaToken: 'test-captcha-token',
+        captchaValue: 50,
       });
     });
   });
@@ -63,7 +70,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'a@b.ru');
     await user.type(screen.getByLabelText('Пароль'), 'password123');
-    await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+    await completeCaptcha();
     await user.click(screen.getByRole('button', { name: /войти/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/неверный email/i);
   });
@@ -74,7 +81,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'a@b.ru');
     await user.type(screen.getByLabelText('Пароль'), 'password123');
-    await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+    await completeCaptcha();
     await user.click(screen.getByRole('button', { name: /войти/i }));
     await waitFor(() => {
       expect(syncMock).toHaveBeenCalledTimes(1);
@@ -88,7 +95,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'a@b.ru');
     await user.type(screen.getByLabelText('Пароль'), 'password123');
-    await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+    await completeCaptcha();
     await user.click(screen.getByRole('button', { name: /войти/i }));
     await waitFor(() => {
       expect(syncMock).toHaveBeenCalledTimes(1);
@@ -114,7 +121,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'a@b.ru');
     await user.type(screen.getByLabelText('Пароль'), 'password123');
-    await user.click(screen.getByRole('button', { name: /\[dev\] пропустить капчу/i }));
+    await completeCaptcha();
     await user.click(screen.getByRole('button', { name: /войти/i }));
     await waitFor(() => {
       expect(order).toEqual(['login', 'sync']);
