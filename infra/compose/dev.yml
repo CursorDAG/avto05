@@ -82,11 +82,18 @@ services:
     depends_on:
       minio:
         condition: service_healthy
+    # Анонимно читаются только обработанные варианты фото и аватары; оригиналы
+    # listings/{id}/photos/{ulid}.jpg приватны — в них EXIF/GPS продавца.
+    # В образе mc нет sed, имя бакета в политику подставляет bash.
+    volumes:
+      - ../minio/public-read-policy.json:/policy/public-read.json:ro
     entrypoint: >
       /bin/sh -c "
       mc alias set local http://minio:9000 ${S3_ACCESS_KEY:-avto05minio} ${S3_SECRET_KEY:-avto05minio-secret} &&
       (mc mb --ignore-existing local/${S3_BUCKET:-avto05-media}) &&
-      mc anonymous set download local/${S3_BUCKET:-avto05-media} &&
+      policy=$$(cat /policy/public-read.json) &&
+      printf '%s' \"$${policy//__BUCKET__/${S3_BUCKET:-avto05-media}}\" > /tmp/policy.json &&
+      mc anonymous set-json /tmp/policy.json local/${S3_BUCKET:-avto05-media} &&
       echo 'minio bucket ${S3_BUCKET:-avto05-media} ready'
       "
     restart: 'no'

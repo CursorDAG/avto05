@@ -1,0 +1,56 @@
+# Контекст сборки для infra/docker/*.Dockerfile (context = корень репо).
+# Без этого файла в контекст уезжают node_modules (Windows-бинарники), .git,
+# .release (сотни МБ тарболов + секреты) и локальные .env.
+
+.git
+.github
+.husky
+.claude
+.orchestrator
+.release
+.runtime
+.turbo
+.playwright-mcp
+.vscode
+.idea
+
+**/node_modules
+**/.pnpm-store
+**/.next
+**/.turbo
+**/dist
+**/build
+**/out
+**/coverage
+**/storybook-static
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.log
+
+# Секреты не должны попадать ни в один слой образа: env подаётся в рантайме.
+**/.env
+**/.env.*
+!**/.env.example
+connections.md
+**/*.pem
+ORCHESTRATOR-NEEDS-YOU.txt
+
+# ONNX-модели (~125 МБ) gitignored: образ должен собираться одинаково из чистого
+# checkout, а не зависеть от того, что лежит на машине разработчика.
+apps/worker/models/*.onnx
+
+# Мобилка и боты не собираются в серверные образы, но их package.json нужны
+# pnpm для сверки lockfile, поэтому исключаем всё, кроме манифестов.
+apps/mobile/*
+!apps/mobile/package.json
+apps/bot-telegram/*
+!apps/bot-telegram/package.json
+apps/mock-api/*
+!apps/mock-api/package.json
+
+docs
+HANDOVER*.md
+LAST-PLAN-*.md
+START-HERE.md
+RUNBOOK.md

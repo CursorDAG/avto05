@@ -1,0 +1,19 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublicListingPhotoVariants",
+      "Effect": "Allow",
+      "Principal": { "AWS": ["*"] },
+      "Action": ["s3:GetObject"],
+      "Resource": ["arn:aws:s3:::__BUCKET__/listings/*/photos/*/*"]
+    },
+    {
+      "Sid": "PublicUserAvatars",
+      "Effect": "Allow",
+      "Principal": { "AWS": ["*"] },
+      "Action": ["s3:GetObject"],
+      "Resource": ["arn:aws:s3:::__BUCKET__/users/*/avatar/*"]
+    }
+  ]
+}

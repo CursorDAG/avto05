@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@avto05/ui', '@avto05/validators', '@avto05/types'],
