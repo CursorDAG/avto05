@@ -63,7 +63,10 @@ export function NotificationPreferencesView() {
     };
   }, []);
 
-  async function toggleMaster(field: keyof NotificationPreferenceDto, value: boolean): Promise<void> {
+  async function toggleMaster(
+    field: keyof NotificationPreferenceDto,
+    value: boolean,
+  ): Promise<void> {
     if (!pref) return;
     setSaving(true);
     setError(null);
@@ -138,12 +141,10 @@ export function NotificationPreferencesView() {
   return (
     <div className="container-content py-12">
       <h1 className="text-3xl font-bold text-neutral-900">Уведомления</h1>
-      <p className="mt-2 text-neutral-600">
-        Выберите, какие события и по каким каналам присылать.
-      </p>
+      <p className="mt-2 text-neutral-600">Выберите, какие события и по каким каналам присылать.</p>
 
       {error ? (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-4 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
           {error}
         </div>
       ) : null}
@@ -195,7 +196,10 @@ export function NotificationPreferencesView() {
           />
           {telegramLink ? (
             <p className="text-xs text-neutral-500">
-              Если бот не открылся: <a className="underline" href={telegramLink}>{telegramLink}</a>
+              Если бот не открылся:{' '}
+              <a className="underline" href={telegramLink}>
+                {telegramLink}
+              </a>
             </p>
           ) : null}
         </CardContent>

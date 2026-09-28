@@ -19,7 +19,7 @@ export function HomeCityChip({ city, featured = false }: HomeCityChipProps) {
         'group flex items-center gap-3 rounded-md border transition-colors duration-small ease-out-quart',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
         featured
-          ? 'border-brand-red-200 bg-brand-red-50 p-4 hover:border-brand-red-300 sm:p-5'
+          ? 'border-brand-red-200 bg-brand-red-50 p-4 hover:border-brand-red-200 sm:p-5'
           : 'border-neutral-200 bg-white p-3 hover:border-brand-red-200 hover:bg-brand-red-50/30',
       )}
     >

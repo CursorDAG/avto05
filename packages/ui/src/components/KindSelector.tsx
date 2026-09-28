@@ -47,12 +47,12 @@ export function KindSelector({ title, options, value, onChange, className }: Kin
                 'flex flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
                 checked
-                  ? 'border-primary bg-primary/5 text-neutral-900'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary/40',
+                  ? 'border-brand-red-500 bg-brand-red-500/5 text-neutral-900'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-brand-red-500/40',
               )}
             >
               <Icon
-                className={cn('h-6 w-6', checked ? 'text-primary' : 'text-neutral-500')}
+                className={cn('h-6 w-6', checked ? 'text-brand-red-600' : 'text-neutral-500')}
                 aria-hidden
               />
               <span className="text-base font-semibold">{label}</span>

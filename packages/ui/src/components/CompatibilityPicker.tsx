@@ -47,9 +47,7 @@ export function CompatibilityPickerPreview({
         </label>
         {vinHint ? <p className="mt-2 text-xs text-neutral-600">{vinHint}</p> : null}
       </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-neutral-500">{labels.empty}</p>
-      ) : null}
+      {rows.length === 0 ? <p className="text-sm text-neutral-500">{labels.empty}</p> : null}
       <ul className="flex flex-col gap-3">
         {rows.map((row, i) => (
           <li
@@ -75,7 +73,7 @@ export function CompatibilityPickerPreview({
       </ul>
       <button
         type="button"
-        className="self-start rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-900 hover:border-primary/40"
+        className="self-start rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-900 hover:border-brand-red-500/40"
       >
         {labels.addButton}
       </button>

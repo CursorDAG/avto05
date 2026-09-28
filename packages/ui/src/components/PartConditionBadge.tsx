@@ -7,10 +7,10 @@ import { cn } from '../lib/cn';
 export type PartConditionKind = 'NEW' | 'USED' | 'REFURBISHED' | 'FOR_REPAIR';
 
 const VARIANT_CLASSES: Record<PartConditionKind, string> = {
-  NEW: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  USED: 'bg-sky-50 text-sky-700 ring-sky-200',
-  REFURBISHED: 'bg-amber-50 text-amber-700 ring-amber-200',
-  FOR_REPAIR: 'bg-slate-100 text-slate-700 ring-slate-200',
+  NEW: 'bg-success-50 text-success-700 ring-success-200',
+  USED: 'bg-info-50 text-info-700 ring-info-200',
+  REFURBISHED: 'bg-warning-50 text-warning-700 ring-warning-200',
+  FOR_REPAIR: 'bg-neutral-100 text-neutral-700 ring-neutral-200',
 };
 
 export interface PartConditionBadgeProps {

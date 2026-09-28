@@ -54,12 +54,31 @@ neutral.900  #0F172A
 
 ### Semantic
 
+Шкалы 50–900 + `DEFAULT` (одиночное значение, на нём работают `text-danger`, `bg-success/10`):
+
 ```
-success  #10B981
-warning  #F59E0B
-danger   #DC2626   (совпадает с brand.red, можно унифицировать)
-info     #3B82F6
+             DEFAULT  50       100      200      300      400      500      600      700      800      900
+success      #10B981  #ECFDF5  #D1FAE5  #A7F3D0  #6EE7B7  #34D399  #10B981  #059669  #047857  #065F46  #064E3B   (Tailwind emerald)
+warning      #F59E0B  #FFFBEB  #FEF3C7  #FDE68A  #FCD34D  #FBBF24  #F59E0B  #D97706  #B45309  #92400E  #78350F   (Tailwind amber)
+danger       #DC2626  #FEF2F2  #FEE2E2  #FECACA  #FCA5A5  #F87171  #EF4444  #DC2626  #B91C1C  #991B1B  #7F1D1D   (Tailwind red)
+info         #3B82F6  #EFF6FF  #DBEAFE  #BFDBFE  #93C5FD  #60A5FA  #3B82F6  #2563EB  #1D4ED8  #1E40AF  #1E3A8A   (Tailwind blue)
 ```
+
+`danger` ≠ `brand.red`: бренд-красный — CTA и акценты, `danger` — ошибки и деструктивные действия. Не объединять.
+
+Дефолтные палитры Tailwind с пресетом не генерируются. Вместо них:
+
+| Было                    | Стало                                                  |
+| ----------------------- | ------------------------------------------------------ |
+| emerald / green         | `success-*`                                            |
+| amber / yellow / orange | `warning-*`                                            |
+| red / rose              | `danger-*` (ошибки) или `brand-red-*` (акцент, ссылка) |
+| sky / blue / indigo     | `info-*`                                               |
+| slate / gray            | `neutral-*` (те же hex)                                |
+| shadcn `primary`        | `brand-red-500` (текст — `brand-red-600`)              |
+
+Контраст: текст на тонированном фоне (`bg-*-50/100`) — шаги 700/800; текст на белом — не светлее 600 для
+`danger`/`info` и 700 для `success`/`warning` (у `warning-600` на белом только 3.2:1).
 
 ### Применение
 
@@ -111,9 +130,25 @@ shadow.lg  0 12px 32px rgba(15,23,42,0.10)
 shadow.red 0 8px 24px rgba(225,29,43,0.25)   — CTA hover
 ```
 
+`DEFAULT` у радиусов и теней нет: голые `rounded` / `shadow` CSS не дают — указывайте шаг (`rounded-sm`,
+`shadow-sm`). `rounded-2xl`, `shadow-xl` и прочие дефолтные шаги Tailwind тоже не генерируются.
+
 ## Spacing
 
 4px-grid: `0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96`.
+
+Дополнительные шаги (только эти, остальная дефолтная шкала Tailwind не генерируется):
+
+```
+0.5  2px    — вертикальный отступ бейджей/пилюль, микро-сдвиги (hover:-translate-y-0.5)
+1.5  6px    — горизонтальный отступ пилюль, gap иконка+текст, точки-индикаторы
+2.5  10px   — отступы чипов и компактных кнопок
+9    36px   — высота компактных контролов (инпуты админки, круглые icon-кнопки)
+72   288px  — ширина колонки фильтров/сайдбара, max-h выпадающих списков
+```
+
+Размер вне шкалы — ближайший токен (иконки 14px → `h-4 w-4`, по шкале иконок), дробь (`w-2/5`) или
+новый токен через `[contract-change]`. Arbitrary values запрещены.
 
 ## Брейкпоинты
 
@@ -187,3 +222,30 @@ Easing: `cubic-bezier(0.22, 1, 0.36, 1)` (ease-out-quart) для появлен�
 - `logo-mono-dark.svg` / `logo-mono-light.svg` — одноцветные для печатных и контрастных контекстов
 
 Минимальный размер полного — 96px по ширине. Защитное поле — высота буквы «А».
+
+## Проверка классов
+
+`pnpm check:tailwind` (шаг CI после lint) — находит классы, которые с реальными конфигами apps/web и
+apps/admin не генерируют CSS: дефолтные палитры и шаги Tailwind, значения вне шкалы (`brand-red-300`),
+неизвестные варианты.
+
+## Changelog
+
+### 2026-09-28 — семантические шкалы и доп. шаги spacing `[contract-change]`
+
+**Что.** В `packages/config/tailwind-preset.cjs`: `success`/`warning`/`danger`/`info` стали шкалами
+50–900 + `DEFAULT` (прежнее значение); spacing — `0.5`, `1.5`, `2.5`, `9`, `72`.
+
+**Почему.** Пресет задаёт colors/spacing/borderRadius/boxShadow/fontSize/fontWeight/screens на верхнем
+уровне `theme`, поэтому классы дефолтной шкалы Tailwind **не генерировались вообще**, без ошибки сборки:
+~370 использований в ~60 файлах (кнопка `bg-emerald-600 text-white` — белый текст на прозрачном фоне,
+бейджи без фона, иконки `h-3.5` в размере 24px по умолчанию, `rounded` без радиуса). Токены добавлены
+только для повторяющихся значений с понятным назначением; остальное переведено на существующие токены
+(`rounded` → `rounded-sm`, `shadow-xl` → `shadow-lg`, `rounded-2xl` → `rounded-lg`,
+`font-normal` → `font-regular`, `h-3.5` → `h-4`).
+
+**Кого затрагивает.** Все треки с UI (apps/web, apps/admin, packages/ui). Существующие `text-danger`,
+`bg-success/10` и т.п. работают как прежде.
+
+**Миграция.** Не использовать дефолтные палитры и шаги Tailwind — таблица замен в «Semantic» и
+«Spacing»; `pnpm check:tailwind` падает на таких классах.

@@ -19,7 +19,10 @@ function SimilarListingsView({ items }: { items: ListingListItem[] }) {
   const t = useTranslations('listing.detail.similar');
   if (items.length === 0) {
     return (
-      <section aria-labelledby="similar-title" className="rounded-lg border border-neutral-200 bg-white p-5">
+      <section
+        aria-labelledby="similar-title"
+        className="rounded-lg border border-neutral-200 bg-white p-5"
+      >
         <h2 id="similar-title" className="text-lg font-semibold text-neutral-900">
           {t('title')}
         </h2>
@@ -54,11 +57,7 @@ function SimilarListingsView({ items }: { items: ListingListItem[] }) {
         role="list"
       >
         {items.map((item) => (
-          <div
-            key={item.id}
-            role="listitem"
-            className="w-64 shrink-0 snap-start sm:w-72"
-          >
+          <div key={item.id} role="listitem" className="w-4/5 shrink-0 snap-start sm:w-72">
             <HomeListingCard item={item} />
           </div>
         ))}

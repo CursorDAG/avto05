@@ -46,11 +46,11 @@ export function ReviewCard({ review: initial, viewerCanReply = false }: Props) {
           <span className="text-xs text-neutral-500">
             {dateFormatter.format(new Date(review.createdAt))}
           </span>
-          <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+          <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
             {review.type === 'BUYER_TO_SELLER' ? 'Покупка' : 'Продажа'}
           </span>
           {review.status !== 'APPROVED' ? (
-            <span className="rounded bg-brand-red-50 px-2 py-0.5 text-xs text-brand-red-700">
+            <span className="rounded-sm bg-brand-red-50 px-2 py-0.5 text-xs text-brand-red-700">
               {review.status === 'PENDING' ? 'на модерации' : 'отклонён'}
             </span>
           ) : null}
@@ -63,14 +63,12 @@ export function ReviewCard({ review: initial, viewerCanReply = false }: Props) {
               <span aria-hidden>↳</span>
               <span>Ответ продавца:</span>
               {review.repliedAt ? (
-                <span className="font-normal text-neutral-400">
+                <span className="font-regular text-neutral-400">
                   · {dateFormatter.format(new Date(review.repliedAt))}
                 </span>
               ) : null}
             </div>
-            <div className="mt-1 whitespace-pre-line text-sm text-neutral-700">
-              {review.reply}
-            </div>
+            <div className="mt-1 whitespace-pre-line text-sm text-neutral-700">{review.reply}</div>
             {viewerCanReply ? (
               <button
                 type="button"

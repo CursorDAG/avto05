@@ -12,7 +12,6 @@ import { PART_CONDITIONS, PART_ORIGINALITIES, type SearchFilters } from '../_lib
 import { catalogApi } from '@/lib/api/catalog';
 import { partsApi, extractPartsRoot } from '@/lib/api/parts';
 
-
 const inputClass = cn(
   'flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
@@ -99,9 +98,7 @@ export function PartsSearchFilters({ filters, brands, onChange }: PartsSearchFil
 
   const toggleEnum = (key: 'partCondition' | 'partOriginality', value: string): void => {
     const current = filters[key] ?? [];
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     patch({ [key]: next.length ? next : undefined });
   };
 
@@ -178,7 +175,7 @@ export function PartsSearchFilters({ filters, brands, onChange }: PartsSearchFil
                 type="checkbox"
                 checked={filters.partCondition?.includes(v) ?? false}
                 onChange={() => toggleEnum('partCondition', v)}
-                className="h-4 w-4 rounded text-brand-red-500 focus:ring-brand-red-500"
+                className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
                 data-testid={`parts-filter-condition-${v}`}
               />
               {tCond(v)}
@@ -195,7 +192,7 @@ export function PartsSearchFilters({ filters, brands, onChange }: PartsSearchFil
                 type="checkbox"
                 checked={filters.partOriginality?.includes(v) ?? false}
                 onChange={() => toggleEnum('partOriginality', v)}
-                className="h-4 w-4 rounded text-brand-red-500 focus:ring-brand-red-500"
+                className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
               />
               {tOrig(v)}
             </label>
@@ -244,9 +241,9 @@ export function KindToggle({
         aria-checked={current === 'VEHICLE'}
         onClick={() => onChange(undefined)}
         className={cn(
-          'rounded px-3 py-1.5 text-sm transition-colors',
+          'rounded-sm px-3 py-1.5 text-sm transition-colors',
           current === 'VEHICLE'
-            ? 'bg-primary text-white'
+            ? 'bg-brand-red-500 text-white'
             : 'text-neutral-700 hover:bg-neutral-100',
         )}
       >
@@ -258,9 +255,9 @@ export function KindToggle({
         aria-checked={current === 'PART'}
         onClick={() => onChange('PART')}
         className={cn(
-          'rounded px-3 py-1.5 text-sm transition-colors',
+          'rounded-sm px-3 py-1.5 text-sm transition-colors',
           current === 'PART'
-            ? 'bg-primary text-white'
+            ? 'bg-brand-red-500 text-white'
             : 'text-neutral-700 hover:bg-neutral-100',
         )}
       >

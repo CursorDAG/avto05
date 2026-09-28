@@ -102,7 +102,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
           unoptimized
         />
         <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
-          <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+          <Maximize2 className="h-4 w-4" aria-hidden />
           {t('photoCounter', { current: activeIdx + 1, total })}
         </span>
 
@@ -204,7 +204,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                   className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-3 text-white transition hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   aria-label={t('gallery.prev')}
                 >
-                  <ChevronLeft className="h-7 w-7" aria-hidden />
+                  <ChevronLeft className="h-6 w-6" aria-hidden />
                 </button>
                 <button
                   type="button"
@@ -212,7 +212,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-3 text-white transition hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   aria-label={t('gallery.next')}
                 >
-                  <ChevronRight className="h-7 w-7" aria-hidden />
+                  <ChevronRight className="h-6 w-6" aria-hidden />
                 </button>
               </>
             ) : null}

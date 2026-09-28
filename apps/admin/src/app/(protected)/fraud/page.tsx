@@ -32,9 +32,9 @@ const TYPE_LABELS: Record<ReportItem['type'], string> = {
 
 const SEVERITY_COLORS: Record<ReportItem['severity'], string> = {
   LOW: 'bg-neutral-100 text-neutral-700',
-  MEDIUM: 'bg-amber-100 text-amber-800',
-  HIGH: 'bg-orange-100 text-orange-800',
-  CRITICAL: 'bg-brand-red-100 text-brand-red-800',
+  MEDIUM: 'bg-warning-100 text-warning-800',
+  HIGH: 'bg-warning-200 text-warning-900',
+  CRITICAL: 'bg-danger-100 text-danger-800',
 };
 
 async function loadList(status: ReportItem['status']): Promise<ListResponse> {
@@ -64,9 +64,7 @@ export default async function FraudReportsPage(props: {
   await requireSession();
   const sp = await props.searchParams;
   const status = (
-    ['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'].includes(sp.status ?? '')
-      ? sp.status
-      : 'OPEN'
+    ['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'].includes(sp.status ?? '') ? sp.status : 'OPEN'
   ) as ReportItem['status'];
 
   const queue = await loadList(status);
@@ -82,8 +80,8 @@ export default async function FraudReportsPage(props: {
               href={`?status=${s}`}
               className={
                 s === status
-                  ? 'rounded bg-brand-red-500 px-3 py-1 text-white'
-                  : 'rounded border border-neutral-200 px-3 py-1 text-neutral-700'
+                  ? 'rounded-sm bg-brand-red-500 px-3 py-1 text-white'
+                  : 'rounded-sm border border-neutral-200 px-3 py-1 text-neutral-700'
               }
             >
               {s}
@@ -92,22 +90,22 @@ export default async function FraudReportsPage(props: {
         </nav>
       </header>
 
-      <div className="overflow-hidden rounded border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-sm border border-neutral-200 bg-white">
         {queue.items.length === 0 ? (
           <div className="p-6 text-sm text-neutral-500">
-            Очередь пуста. Если ожидали записи — проверьте JWT-мост admin↔API
-            (известный блокер, см. HANDOVER-track-K.md).
+            Очередь пуста. Если ожидали записи — проверьте JWT-мост admin↔API (известный блокер, см.
+            HANDOVER-track-K.md).
           </div>
         ) : (
           <ul className="divide-y divide-neutral-100">
             {queue.items.map((report) => (
               <li key={report.id} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center gap-3">
-                  <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                  <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
                     {TYPE_LABELS[report.type]}
                   </span>
                   <span
-                    className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_COLORS[report.severity]}`}
+                    className={`rounded-sm px-2 py-0.5 text-xs font-medium ${SEVERITY_COLORS[report.severity]}`}
                   >
                     {report.severity}
                   </span>
@@ -125,7 +123,7 @@ export default async function FraudReportsPage(props: {
                     </span>
                   ) : null}
                 </div>
-                <pre className="overflow-x-auto rounded bg-neutral-50 p-2 text-xs text-neutral-700">
+                <pre className="overflow-x-auto rounded-sm bg-neutral-50 p-2 text-xs text-neutral-700">
                   {JSON.stringify(report.payload, null, 2)}
                 </pre>
                 {(status === 'OPEN' || status === 'IN_REVIEW') && (
@@ -134,13 +132,13 @@ export default async function FraudReportsPage(props: {
                     <input
                       name="note"
                       placeholder="Заметка модератора (опц.)"
-                      className="flex-1 h-9 rounded border border-neutral-200 px-3 text-sm"
+                      className="flex-1 h-9 rounded-sm border border-neutral-200 px-3 text-sm"
                     />
                     <button
                       name="status"
                       value="RESOLVED"
                       type="submit"
-                      className="h-9 rounded bg-brand-red-500 px-4 text-sm font-medium text-white"
+                      className="h-9 rounded-sm bg-brand-red-500 px-4 text-sm font-medium text-white"
                     >
                       RESOLVED
                     </button>
@@ -148,7 +146,7 @@ export default async function FraudReportsPage(props: {
                       name="status"
                       value="DISMISSED"
                       type="submit"
-                      className="h-9 rounded border border-neutral-200 px-4 text-sm text-neutral-700"
+                      className="h-9 rounded-sm border border-neutral-200 px-4 text-sm text-neutral-700"
                     >
                       DISMISSED
                     </button>

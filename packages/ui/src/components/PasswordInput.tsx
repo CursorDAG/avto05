@@ -18,18 +18,13 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     const labels = toggleAriaLabel ?? { show: 'Показать пароль', hide: 'Скрыть пароль' };
     return (
       <div className={cn('relative', className)}>
-        <Input
-          ref={ref}
-          type={visible ? 'text' : 'password'}
-          className="pr-10"
-          {...rest}
-        />
+        <Input ref={ref} type={visible ? 'text' : 'password'} className="pr-10" {...rest} />
         <button
           type="button"
           aria-label={visible ? labels.hide : labels.show}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-500 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-neutral-500 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           tabIndex={-1}
         >
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}

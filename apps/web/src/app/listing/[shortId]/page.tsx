@@ -154,7 +154,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
     : null;
 
   return (
-    <main className="container-content py-6 pb-28 lg:py-10 lg:pb-12">
+    <main className="container-content py-6 pb-24 lg:py-10 lg:pb-12">
       <ListingViewTracker
         listingId={shortId}
         categoryId={listing.categoryId}
@@ -234,7 +234,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
           <div className="min-w-0 flex-1">
             {isDraft ? (
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-800">
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-warning-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-warning-800">
                 {t('draftBadge')}
               </div>
             ) : null}
@@ -246,7 +246,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
               <span>{tStats('favorites', { count: listing.favoritesCount })}</span>
             </div>
             {isDraft ? (
-              <p className="mt-2 max-w-xl rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="mt-2 max-w-xl rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-900">
                 {t('draftHint')}
               </p>
             ) : null}

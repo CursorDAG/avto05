@@ -44,7 +44,7 @@ export function HomeCategoryTile({ category }: HomeCategoryTileProps) {
         // не помещается и вылезает за экран, поэтому до sm — столбик без стрелки.
         'group relative flex min-h-[76px] flex-col items-start gap-2 rounded-md border border-neutral-200 bg-white p-3 sm:flex-row sm:items-center sm:gap-3 sm:px-5',
         'transition-colors duration-small ease-out-quart',
-        'hover:border-brand-red-300 hover:bg-brand-red-50/40',
+        'hover:border-brand-red-200 hover:bg-brand-red-50/40',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
         ring,
       )}

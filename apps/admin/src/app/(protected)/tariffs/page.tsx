@@ -11,7 +11,11 @@ interface TariffItem {
   name: string;
   priceRub: number;
   durationDays: number | null;
-  features: { kind: string; promotionDays?: number; dealer?: { activeListingsLimit: number; premiumPerMonth: number } };
+  features: {
+    kind: string;
+    promotionDays?: number;
+    dealer?: { activeListingsLimit: number; premiumPerMonth: number };
+  };
   isActive: boolean;
 }
 
@@ -85,7 +89,7 @@ export default async function TariffsAdminPage() {
               <th className="px-4 py-2">Цена</th>
               <th className="px-4 py-2">Длительность</th>
               <th className="px-4 py-2">Активен</th>
-              <th className="px-4 py-2 w-32" />
+              <th className="px-4 py-2 w-24" />
             </tr>
           </thead>
           <tbody>
@@ -130,19 +134,23 @@ export default async function TariffsAdminPage() {
             <input
               name="code"
               required
-              className="rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 font-mono text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-neutral-500">Название</span>
-            <input name="name" required className="rounded border border-neutral-300 px-3 py-2 text-sm" />
+            <input
+              name="name"
+              required
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
+            />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-neutral-500">Тип (kind)</span>
             <select
               name="kind"
               required
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             >
               <option value="BOOST">BOOST</option>
               <option value="TOP">TOP</option>
@@ -157,7 +165,7 @@ export default async function TariffsAdminPage() {
               name="priceRub"
               min={0}
               required
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -166,7 +174,7 @@ export default async function TariffsAdminPage() {
               type="number"
               name="durationDays"
               min={0}
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -175,7 +183,7 @@ export default async function TariffsAdminPage() {
               type="number"
               name="promotionDays"
               min={0}
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -184,7 +192,7 @@ export default async function TariffsAdminPage() {
               type="number"
               name="activeListingsLimit"
               min={0}
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -193,12 +201,12 @@ export default async function TariffsAdminPage() {
               type="number"
               name="premiumPerMonth"
               min={0}
-              className="rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="rounded-sm border border-neutral-300 px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
-            className="col-span-2 mt-2 rounded bg-brand-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-red-600"
+            className="col-span-2 mt-2 rounded-sm bg-brand-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-red-600"
           >
             Создать
           </button>

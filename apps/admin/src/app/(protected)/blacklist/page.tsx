@@ -63,9 +63,7 @@ const TYPE_LABELS: Record<BlacklistItem['type'], string> = {
   IP: 'IP-адрес',
 };
 
-export default async function BlacklistPage(props: {
-  searchParams: Promise<{ type?: string }>;
-}) {
+export default async function BlacklistPage(props: { searchParams: Promise<{ type?: string }> }) {
   await requireSession();
   const sp = await props.searchParams;
   const type = sp.type && ['PHONE', 'EMAIL', 'IP'].includes(sp.type) ? sp.type : undefined;
@@ -80,8 +78,8 @@ export default async function BlacklistPage(props: {
             href="?"
             className={
               !type
-                ? 'rounded bg-brand-red-500 px-3 py-1 text-white'
-                : 'rounded border border-neutral-200 px-3 py-1 text-neutral-700'
+                ? 'rounded-sm bg-brand-red-500 px-3 py-1 text-white'
+                : 'rounded-sm border border-neutral-200 px-3 py-1 text-neutral-700'
             }
           >
             Все
@@ -92,8 +90,8 @@ export default async function BlacklistPage(props: {
               href={`?type=${t}`}
               className={
                 t === type
-                  ? 'rounded bg-brand-red-500 px-3 py-1 text-white'
-                  : 'rounded border border-neutral-200 px-3 py-1 text-neutral-700'
+                  ? 'rounded-sm bg-brand-red-500 px-3 py-1 text-white'
+                  : 'rounded-sm border border-neutral-200 px-3 py-1 text-neutral-700'
               }
             >
               {TYPE_LABELS[t]}
@@ -104,12 +102,12 @@ export default async function BlacklistPage(props: {
 
       <form
         action={createEntry}
-        className="grid grid-cols-1 gap-3 rounded border border-neutral-200 bg-white p-4 md:grid-cols-5"
+        className="grid grid-cols-1 gap-3 rounded-sm border border-neutral-200 bg-white p-4 md:grid-cols-5"
       >
         <select
           name="type"
           required
-          className="h-10 rounded border border-neutral-200 px-3 text-sm"
+          className="h-10 rounded-sm border border-neutral-200 px-3 text-sm"
           defaultValue="PHONE"
         >
           <option value="PHONE">Телефон</option>
@@ -120,32 +118,32 @@ export default async function BlacklistPage(props: {
           name="value"
           required
           placeholder="Значение"
-          className="h-10 rounded border border-neutral-200 px-3 text-sm"
+          className="h-10 rounded-sm border border-neutral-200 px-3 text-sm"
         />
         <input
           name="reason"
           required
           placeholder="Причина"
-          className="h-10 rounded border border-neutral-200 px-3 text-sm md:col-span-2"
+          className="h-10 rounded-sm border border-neutral-200 px-3 text-sm md:col-span-2"
         />
         <input
           name="expiresAt"
           type="datetime-local"
-          className="h-10 rounded border border-neutral-200 px-3 text-sm"
+          className="h-10 rounded-sm border border-neutral-200 px-3 text-sm"
         />
         <button
           type="submit"
-          className="col-span-1 h-10 rounded bg-brand-red-500 px-4 text-sm font-medium text-white md:col-span-5"
+          className="col-span-1 h-10 rounded-sm bg-brand-red-500 px-4 text-sm font-medium text-white md:col-span-5"
         >
           Добавить в блэклист
         </button>
       </form>
 
-      <div className="overflow-hidden rounded border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-sm border border-neutral-200 bg-white">
         {list.items.length === 0 ? (
           <div className="p-6 text-sm text-neutral-500">
-            Пусто. Если ожидали записи — проверьте JWT-мост admin↔API
-            (известный блокер, см. HANDOVER-track-K.md).
+            Пусто. Если ожидали записи — проверьте JWT-мост admin↔API (известный блокер, см.
+            HANDOVER-track-K.md).
           </div>
         ) : (
           <table className="w-full text-sm">
@@ -178,7 +176,7 @@ export default async function BlacklistPage(props: {
                       <input type="hidden" name="id" value={item.id} />
                       <button
                         type="submit"
-                        className="rounded border border-neutral-200 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+                        className="rounded-sm border border-neutral-200 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
                       >
                         Удалить
                       </button>

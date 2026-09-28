@@ -24,7 +24,7 @@ export function ClearHistoryButton() {
       disabled={isPending}
       className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition-colors hover:text-brand-red-600 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <Trash2 className="h-3.5 w-3.5" aria-hidden />
+      <Trash2 className="h-4 w-4" aria-hidden />
       {t('clearHistory')}
     </button>
   );

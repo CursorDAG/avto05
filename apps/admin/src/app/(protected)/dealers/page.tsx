@@ -64,7 +64,7 @@ export default async function DealersAdminPage(props: {
           <select
             name="type"
             defaultValue={validType ?? ''}
-            className="rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+            className="rounded-sm border border-neutral-300 bg-white px-2 py-1 text-sm"
             data-testid="admin-dealer-type-filter"
           >
             {TYPES.map((opt) => (
@@ -76,18 +76,18 @@ export default async function DealersAdminPage(props: {
         </label>
         <button
           type="submit"
-          className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
+          className="rounded-sm bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
         >
           Применить
         </button>
       </form>
 
       {dealers.items.length === 0 ? (
-        <p className="rounded border border-dashed border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-500">
+        <p className="rounded-sm border border-dashed border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-500">
           Ничего не найдено.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded border border-neutral-200 bg-white">
+        <div className="overflow-x-auto rounded-sm border border-neutral-200 bg-white">
           <table className="min-w-full text-sm">
             <thead className="bg-neutral-50 text-left text-neutral-700">
               <tr>

@@ -91,7 +91,7 @@ export function TelegramFeed({ initial = null }: FeedProps) {
             style={{ background: 'var(--tg-secondary-bg, #f1f5f9)' }}
           >
             <div
-              className="relative h-24 w-32 flex-shrink-0 overflow-hidden rounded-lg"
+              className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg"
               style={{ background: 'var(--tg-bg, #ffffff)' }}
             >
               {item.cover ? (
@@ -120,10 +120,7 @@ export function TelegramFeed({ initial = null }: FeedProps) {
                 >
                   {item.title}
                 </p>
-                <p
-                  className="mt-1 text-xs"
-                  style={{ color: 'var(--tg-hint)' }}
-                >
+                <p className="mt-1 text-xs" style={{ color: 'var(--tg-hint)' }}>
                   {[item.year, formatMileage(item.mileage)].filter(Boolean).join(' · ')}
                 </p>
               </div>

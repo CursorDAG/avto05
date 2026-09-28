@@ -65,7 +65,7 @@ export function HomeListingCard({ item, priority = false }: HomeListingCardProps
           </Badge>
         ) : null}
         {item.vehicleAccounting && item.vehicleAccounting !== 'RU' ? (
-          <span className="absolute right-2 top-2 rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 shadow-sm">
+          <span className="absolute right-2 top-2 rounded-md bg-warning-100 px-2 py-1 text-xs font-semibold text-warning-900 shadow-sm">
             {item.vehicleAccounting === 'KG_GTD'
               ? 'KG: ГТД'
               : item.vehicleAccounting === 'KG_TPO'
@@ -98,7 +98,7 @@ export function HomeListingCard({ item, priority = false }: HomeListingCardProps
           ) : null}
         </div>
         <div className="flex items-center gap-1 text-sm text-neutral-500">
-          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <MapPin className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">{item.cityName}</span>
         </div>
       </div>

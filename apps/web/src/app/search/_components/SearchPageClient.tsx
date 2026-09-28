@@ -80,7 +80,7 @@ export function SearchPageClient({
       .catch((e) => {
         if (ctrl.signal.aborted) return;
         setError(true);
-         
+
         console.error('[search] fetch failed', e);
       })
       .finally(() => {
@@ -112,7 +112,6 @@ export function SearchPageClient({
         setNextCursor(res.page.nextCursor);
       })
       .catch((e) => {
-         
         console.error('[search] load more failed', e);
       })
       .finally(() => setLoadingMore(false));
@@ -135,7 +134,7 @@ export function SearchPageClient({
   const defaultRegion = regions.find((r) => r.iso === 'RU-DA');
   const regionLabel = filters.regionId
     ? regions.find((r) => r.id === filters.regionId)?.name
-    : defaultRegion?.name ?? null;
+    : (defaultRegion?.name ?? null);
 
   useTrackSearchHistory(
     {
@@ -166,12 +165,12 @@ export function SearchPageClient({
           <Link href="/" className="hover:text-neutral-900">
             {t('breadcrumb.home')}
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          <ChevronRight className="h-4 w-4" aria-hidden />
           <span className="text-neutral-900">{t('breadcrumb.search')}</span>
           {regionLabel ? (
             <>
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-              <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+              <ChevronRight className="h-4 w-4" aria-hidden />
+              <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
                 {regionLabel}
               </span>
             </>
@@ -186,11 +185,7 @@ export function SearchPageClient({
                 onChange={(k) => applyFilters({ ...filters, kind: k })}
               />
               {filters.kind === 'PART' || filters.kind === 'WHEEL' ? (
-                <PartsSearchFilters
-                  filters={filters}
-                  brands={brands}
-                  onChange={applyFilters}
-                />
+                <PartsSearchFilters filters={filters} brands={brands} onChange={applyFilters} />
               ) : (
                 <SearchFilters
                   filters={filters}
@@ -225,9 +220,7 @@ export function SearchPageClient({
                   ) : null}
                 </Button>
                 <h1 className="text-lg font-semibold text-neutral-900 sm:text-xl">
-                  {loading
-                    ? t('header.loading')
-                    : t('header.found', { count: items.length })}
+                  {loading ? t('header.loading') : t('header.found', { count: items.length })}
                 </h1>
               </div>
               <SearchSortDropdown
@@ -266,10 +259,12 @@ export function SearchPageClient({
               </div>
             ) : (
               <>
-                <div className={cn(
-                  'grid gap-4',
-                  'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3',
-                )}>
+                <div
+                  className={cn(
+                    'grid gap-4',
+                    'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3',
+                  )}
+                >
                   {items.map((item, idx) => (
                     <HomeListingCard key={item.id} item={item} priority={idx < 4} />
                   ))}
@@ -304,15 +299,13 @@ export function SearchPageClient({
             onClick={() => setFiltersOpen(false)}
             aria-hidden
           />
-          <div className="absolute inset-y-0 left-0 flex w-full max-w-sm flex-col bg-white shadow-xl">
+          <div className="absolute inset-y-0 left-0 flex w-full max-w-sm flex-col bg-white shadow-lg">
             <div className="flex items-center justify-between border-b border-neutral-200 p-4">
-              <span className="text-lg font-semibold text-neutral-900">
-                {t('mobile.filters')}
-              </span>
+              <span className="text-lg font-semibold text-neutral-900">{t('mobile.filters')}</span>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="rounded p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="rounded-sm p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                 aria-label={t('mobile.close')}
               >
                 <X className="h-5 w-5" aria-hidden />
@@ -377,9 +370,9 @@ function SearchGridSkeleton() {
         >
           <div className="aspect-[4/3] w-full animate-pulse bg-neutral-200" />
           <div className="flex flex-col gap-3 p-4">
-            <div className="h-5 w-1/3 animate-pulse rounded bg-neutral-200" />
-            <div className="h-4 w-full animate-pulse rounded bg-neutral-200" />
-            <div className="h-4 w-2/3 animate-pulse rounded bg-neutral-200" />
+            <div className="h-5 w-1/3 animate-pulse rounded-sm bg-neutral-200" />
+            <div className="h-4 w-full animate-pulse rounded-sm bg-neutral-200" />
+            <div className="h-4 w-2/3 animate-pulse rounded-sm bg-neutral-200" />
           </div>
         </div>
       ))}

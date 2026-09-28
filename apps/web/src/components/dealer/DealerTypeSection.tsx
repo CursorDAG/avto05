@@ -78,15 +78,11 @@ export function DealerTypeSection() {
       </CardHeader>
       <CardContent>
         <p className="mb-4 text-sm text-neutral-600">{t('sectionDescription')}</p>
-        <fieldset
-          className="flex flex-col gap-2"
-          aria-label={t('typeLabel')}
-          disabled={pending}
-        >
+        <fieldset className="flex flex-col gap-2" aria-label={t('typeLabel')} disabled={pending}>
           {SELF_TYPES.map((opt) => (
             <label
               key={opt}
-              className="flex cursor-pointer items-center gap-3 rounded-md border border-neutral-200 p-3 hover:border-brand-red-300"
+              className="flex cursor-pointer items-center gap-3 rounded-md border border-neutral-200 p-3 hover:border-brand-red-200"
             >
               <input
                 type="radio"

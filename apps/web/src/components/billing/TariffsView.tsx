@@ -75,48 +75,43 @@ export function TariffsView() {
           ? Array.from({ length: 3 }).map((_, i) => (
               <Card key={i} className="animate-pulse">
                 <CardHeader>
-                  <div className="h-5 w-2/3 rounded bg-neutral-100" />
+                  <div className="h-5 w-2/3 rounded-sm bg-neutral-100" />
                 </CardHeader>
                 <CardContent>
-                  <div className="h-4 w-1/3 rounded bg-neutral-100" />
+                  <div className="h-4 w-1/3 rounded-sm bg-neutral-100" />
                 </CardContent>
               </Card>
             ))
           : tariffs.length === 0
             ? null
             : tariffs.map((t) => (
-              <Card key={t.id}>
-                <CardHeader>
-                  <CardTitle>{t.name}</CardTitle>
-                  <div className="text-xs uppercase tracking-wide text-neutral-500">
-                    {KIND_LABELS[t.features.kind] ?? t.features.kind}
-                  </div>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="text-3xl font-bold tabular-nums text-neutral-900">
-                    {formatPrice(t.priceRub)}
-                  </div>
-                  {t.durationDays ? (
-                    <div className="text-sm text-neutral-500">
-                      на {t.durationDays} {pluralizeDays(t.durationDays)}
+                <Card key={t.id}>
+                  <CardHeader>
+                    <CardTitle>{t.name}</CardTitle>
+                    <div className="text-xs uppercase tracking-wide text-neutral-500">
+                      {KIND_LABELS[t.features.kind] ?? t.features.kind}
                     </div>
-                  ) : null}
-                  <Button
-                    onClick={() => void buy(t)}
-                    disabled={busyCode === t.code}
-                  >
-                    {busyCode === t.code ? 'Создаём заказ…' : 'Купить'}
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    <div className="text-3xl font-bold tabular-nums text-neutral-900">
+                      {formatPrice(t.priceRub)}
+                    </div>
+                    {t.durationDays ? (
+                      <div className="text-sm text-neutral-500">
+                        на {t.durationDays} {pluralizeDays(t.durationDays)}
+                      </div>
+                    ) : null}
+                    <Button onClick={() => void buy(t)} disabled={busyCode === t.code}>
+                      {busyCode === t.code ? 'Создаём заказ…' : 'Купить'}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
       </div>
 
       {tariffs && tariffs.length === 0 ? (
         <div className="mt-8 rounded-lg border border-neutral-200 bg-neutral-50 px-6 py-10 text-center">
-          <p className="text-base font-medium text-neutral-900">
-            Платные опции пока недоступны.
-          </p>
+          <p className="text-base font-medium text-neutral-900">Платные опции пока недоступны.</p>
           <p className="mt-2 text-sm text-neutral-600">
             Сейчас все объявления публикуются бесплатно. Тарифы продвижения откроем чуть позже —
             следите за обновлениями.

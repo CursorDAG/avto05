@@ -92,24 +92,22 @@ export function PriceCard({
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-      <p className="text-3xl font-bold text-neutral-900 tnum">
-        {formatPrice(price, currency)}
-      </p>
+      <p className="text-3xl font-bold text-neutral-900 tnum">{formatPrice(price, currency)}</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
         {isNegotiable ? (
-          <span className="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
+          <span className="inline-flex items-center rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700">
             {t('negotiable')}
           </span>
         ) : null}
         {isExchange ? (
-          <span className="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">
+          <span className="inline-flex items-center rounded-full bg-info-50 px-3 py-1 text-xs font-medium text-info-700">
             {t('exchange')}
           </span>
         ) : null}
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-            customsCleared ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+            customsCleared ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-danger-700'
           }`}
         >
           {customsCleared ? t('customs') : t('notCustoms')}
@@ -132,7 +130,7 @@ export function PriceCard({
               onClick={onCopyPhone}
               className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden />
+              <Copy className="h-4 w-4" aria-hidden />
               {phoneCopied ? t('phoneCopied') : t('copyPhone')}
             </button>
           </div>
@@ -154,7 +152,7 @@ export function PriceCard({
         )}
 
         {revealError ? (
-          <p role="alert" className="text-sm text-rose-600">
+          <p role="alert" className="text-sm text-danger">
             {revealError}
           </p>
         ) : null}

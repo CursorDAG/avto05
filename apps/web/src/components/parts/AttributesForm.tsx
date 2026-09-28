@@ -269,7 +269,7 @@ export function AttributesForm({ kind, value, onChange, errors }: AttributesForm
 function OptionalBadge() {
   const t = useTranslations('parts.form');
   return (
-    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+    <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
       {t('optionalBadge')}
     </span>
   );

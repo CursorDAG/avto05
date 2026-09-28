@@ -21,7 +21,6 @@ import { BodyTypeIcon } from '@/components/icons/BodyTypeIcon';
 import { CityCombobox } from '@/components/listing/CityCombobox';
 import { catalogApi } from '@/lib/api/catalog';
 
-
 interface SearchFiltersProps {
   filters: SearchFilters;
   region: string | undefined;
@@ -105,14 +104,9 @@ export function SearchFilters({
     onChange({ ...filters, ...p });
   };
 
-  const toggleEnum = <T extends string>(
-    key: keyof SearchFilters,
-    value: T,
-  ): void => {
+  const toggleEnum = <T extends string>(key: keyof SearchFilters, value: T): void => {
     const current = (filters[key] as T[] | undefined) ?? [];
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     onChange({ ...filters, [key]: next.length > 0 ? next : undefined });
   };
 
@@ -183,7 +177,10 @@ export function SearchFilters({
               value={filters.cityId}
               placeholder={t('location.cityPlaceholder')}
               onChange={(cityId: string, city: CityDto | null) => {
-                patch({ cityId: cityId || undefined, regionId: city?.regionId ?? filters.regionId });
+                patch({
+                  cityId: cityId || undefined,
+                  regionId: city?.regionId ?? filters.regionId,
+                });
               }}
             />
           </label>
@@ -197,9 +194,7 @@ export function SearchFilters({
             <select
               className={selectClass}
               value={filters.brandId ?? ''}
-              onChange={(e) =>
-                patch({ brandId: e.target.value || undefined, modelId: undefined })
-              }
+              onChange={(e) => patch({ brandId: e.target.value || undefined, modelId: undefined })}
             >
               <option value="">{t('brand.any')}</option>
               {brands.map((b) => (
@@ -264,7 +259,8 @@ export function SearchFilters({
                 onClick={() => patch({ priceTo: amount })}
                 className={cn(
                   'rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-200',
-                  filters.priceTo === amount && 'bg-brand-red-500 text-white hover:bg-brand-red-600',
+                  filters.priceTo === amount &&
+                    'bg-brand-red-500 text-white hover:bg-brand-red-600',
                 )}
               >
                 {t('price.upTo', { amount: new Intl.NumberFormat('ru-RU').format(amount) })}
@@ -296,9 +292,7 @@ export function SearchFilters({
             placeholder={t('year.to')}
             className={inputClass}
             value={filters.yearTo ?? ''}
-            onChange={(e) =>
-              patch({ yearTo: e.target.value ? Number(e.target.value) : undefined })
-            }
+            onChange={(e) => patch({ yearTo: e.target.value ? Number(e.target.value) : undefined })}
           />
         </div>
       </Section>
@@ -420,7 +414,9 @@ export function SearchFilters({
             ))}
           </div>
           <BooleanRow
-            label={'\u041a\u044b\u0440\u0433\u044b\u0437\u0441\u043a\u0438\u0439 \u0443\u0447\u0435\u0442 / \u043d\u0435 \u0440\u0430\u0441\u0442\u0430\u043c\u043e\u0436\u0435\u043d'}
+            label={
+              '\u041a\u044b\u0440\u0433\u044b\u0437\u0441\u043a\u0438\u0439 \u0443\u0447\u0435\u0442 / \u043d\u0435 \u0440\u0430\u0441\u0442\u0430\u043c\u043e\u0436\u0435\u043d'
+            }
             checked={filters.customsCleared === false}
             onChange={(v) => patch({ customsCleared: v ? false : undefined })}
           />
@@ -428,13 +424,7 @@ export function SearchFilters({
       </Section>
 
       <div className="flex border-t border-neutral-100 py-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="md"
-          className="w-full"
-          onClick={onReset}
-        >
+        <Button type="button" variant="ghost" size="md" className="w-full" onClick={onReset}>
           {t('reset')}
         </Button>
       </div>
@@ -479,7 +469,7 @@ function BooleanRow({ label, checked, onChange }: BooleanRowProps) {
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded text-brand-red-500 focus:ring-brand-red-500"
+        className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
       />
       {label}
     </label>
@@ -502,15 +492,12 @@ function CheckboxGroup<T extends string>({
   return (
     <div className="grid grid-cols-1 gap-1.5">
       {values.map((v) => (
-        <label
-          key={v}
-          className="flex cursor-pointer items-center gap-2 text-sm text-neutral-800"
-        >
+        <label key={v} className="flex cursor-pointer items-center gap-2 text-sm text-neutral-800">
           <input
             type="checkbox"
             checked={selected.includes(v)}
             onChange={() => onToggle(v)}
-            className="h-4 w-4 rounded text-brand-red-500 focus:ring-brand-red-500"
+            className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
           />
           {label(v)}
         </label>
@@ -526,12 +513,7 @@ interface BodyTypeCheckboxGridProps {
   label: (v: string) => string;
 }
 
-function BodyTypeCheckboxGrid({
-  values,
-  selected,
-  onToggle,
-  label,
-}: BodyTypeCheckboxGridProps) {
+function BodyTypeCheckboxGrid({ values, selected, onToggle, label }: BodyTypeCheckboxGridProps) {
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
       {values.map((v) => {

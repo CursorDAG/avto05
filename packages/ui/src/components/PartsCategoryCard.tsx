@@ -62,7 +62,7 @@ export function PartsCategoryCard({
 
   const content = (
     <>
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-sky-50 text-sky-700 ring-1 ring-sky-200">
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-info-50 text-info-700 ring-1 ring-info-200">
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <span className="text-sm font-medium text-neutral-900">{label}</span>
@@ -71,7 +71,7 @@ export function PartsCategoryCard({
 
   const cls = cn(
     'group flex flex-col items-start gap-3 rounded-lg border border-neutral-200 bg-white p-4 transition-all',
-    'hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md',
+    'hover:-translate-y-0.5 hover:border-brand-red-500/40 hover:shadow-md',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
     className,
   );

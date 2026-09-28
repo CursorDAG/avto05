@@ -151,9 +151,7 @@ function RegionChips({
 function chipClass(active: boolean): string {
   return [
     'inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
-    active
-      ? 'bg-brand-red-600 text-white'
-      : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
+    active ? 'bg-brand-red-600 text-white' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
   ].join(' ');
 }
 
@@ -189,7 +187,7 @@ function DismantlerCard({ dealer }: { dealer: DealerListItem }) {
       <p className="text-sm text-neutral-500">{countLabel}</p>
       <Link
         href={`/users/${encodeURIComponent(dealer.userId)}`}
-        className="mt-auto inline-flex items-center justify-center rounded-md border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-800 hover:border-brand-red-300 hover:text-brand-red-700"
+        className="mt-auto inline-flex items-center justify-center rounded-md border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-800 hover:border-brand-red-200 hover:text-brand-red-700"
       >
         Открыть профиль →
       </Link>

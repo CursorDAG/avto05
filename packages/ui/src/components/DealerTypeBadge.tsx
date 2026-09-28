@@ -8,9 +8,9 @@ export type DealerTypeKind = 'DEALERSHIP' | 'DISMANTLING' | 'PARTS_SHOP' | 'SERV
 
 const VARIANT_CLASSES: Record<DealerTypeKind, string> = {
   DEALERSHIP: 'bg-brand-red-50 text-brand-red-700 ring-brand-red-200',
-  DISMANTLING: 'bg-sky-50 text-sky-700 ring-sky-200',
-  PARTS_SHOP: 'bg-sky-50 text-sky-700 ring-sky-200',
-  SERVICE_STATION: 'bg-slate-100 text-slate-700 ring-slate-200',
+  DISMANTLING: 'bg-info-50 text-info-700 ring-info-200',
+  PARTS_SHOP: 'bg-info-50 text-info-700 ring-info-200',
+  SERVICE_STATION: 'bg-neutral-100 text-neutral-700 ring-neutral-200',
 };
 
 export interface DealerTypeBadgeProps {

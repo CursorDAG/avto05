@@ -46,7 +46,7 @@ export async function HomePartsSection({ partsRoot, recentParts }: HomePartsSect
 
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
         {topCats.map((cat) => (
-          <div key={cat.slug} className="w-40 shrink-0 snap-start">
+          <div key={cat.slug} className="w-2/5 sm:w-1/4 lg:w-1/6 shrink-0 snap-start">
             <PartsCategoryCard
               slug={cat.slug}
               label={labelFor(cat.slug, cat.name)}

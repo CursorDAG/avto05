@@ -80,10 +80,10 @@ function SellerCardView({ profile, authorId }: SellerCardViewProps) {
             alt={name}
             width={56}
             height={56}
-            className="h-14 w-14 rounded-full object-cover"
+            className="h-12 w-12 rounded-full object-cover"
           />
         ) : (
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-2xl font-semibold text-neutral-500">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-2xl font-semibold text-neutral-500">
             {initial}
           </div>
         )}
@@ -91,7 +91,7 @@ function SellerCardView({ profile, authorId }: SellerCardViewProps) {
           <p className="truncate text-base font-semibold text-neutral-900">{name}</p>
           {reviewsCount > 0 ? (
             <p className="mt-0.5 text-sm text-neutral-600">
-              <span className="font-medium text-amber-500">{rating.toFixed(1)}</span>
+              <span className="font-medium text-warning-700">{rating.toFixed(1)}</span>
               <span className="text-neutral-400"> · </span>
               <span>{pluralizeReviews(reviewsCount)}</span>
             </p>

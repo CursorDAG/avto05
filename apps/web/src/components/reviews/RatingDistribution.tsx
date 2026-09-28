@@ -13,7 +13,7 @@ export function RatingDistribution({ distribution, total }: Props) {
         const pct = total > 0 ? Math.round((count / total) * 100) : 0;
         return (
           <li key={star} className="flex items-center gap-2 text-sm">
-            <span className="w-7 shrink-0 tnum text-neutral-700">{star}★</span>
+            <span className="w-8 shrink-0 tnum text-neutral-700">{star}★</span>
             <div
               className="relative h-2 flex-1 overflow-hidden rounded-full bg-neutral-100"
               role="progressbar"

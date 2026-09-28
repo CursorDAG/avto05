@@ -79,9 +79,7 @@ export function ChatView({ conversationId }: Props) {
     onMessageRead: (payload) => {
       const p = payload as { conversationId: string; readerId: string; readAt: string };
       if (p.conversationId !== conversationId) return;
-      setMessages((prev) =>
-        prev.map((m) => (m.readAt ? m : { ...m, readAt: p.readAt })),
-      );
+      setMessages((prev) => prev.map((m) => (m.readAt ? m : { ...m, readAt: p.readAt })));
     },
   });
 
@@ -104,9 +102,7 @@ export function ChatView({ conversationId }: Props) {
         body,
         clientMessageId: clientMessageId(),
       });
-      setMessages((prev) =>
-        prev.some((x) => x.id === created.id) ? prev : [...prev, created],
-      );
+      setMessages((prev) => (prev.some((x) => x.id === created.id) ? prev : [...prev, created]));
       setDraft('');
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
@@ -214,21 +210,17 @@ export function ChatView({ conversationId }: Props) {
         ) : (
           <ul className="flex flex-col gap-3">
             {messages.map((m) => {
-              const mine = m.authorId !== conv.buyerId
-                ? m.authorId === conv.sellerId
-                  ? false
-                  : true
-                : true;
-              const isMine = m.authorId === conv.buyerId
-                ? mine && conv.buyerId !== conv.sellerId
-                : false;
+              const mine =
+                m.authorId !== conv.buyerId ? (m.authorId === conv.sellerId ? false : true) : true;
+              const isMine =
+                m.authorId === conv.buyerId ? mine && conv.buyerId !== conv.sellerId : false;
               const align = isMine ? 'items-end' : 'items-start';
               const bubble = isMine
                 ? 'bg-brand-red-500 text-white'
                 : 'bg-neutral-100 text-neutral-900';
               return (
                 <li key={m.id} className={`flex flex-col ${align}`}>
-                  <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${bubble}`}>
+                  <div className={`max-w-[75%] rounded-lg px-3 py-2 text-sm ${bubble}`}>
                     {m.body}
                     {m.flaggedPii ? (
                       <div className="mt-1 text-xs italic opacity-80">
@@ -269,8 +261,8 @@ export function ChatView({ conversationId }: Props) {
       </form>
       {piiHint ? (
         <div className="rounded-md bg-warning/10 px-3 py-2 text-xs text-warning">
-          В первом сообщении лучше не указывать телефон и почту — для безопасности
-          общайтесь через чат, площадка скрывает контакты до договорённости.
+          В первом сообщении лучше не указывать телефон и почту — для безопасности общайтесь через
+          чат, площадка скрывает контакты до договорённости.
         </div>
       ) : null}
       {error ? <div className="text-xs text-danger">{error}</div> : null}

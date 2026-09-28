@@ -116,7 +116,7 @@ export async function PartsBlocks({ listing }: PartsBlocksProps) {
                 <li key={i}>
                   <Link
                     href={`/search?${params.toString()}`}
-                    className="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200 transition-colors hover:bg-sky-100"
+                    className="inline-flex items-center rounded-full bg-info-50 px-3 py-1 text-xs font-medium text-info-700 ring-1 ring-inset ring-info-200 transition-colors hover:bg-info-100"
                   >
                     {label || c.brandId}
                     {years}

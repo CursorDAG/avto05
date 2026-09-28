@@ -98,16 +98,14 @@ export function ActiveFiltersBadges({
     chips.push({
       key: `body-${v}`,
       label: tEnum(`body.${v}`),
-      onClear: () =>
-        clear({ bodyType: filters.bodyType?.filter((x) => x !== v) ?? undefined }),
+      onClear: () => clear({ bodyType: filters.bodyType?.filter((x) => x !== v) ?? undefined }),
     });
   }
   for (const v of filters.fuelType ?? []) {
     chips.push({
       key: `fuel-${v}`,
       label: tEnum(`fuel.${v}`),
-      onClear: () =>
-        clear({ fuelType: filters.fuelType?.filter((x) => x !== v) ?? undefined }),
+      onClear: () => clear({ fuelType: filters.fuelType?.filter((x) => x !== v) ?? undefined }),
     });
   }
   for (const v of filters.transmission ?? []) {
@@ -122,16 +120,14 @@ export function ActiveFiltersBadges({
     chips.push({
       key: `drv-${v}`,
       label: tEnum(`drive.${v}`),
-      onClear: () =>
-        clear({ drive: filters.drive?.filter((x) => x !== v) ?? undefined }),
+      onClear: () => clear({ drive: filters.drive?.filter((x) => x !== v) ?? undefined }),
     });
   }
   for (const v of filters.condition ?? []) {
     chips.push({
       key: `c-${v}`,
       label: tEnum(`condition.${v}`),
-      onClear: () =>
-        clear({ condition: filters.condition?.filter((x) => x !== v) ?? undefined }),
+      onClear: () => clear({ condition: filters.condition?.filter((x) => x !== v) ?? undefined }),
     });
   }
   if (filters.onlyWithPhoto) {
@@ -175,7 +171,7 @@ export function ActiveFiltersBadges({
           className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm text-neutral-700 shadow-xs ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50"
         >
           <span>{chip.label}</span>
-          <X className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+          <X className="h-4 w-4 text-neutral-400" aria-hidden />
         </button>
       ))}
       <button

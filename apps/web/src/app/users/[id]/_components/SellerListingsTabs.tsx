@@ -45,16 +45,19 @@ export function SellerListingsTabs({
   return (
     <div className="flex flex-col gap-3">
       {showTabs ? (
-        <div role="tablist" className="flex gap-1 rounded-md border border-neutral-200 bg-white p-0.5 self-start">
+        <div
+          role="tablist"
+          className="flex gap-1 rounded-md border border-neutral-200 bg-white p-0.5 self-start"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={active === 'vehicles'}
             onClick={() => setActive('vehicles')}
             className={cn(
-              'rounded px-3 py-1.5 text-sm transition-colors',
+              'rounded-sm px-3 py-1.5 text-sm transition-colors',
               active === 'vehicles'
-                ? 'bg-primary text-white'
+                ? 'bg-brand-red-500 text-white'
                 : 'text-neutral-700 hover:bg-neutral-100',
             )}
             data-testid="seller-tab-vehicles"
@@ -67,9 +70,9 @@ export function SellerListingsTabs({
             aria-selected={active === 'parts'}
             onClick={() => setActive('parts')}
             className={cn(
-              'rounded px-3 py-1.5 text-sm transition-colors',
+              'rounded-sm px-3 py-1.5 text-sm transition-colors',
               active === 'parts'
-                ? 'bg-primary text-white'
+                ? 'bg-brand-red-500 text-white'
                 : 'text-neutral-700 hover:bg-neutral-100',
             )}
             data-testid="seller-tab-parts"

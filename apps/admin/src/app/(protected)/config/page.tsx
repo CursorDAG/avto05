@@ -75,7 +75,7 @@ export default async function ConfigPage() {
         </p>
       </header>
 
-      <div className="overflow-hidden rounded border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-sm border border-neutral-200 bg-white">
         {list.items.length === 0 ? (
           <div className="p-6 text-sm text-neutral-500">
             Пусто. Прогоните <code>pnpm seed:dev</code> или добавьте записи через API.
@@ -94,23 +94,19 @@ export default async function ConfigPage() {
             <tbody>
               {list.items.map((item) => {
                 const type = inferType(item.value);
-                const display =
-                  type === 'json' ? JSON.stringify(item.value) : String(item.value);
+                const display = type === 'json' ? JSON.stringify(item.value) : String(item.value);
                 return (
                   <tr key={item.key} className="border-t border-neutral-100 align-top">
                     <td className="px-3 py-2 font-mono text-xs">{item.key}</td>
                     <td className="px-3 py-2">
-                      <form
-                        action={updateEntry}
-                        className="flex items-center gap-2"
-                      >
+                      <form action={updateEntry} className="flex items-center gap-2">
                         <input type="hidden" name="key" value={item.key} />
                         <input type="hidden" name="type" value={type} />
                         {type === 'boolean' ? (
                           <select
                             name="value"
                             defaultValue={display}
-                            className="h-9 rounded border border-neutral-200 px-2 text-sm"
+                            className="h-9 rounded-sm border border-neutral-200 px-2 text-sm"
                           >
                             <option value="true">true</option>
                             <option value="false">false</option>
@@ -120,12 +116,12 @@ export default async function ConfigPage() {
                             name="value"
                             defaultValue={display}
                             type={type === 'number' ? 'number' : 'text'}
-                            className="h-9 w-44 rounded border border-neutral-200 px-2 text-sm"
+                            className="h-9 rounded-sm border border-neutral-200 px-2 text-sm"
                           />
                         )}
                         <button
                           type="submit"
-                          className="rounded bg-brand-red-500 px-3 py-1 text-xs font-medium text-white"
+                          className="rounded-sm bg-brand-red-500 px-3 py-1 text-xs font-medium text-white"
                         >
                           Сохранить
                         </button>

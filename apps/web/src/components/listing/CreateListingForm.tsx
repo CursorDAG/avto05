@@ -229,7 +229,7 @@ export function CreateListingForm() {
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-8" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <p className="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm text-neutral-700">
+          <p className="rounded-md border border-brand-red-500/20 bg-brand-red-500/5 p-3 text-sm text-neutral-700">
             {t('draftHint')}
           </p>
 
@@ -275,7 +275,7 @@ export function CreateListingForm() {
             <label className="flex flex-col gap-1 text-sm">
               <span className="flex items-center gap-2 text-neutral-700">
                 {t('field.description')}
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                   {t('optionalBadge')}
                 </span>
               </span>
@@ -373,7 +373,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.year')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -392,7 +392,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.mileage')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -411,7 +411,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.bodyType')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -438,7 +438,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.fuelType')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -465,7 +465,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.transmission')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -492,7 +492,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.drive')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -519,7 +519,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.condition')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -546,7 +546,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.color')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>
@@ -571,7 +571,7 @@ export function CreateListingForm() {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2 text-neutral-700">
                   {t('field.price')}
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
                     {t('optionalBadge')}
                   </span>
                 </span>

@@ -51,9 +51,10 @@ export default async function ReviewsModerationPage(props: {
 }) {
   await requireSession();
   const sp = await props.searchParams;
-  const status = (sp.status === 'APPROVED' || sp.status === 'REJECTED'
-    ? sp.status
-    : 'PENDING') as 'PENDING' | 'APPROVED' | 'REJECTED';
+  const status = (sp.status === 'APPROVED' || sp.status === 'REJECTED' ? sp.status : 'PENDING') as
+    | 'PENDING'
+    | 'APPROVED'
+    | 'REJECTED';
 
   const queue = await loadQueue(status);
 
@@ -68,8 +69,8 @@ export default async function ReviewsModerationPage(props: {
               href={`?status=${s}`}
               className={
                 s === status
-                  ? 'rounded bg-brand-red-500 px-3 py-1 text-white'
-                  : 'rounded border border-neutral-200 px-3 py-1 text-neutral-700'
+                  ? 'rounded-sm bg-brand-red-500 px-3 py-1 text-white'
+                  : 'rounded-sm border border-neutral-200 px-3 py-1 text-neutral-700'
               }
             >
               {s === 'PENDING' ? 'В очереди' : s === 'APPROVED' ? 'Одобрены' : 'Отклонены'}
@@ -85,13 +86,10 @@ export default async function ReviewsModerationPage(props: {
       ) : (
         <ul className="flex flex-col gap-3">
           {queue.items.map((r) => (
-            <li
-              key={r.id}
-              className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
-            >
+            <li key={r.id} className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-baseline gap-3 text-sm">
                 <span className="font-semibold text-neutral-900">{r.authorName}</span>
-                <span className="text-amber-600">{'★'.repeat(r.rating)}</span>
+                <span className="text-warning-700">{'★'.repeat(r.rating)}</span>
                 <span className="text-neutral-500">→ user:{r.targetUserId}</span>
                 <span className="text-xs text-neutral-400">
                   {new Date(r.createdAt).toLocaleString('ru-RU')}
@@ -106,7 +104,7 @@ export default async function ReviewsModerationPage(props: {
                     <input type="hidden" name="action" value="approve" />
                     <button
                       type="submit"
-                      className="rounded bg-brand-red-500 px-3 py-1.5 text-sm font-medium text-white"
+                      className="rounded-sm bg-brand-red-500 px-3 py-1.5 text-sm font-medium text-white"
                     >
                       Одобрить
                     </button>
@@ -117,11 +115,11 @@ export default async function ReviewsModerationPage(props: {
                     <input
                       name="reason"
                       placeholder="Причина отказа"
-                      className="h-8 rounded border border-neutral-200 px-2 text-sm"
+                      className="h-8 rounded-sm border border-neutral-200 px-2 text-sm"
                     />
                     <button
                       type="submit"
-                      className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white"
+                      className="rounded-sm bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white"
                     >
                       Отклонить
                     </button>

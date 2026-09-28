@@ -66,7 +66,7 @@ export function CookieBanner() {
           {t('text')}{' '}
           <Link
             href="/legal/cookies"
-            className="font-medium text-sky-600 underline hover:text-sky-700"
+            className="font-medium text-info-600 underline hover:text-info-700"
           >
             {t('more')}
           </Link>

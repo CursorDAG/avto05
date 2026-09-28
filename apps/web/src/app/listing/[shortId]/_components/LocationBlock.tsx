@@ -48,7 +48,7 @@ export function LocationBlock({ cityName, regionName, lat, lng }: LocationBlockP
           href={`https://www.openstreetmap.org/?mlat=${centerLat}&mlon=${centerLng}#map=${zoom}/${center}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 border-t border-neutral-100 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+          className="flex items-center justify-center gap-1.5 border-t border-neutral-100 bg-white px-4 py-2 text-sm font-medium text-brand-red-600 hover:bg-brand-red-50"
         >
           <Navigation className="h-4 w-4" aria-hidden />
           Открыть на карте

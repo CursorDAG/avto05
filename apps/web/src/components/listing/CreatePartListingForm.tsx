@@ -429,9 +429,9 @@ function Steps({ current }: { current: number }) {
           className={cn(
             'flex items-center gap-1 rounded-full px-2.5 py-1',
             index === current
-              ? 'bg-primary/10 text-primary'
+              ? 'bg-brand-red-500/10 text-brand-red-600'
               : index < current
-                ? 'bg-emerald-50 text-emerald-700'
+                ? 'bg-success-50 text-success-700'
                 : 'bg-neutral-100 text-neutral-500',
           )}
         >

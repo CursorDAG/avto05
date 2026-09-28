@@ -3,14 +3,7 @@
 import type { CityDto } from '@avto05/types';
 import { cn } from '@avto05/ui';
 import { useTranslations } from 'next-intl';
-import {
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { catalogApi } from '@/lib/api/catalog';
 
@@ -152,9 +145,7 @@ export function CityCombobox({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={
-          open && items[activeIdx] ? `${listId}-opt-${activeIdx}` : undefined
-        }
+        aria-activedescendant={open && items[activeIdx] ? `${listId}-opt-${activeIdx}` : undefined}
         aria-invalid={invalid ? true : undefined}
         className={cn(inputClass, invalid ? 'border-danger' : 'border-neutral-200')}
         placeholder={placeholder ?? t('placeholder.citySearch')}
@@ -193,8 +184,7 @@ export function CityCombobox({
             items.map((city, idx) => {
               const active = idx === activeIdx;
               const parts = highlight(city.name, query);
-              const typeLabel =
-                city.type && city.type !== 'CITY' ? tType(city.type) : null;
+              const typeLabel = city.type && city.type !== 'CITY' ? tType(city.type) : null;
               return (
                 <button
                   key={city.id}
@@ -206,16 +196,13 @@ export function CityCombobox({
                   onClick={() => commit(city)}
                   className={cn(
                     'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm',
-                    active ? 'bg-primary/10' : 'hover:bg-neutral-50',
+                    active ? 'bg-brand-red-500/10' : 'hover:bg-neutral-50',
                   )}
                 >
                   <span className="truncate">
                     {parts.map((p, i) =>
                       p.match ? (
-                        <mark
-                          key={i}
-                          className="bg-yellow-100 text-neutral-900 font-semibold"
-                        >
+                        <mark key={i} className="bg-warning-100 text-neutral-900 font-semibold">
                           {p.text}
                         </mark>
                       ) : (
@@ -224,7 +211,7 @@ export function CityCombobox({
                     )}
                   </span>
                   {typeLabel ? (
-                    <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">
+                    <span className="shrink-0 rounded-sm bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">
                       {typeLabel}
                     </span>
                   ) : null}
