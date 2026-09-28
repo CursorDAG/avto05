@@ -46,3 +46,16 @@ storybook-static/
 connections.md
 ORCHESTRATOR-NEEDS-YOU.txt
 .orchestrator/
+
+# Локальные артефакты релиза/QA: тарболы исходников, дампы live-страниц,
+# секреты (.release/captcha-env), скриншоты Playwright MCP, runtime-логи.
+.release/
+apps/web/.release/
+.playwright-mcp/
+.runtime/
+apps/web/test-results/
+apps/web/playwright-report/
+
+# Служебное состояние Claude Code (cron-задачи сессии), не часть проекта.
+.claude/scheduled_tasks.json
+.claude/scheduled_tasks.lock
