@@ -13,6 +13,7 @@ import type { Server, Socket } from 'socket.io';
 
 import { ENV } from '../../config/config.module.js';
 import type { AppEnv } from '../../config/env.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 interface AccessJwtPayload {
   sub: string;
@@ -38,6 +39,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly jwt: JwtService,
     @Inject(ENV) private readonly env: AppEnv,
+    private readonly prisma: PrismaService,
   ) {}
 
   async handleConnection(client: AuthedSocket): Promise<void> {
@@ -72,10 +74,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async onJoin(
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() data: { conversationId: string },
-  ): Promise<{ ok: true }> {
-    if (!client.data.userId) return { ok: true };
-    if (!data?.conversationId) return { ok: true };
-    await client.join(`conversation:${data.conversationId}`);
+  ): Promise<{ ok: boolean }> {
+    const userId = client.data.userId;
+    if (!userId || !data?.conversationId) return { ok: false };
+    // В комнату уходит полный текст сообщений — пускаем только участников диалога.
+    const conversation = await this.prisma.conversation.findFirst({
+      where: {
+        id: data.conversationId,
+        OR: [{ buyerId: userId }, { sellerId: userId }],
+      },
+      select: { id: true },
+    });
+    if (!conversation) return { ok: false };
+    await client.join(`conversation:${conversation.id}`);
     return { ok: true };
   }
 
@@ -95,7 +106,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() data: { conversationId: string; isTyping: boolean },
   ): void {
     if (!client.data.userId || !data?.conversationId) return;
-    client.to(`conversation:${data.conversationId}`).emit('typing', {
+    const room = `conversation:${data.conversationId}`;
+    // Членство в комнате проверено в onJoin — чужой диалог сюда не попадёт.
+    if (!client.rooms.has(room)) return;
+    client.to(room).emit('typing', {
       conversationId: data.conversationId,
       userId: client.data.userId,
       isTyping: !!data.isTyping,

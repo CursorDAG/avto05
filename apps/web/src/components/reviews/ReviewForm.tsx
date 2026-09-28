@@ -51,7 +51,7 @@ export function ReviewForm({ targetUserId, conversationId, onSubmitted }: Props)
 
   if (done) {
     return (
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+      <div className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-neutral-800">
         Отзыв отправлен. Если включена премодерация, он появится после проверки.
       </div>
     );
@@ -82,13 +82,13 @@ export function ReviewForm({ targetUserId, conversationId, onSubmitted }: Props)
         minLength={10}
         maxLength={2000}
         placeholder="Опишите опыт общения и сделки. Минимум 10 символов."
-        className="w-full rounded-md border border-slate-300 p-3 text-sm focus:border-slate-500 focus:outline-none"
+        className="w-full rounded-md border border-neutral-300 p-3 text-sm focus:border-neutral-500 focus:outline-none"
       />
-      {error ? <div className="text-sm text-red-600">{error}</div> : null}
+      {error ? <div className="text-sm text-danger">{error}</div> : null}
       <button
         type="submit"
         disabled={submitting}
-        className="self-start rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
         {submitting ? 'Отправка…' : 'Оставить отзыв'}
       </button>

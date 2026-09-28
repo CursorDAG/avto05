@@ -103,12 +103,13 @@ export async function generateMetadata(props: {
   try {
     profile = await fetchProfile(id);
   } catch {
-    return { title: 'Отзывы временно недоступны — Avto05.ru' };
+    return { title: 'Отзывы временно недоступны' };
   }
-  if (!profile) return { title: 'Продавец не найден — Avto05.ru' };
+  if (!profile) return { title: 'Продавец не найден' };
   return {
-    title: `Отзывы о ${profile.name} — Avto05.ru`,
+    title: `Отзывы о ${profile.name}`,
     description: `Все отзывы о продавце ${profile.name}: рейтинг ${profile.rating.toFixed(1)} на основе ${profile.reviewsCount} отзывов.`,
+    alternates: { canonical: `/users/${encodeURIComponent(id)}/reviews` },
   };
 }
 

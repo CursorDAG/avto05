@@ -2,6 +2,7 @@
 
 import {
   Button,
+  CaptchaWidget,
   Card,
   CardContent,
   CardDescription,
@@ -22,6 +23,9 @@ export function LoginForm({ reason }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaValue, setCaptchaValue] = useState(0);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [error, setError] = useState<string | null>(
     reason === 'forbidden' ? 'Недостаточно прав для админки.' : null,
   );
@@ -35,7 +39,7 @@ export function LoginForm({ reason }: LoginFormProps) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, captchaToken, captchaValue }),
       });
       if (res.ok) {
         router.replace('/');
@@ -43,9 +47,12 @@ export function LoginForm({ reason }: LoginFormProps) {
         return;
       }
       const body = (await res.json().catch(() => null)) as { detail?: string } | null;
-      setError(body?.detail ?? 'Не удалось войти. Аутентификация будет реализована в треке A.');
+      setError(body?.detail ?? 'Не удалось войти.');
+      // API гасит токен капчи на любой проверке — повторная попытка требует нового.
+      setCaptchaResetKey((key) => key + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error');
+      setCaptchaResetKey((key) => key + 1);
     } finally {
       setPending(false);
     }
@@ -88,6 +95,12 @@ export function LoginForm({ reason }: LoginFormProps) {
               disabled={pending}
             />
           </div>
+          <CaptchaWidget
+            apiUrl="/api"
+            resetKey={captchaResetKey}
+            onToken={setCaptchaToken}
+            onValue={setCaptchaValue}
+          />
           {error ? (
             <p
               role="alert"
@@ -96,7 +109,7 @@ export function LoginForm({ reason }: LoginFormProps) {
               {error}
             </p>
           ) : null}
-          <Button type="submit" disabled={pending} fullWidth>
+          <Button type="submit" disabled={pending || !captchaToken} fullWidth>
             {pending ? 'Проверка...' : 'Войти'}
           </Button>
         </form>

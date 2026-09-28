@@ -38,6 +38,6 @@ import { ListingSimilarService } from './similar.service.js';
     MeiliSearchService,
     RequireVerifiedEmailGuard,
   ],
-  exports: [ListingsService, ListingHistoryService],
+  exports: [ListingsService, ListingHistoryService, SearchIndexEventsService],
 })
 export class ListingsModule {}

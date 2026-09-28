@@ -134,12 +134,13 @@ export async function generateMetadata(props: {
   try {
     profile = await fetchProfile(id);
   } catch {
-    return { title: 'Профиль временно недоступен — Avto05.ru' };
+    return { title: 'Профиль временно недоступен' };
   }
-  if (!profile) return { title: 'Продавец не найден — Avto05.ru' };
+  if (!profile) return { title: 'Продавец не найден' };
   return {
-    title: `${profile.name} — отзывы и объявления — Avto05.ru`,
+    title: `${profile.name} — отзывы и объявления`,
     description: `Профиль продавца ${profile.name}: рейтинг ${profile.rating.toFixed(1)} на основе ${profile.reviewsCount} отзывов.`,
+    alternates: { canonical: `/users/${encodeURIComponent(id)}` },
   };
 }
 

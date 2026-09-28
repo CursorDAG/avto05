@@ -1,10 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { ThrottlerGuard, type ThrottlerLimitDetail } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 
-import { ENV } from '../../config/config.module.js';
-import type { AppEnv } from '../../config/env.js';
 import { TooManyRequests } from '../exceptions/http-problem.js';
 
 interface AuthedRequest extends FastifyRequest {
@@ -13,11 +11,6 @@ interface AuthedRequest extends FastifyRequest {
 
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
-  // Reflector + ThrottlerStorage инжектируются базовым классом через токены —
-  // мы не должны их перекрывать; внедряем только наш ENV.
-  @Inject(ENV)
-  private readonly env!: AppEnv;
-
   override async getTracker(req: AuthedRequest): Promise<string> {
     if (req.user?.id) return `u:${req.user.id}`;
     return `ip:${this.extractIp(req)}`;
@@ -33,13 +26,8 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     });
   }
 
+  // req.ip уже учитывает прокси через Fastify trustProxy (см. main.ts, THROTTLE_TRUST_PROXY).
   private extractIp(req: FastifyRequest): string {
-    if (this.env.THROTTLE_TRUST_PROXY) {
-      const fwd = req.headers['x-forwarded-for'];
-      if (typeof fwd === 'string' && fwd.length > 0) {
-        return fwd.split(',')[0]!.trim();
-      }
-    }
     return req.ip || '0.0.0.0';
   }
 }

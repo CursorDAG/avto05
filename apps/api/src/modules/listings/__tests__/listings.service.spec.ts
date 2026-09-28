@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -94,6 +95,7 @@ function buildService(overrides?: {
     .fn()
     .mockResolvedValue(overrides?.priceHistoryRows ?? []);
 
+  const regionFindUnique = vi.fn();
   const prisma = {
     listing: {
       findFirst: listingFindFirst,
@@ -102,6 +104,15 @@ function buildService(overrides?: {
     priceHistory: {
       create: priceHistoryCreate,
       findMany: priceHistoryFindMany,
+    },
+    verifiedPhone: {
+      count: vi.fn().mockResolvedValue(1),
+    },
+    category: {
+      findUnique: vi.fn().mockResolvedValue({ id: 'cat-1' }),
+    },
+    region: {
+      findUnique: regionFindUnique,
     },
     $transaction: vi.fn(async (fn: unknown) => {
       if (typeof fn === 'function') {
@@ -159,6 +170,7 @@ function buildService(overrides?: {
     searchIndexEmit,
     meiliSearchIds,
     configGet,
+    regionFindUnique,
   };
 }
 
@@ -366,5 +378,61 @@ describe('ListingsService — search index reindex events (track-D-phase4)', () 
     await service.softDelete(owner, 'listing-1');
 
     expect(searchIndexEmit).not.toHaveBeenCalled();
+  });
+});
+
+const readyDraft = {
+  ...basePublishedListing,
+  status: 'DRAFT',
+  publishedAt: null as Date | null,
+  description: 'Один владелец, полностью обслужен у дилера.',
+  photos: [{ id: 'photo-1' }] as unknown[],
+};
+
+describe('ListingsService — submit и премодерация', () => {
+  it('без записи moderation.listingsRequireApproval публикует сразу и индексирует', async () => {
+    const { service, configGet, listingUpdate, searchIndexEmit } = buildService({
+      listing: readyDraft as typeof basePublishedListing,
+    });
+
+    const result = await service.submit(owner, 'listing-1');
+
+    expect(configGet).toHaveBeenCalledWith('moderation.listingsRequireApproval', false);
+    expect(result.status).toBe('PUBLISHED');
+    const data = listingUpdate.mock.calls[0]![0].data as { status: string; publishedAt: Date | null };
+    expect(data.status).toBe('PUBLISHED');
+    expect(data.publishedAt).toBeInstanceOf(Date);
+    expect(searchIndexEmit).toHaveBeenCalledWith('listing-1', 'upsert');
+  });
+
+  it('при включённой премодерации ставит SUBMITTED и не индексирует', async () => {
+    const { service, configGet, listingUpdate, searchIndexEmit } = buildService({
+      listing: readyDraft as typeof basePublishedListing,
+    });
+    configGet.mockResolvedValueOnce(true);
+
+    const result = await service.submit(owner, 'listing-1');
+
+    expect(result.status).toBe('SUBMITTED');
+    const data = listingUpdate.mock.calls[0]![0].data as { status: string; publishedAt: Date | null };
+    expect(data.status).toBe('SUBMITTED');
+    expect(data.publishedAt).toBeNull();
+    expect(searchIndexEmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('ListingsService — createDraft без региона', () => {
+  it('отвечает 422 с ошибками по полям, а не падает в Prisma', async () => {
+    const { service, regionFindUnique } = buildService();
+
+    const error = await service
+      .createDraft(owner, { categoryId: 'cat-1', title: 'Toyota' } as never)
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(422);
+    const body = (error as HttpException).getResponse() as { errors: Array<{ path: string }> };
+    expect(body.errors.map((e) => e.path)).toEqual(['regionId', 'cityId']);
+    expect(regionFindUnique).not.toHaveBeenCalled();
   });
 });

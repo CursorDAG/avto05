@@ -78,6 +78,30 @@ function hasIndexedFieldChange(input: UpdateListingInput): boolean {
   return false;
 }
 
+// Zod-контракт помечает regionId/cityId как optional для DRAFT, но колонки
+// Listing.regionId/cityId в БД NOT NULL — без них Prisma падает 500-кой.
+function requireLocation(input: { regionId?: string; cityId?: string }): {
+  regionId: string;
+  cityId: string;
+} {
+  const errors: Array<{ path: string; code: string; message: string }> = [];
+  if (!input.regionId) errors.push({ path: 'regionId', code: 'required', message: 'Укажите регион.' });
+  if (!input.cityId) errors.push({ path: 'cityId', code: 'required', message: 'Укажите город.' });
+  if (!input.regionId || !input.cityId) {
+    throw new HttpException(
+      {
+        type: 'https://avto05.ru/errors/validation',
+        title: 'Validation failed',
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        detail: 'Укажите регион и город.',
+        errors,
+      },
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+  }
+  return { regionId: input.regionId, cityId: input.cityId };
+}
+
 // [W7] Нормализация в E.164 для RU/RU-likе номеров. Принимает любой формат
 // ("+7 (928) 000-00-00", "8 928 000 00 00", "79280000000") → "+79280000000".
 function normalizePhoneE164(raw: string): string {
@@ -118,7 +142,7 @@ export class ListingsService {
     // Опциональный: если MEILI_HOST не задан — `.enabled=false` и
     // free-text search уходит в Prisma fallback (ILIKE по title).
     private readonly meili: MeiliSearchService,
-    // [production-ready] AdminConfig для проверки moderation.enabled
+    // [production-ready] AdminConfig для проверки moderation.listingsRequireApproval
     private readonly config: AdminConfigService,
   ) {}
 
@@ -270,13 +294,14 @@ export class ListingsService {
       );
     }
 
+    const { regionId, cityId } = requireLocation(input);
     const region = await this.prisma.region.findUnique({
-      where: { id: input.regionId },
+      where: { id: regionId },
       select: { id: true, name: true },
     });
     if (!region) throw new NotFoundException('Region not found');
     const city = await this.prisma.city.findUnique({
-      where: { id: input.cityId },
+      where: { id: cityId },
       select: { id: true, name: true, regionId: true },
     });
     if (!city) throw new NotFoundException('City not found');
@@ -562,14 +587,16 @@ export class ListingsService {
   async submit(
     user: AuthenticatedUser,
     idOrShortId: string,
-  ): Promise<{ id: string; status: 'SUBMITTED'; requiresPhoneVerification: boolean }> {
+  ): Promise<{ id: string; status: 'SUBMITTED' | 'PUBLISHED'; requiresPhoneVerification: boolean }> {
     const existing = await this.findOwnedOrThrow(user, idOrShortId);
     assertTransition(existing.status, 'SUBMITTED');
 
     this.assertReadyForSubmission(existing);
 
-    // [production-ready] Проверяем настройку модерации
-    const moderationEnabled = await this.config.get<boolean>('moderation.enabled', false);
+    // Ключ тот же, что сидируется и редактируется в админке (/config). Отсутствие
+    // записи = премодерация выключена: на старте объявления публикуются сразу.
+    const moderationEnabled =
+      (await this.config.get<boolean>('moderation.listingsRequireApproval', false)) === true;
     const targetStatus = moderationEnabled ? 'SUBMITTED' : 'PUBLISHED';
 
     await this.prisma.$transaction(async (tx) => {
@@ -602,14 +629,13 @@ export class ListingsService {
       authorId: user.id,
     });
 
-    // [production-ready] Если модерация выключена и объявление опубликовано — индексируем в Meili
     if (!moderationEnabled) {
-      this.searchIndex.emitListingChanged(existing.id, 'upsert');
+      await this.searchIndex.emitListingChanged(existing.id, 'upsert');
     }
 
     return {
       id: existing.id,
-      status: 'SUBMITTED',
+      status: targetStatus,
       requiresPhoneVerification,
     };
   }
@@ -1056,9 +1082,11 @@ export class ListingsService {
       };
     }
 
+    // isPrimary верификация не выставляет (всегда false) — фильтр по нему
+    // отсекал все реальные номера. Primary, если появится, идёт первым.
     const verified = await this.prisma.verifiedPhone.findFirst({
-      where: { userId: listing.authorId, isPrimary: true },
-      orderBy: { createdAt: 'desc' },
+      where: { userId: listing.authorId },
+      orderBy: [{ isPrimary: 'desc' }, { verifiedAt: 'desc' }],
       select: { phone: true },
     });
     if (verified?.phone) {
@@ -1076,6 +1104,10 @@ export class ListingsService {
     }
 
     // [W7] Fallback для seed-юзеров без VerifiedPhone (qa@avto05.local).
+    // В production чужой номер покупателю отдавать нельзя — только 404.
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException('Contact phone not found');
+    }
     // Не инкрементируем contactsCount — это служебный путь, не реальный reveal.
     const fallback = '+79280000000';
     return {
@@ -1221,14 +1253,15 @@ export class ListingsService {
     });
     if (!category) throw new NotFoundException('Category not found');
 
+    const { regionId, cityId } = requireLocation(input);
     const region = await this.prisma.region.findUnique({
-      where: { id: input.regionId },
+      where: { id: regionId },
       select: { id: true, name: true },
     });
     if (!region) throw new NotFoundException('Region not found');
 
     const city = await this.prisma.city.findUnique({
-      where: { id: input.cityId },
+      where: { id: cityId },
       select: { id: true, name: true, regionId: true },
     });
     if (!city) throw new NotFoundException('City not found');

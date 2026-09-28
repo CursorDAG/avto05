@@ -37,7 +37,7 @@ async function fetchPartsTree(): Promise<CategoryNodeDto | null> {
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('parts.catalog');
   return {
-    title: `${t('title')} — Avto05.ru`,
+    title: t('title'),
     description: t('subtitle'),
     alternates: { canonical: '/parts' },
   };

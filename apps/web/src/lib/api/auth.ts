@@ -25,12 +25,10 @@ import { apiFetch } from './client';
 import { clearAccessToken, setAccessToken } from './token-store';
 
 async function loginAndStore(path: string, body: unknown): Promise<LoginResultDto> {
-  console.log('[authApi] loginAndStore called with:', { path, body: JSON.stringify(body) });
   const result = await apiFetch<LoginResultDto>(path, {
     method: 'POST',
     body: JSON.stringify(body),
   });
-  console.log('[authApi] loginAndStore response:', result);
   const token = (result as unknown as { accessToken?: string }).accessToken;
   if (token) setAccessToken(token);
   return result;

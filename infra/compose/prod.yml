@@ -106,6 +106,8 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
       WORKER_INLINE: ${WORKER_INLINE:-0}
+      # API доступен только через внешний nginx — см. docs/PRODUCTION_DEPLOYMENT.md.
+      THROTTLE_TRUST_PROXY: ${THROTTLE_TRUST_PROXY:-1}
     expose:
       - '4000'
     depends_on:

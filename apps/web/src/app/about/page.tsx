@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
 
 export const metadata: Metadata = {
-  title: 'О проекте — Avto05.ru',
+  title: 'О проекте',
   description:
     'Avto05.ru — региональная доска объявлений по продаже автомобилей в Дагестане и на Северном Кавказе.',
   alternates: { canonical: '/about' },

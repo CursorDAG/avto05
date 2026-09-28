@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
 
 export const metadata: Metadata = {
-  title: 'Правила пользования сервисом — Avto05.ru',
+  title: 'Правила пользования сервисом',
   description:
     'Правила размещения объявлений и использования Avto05.ru: что можно, что нельзя, модерация, ответственность.',
   alternates: { canonical: '/rules' },

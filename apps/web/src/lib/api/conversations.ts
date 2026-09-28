@@ -7,6 +7,10 @@ import { publicEnv } from '../env';
 import { ApiError, type ProblemError } from './client';
 
 let accessTokenCache: { token: string; expiresAt: number } | null = null;
+// Чат на mount параллельно зовёт list/getOne/socket. Без single-flight каждый
+// вызов ротирует один и тот же refresh-cookie, и API может принять повтор
+// за reuse и отозвать все сессии пользователя.
+let refreshInflight: Promise<string> | null = null;
 
 interface RefreshResult {
   accessToken: string;
@@ -18,6 +22,15 @@ async function fetchAccessToken(): Promise<string> {
   if (accessTokenCache && accessTokenCache.expiresAt - Date.now() > 30_000) {
     return accessTokenCache.token;
   }
+  if (!refreshInflight) {
+    refreshInflight = refreshAccessToken().finally(() => {
+      refreshInflight = null;
+    });
+  }
+  return refreshInflight;
+}
+
+async function refreshAccessToken(): Promise<string> {
   const url = `${publicEnv.NEXT_PUBLIC_API_URL.replace(/\/$/, '')}/auth/refresh`;
   const res = await fetch(url, {
     method: 'POST',

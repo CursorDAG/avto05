@@ -41,7 +41,6 @@ export const metadata: Metadata = {
     'автозапчасти Дагестан',
     'объявления авто СКФО',
   ],
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'ru_RU',

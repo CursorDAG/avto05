@@ -1,6 +1,4 @@
-// @ts-expect-error expo-image-manipulator добавлен в package.json, модуль станет доступен после `pnpm install` (см. precedent S6).
 import * as ImageManipulator from "expo-image-manipulator";
-// @ts-expect-error expo-image-picker добавлен в package.json, модуль станет доступен после `pnpm install` (см. precedent S6).
 import * as ImagePicker from "expo-image-picker";
 
 export type SelectedPhoto = {

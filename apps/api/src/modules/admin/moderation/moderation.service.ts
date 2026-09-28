@@ -2,6 +2,9 @@ import type { ModerationDecisionRequest, ModerationRejectRequest } from '@avto05
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ListingStatus, UserRole } from '@prisma/client';
 
+import { Conflict } from '../../../common/exceptions/http-problem.js';
+import { SearchIndexEventsService } from '../../listings/search-index-events.service.js';
+import { canTransition } from '../../listings/state-machine.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 interface ModerationQueueQuery {
@@ -10,15 +13,22 @@ interface ModerationQueueQuery {
   priorityOnly?: boolean;
 }
 
+// При включённой премодерации submit ставит SUBMITTED; NEEDS_HUMAN выставляет
+// антифрод-скоринг. Автоодобряющего воркера нет, поэтому SUBMITTED тоже ждёт человека.
+const QUEUE_STATUSES = [ListingStatus.SUBMITTED, ListingStatus.NEEDS_HUMAN];
+
 @Injectable()
 export class ModerationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly searchIndex: SearchIndexEventsService,
+  ) {}
 
   async getQueue(query: ModerationQueueQuery) {
     const { limit = 20, offset = 0, priorityOnly = false } = query;
 
     const where = {
-      status: ListingStatus.NEEDS_HUMAN,
+      status: { in: QUEUE_STATUSES },
       deletedAt: null,
       ...(priorityOnly && {
         OR: [
@@ -82,12 +92,14 @@ export class ModerationService {
   async getStats() {
     const [pending, approvedToday, rejectedToday] = await Promise.all([
       this.prisma.listing.count({
-        where: { status: ListingStatus.NEEDS_HUMAN, deletedAt: null },
+        where: { status: { in: QUEUE_STATUSES }, deletedAt: null },
       }),
+      // По moderatedAt, а не publishedAt: без премодерации объявления публикуются
+      // сами, и они не должны попадать в «одобрено модератором сегодня».
       this.prisma.listing.count({
         where: {
           status: 'PUBLISHED',
-          publishedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+          moderatedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
         },
       }),
       this.prisma.listing.count({
@@ -198,15 +210,17 @@ export class ModerationService {
   async approve(listingId: string, action: typeof ModerationDecisionRequest._type, moderatorId: string) {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
-      select: { status: true, authorId: true },
+      select: { status: true, authorId: true, deletedAt: true },
     });
 
-    if (!listing) {
+    if (!listing || listing.deletedAt) {
       throw new NotFoundException(`Listing ${listingId} not found`);
     }
 
-    if (listing.status !== ListingStatus.NEEDS_HUMAN) {
-      throw new Error(`Cannot approve listing with status ${listing.status}`);
+    if (!canTransition(listing.status, ListingStatus.PUBLISHED)) {
+      throw Conflict(`Нельзя одобрить объявление в статусе ${listing.status}.`, {
+        code: 'invalid_status_transition',
+      });
     }
 
     const now = new Date();
@@ -228,10 +242,13 @@ export class ModerationService {
         listingId,
         action: 'PUBLISHED',
         actorId: moderatorId,
+        fromState: { status: listing.status },
         toState: { status: ListingStatus.PUBLISHED },
         reason: action.reason,
       },
     });
+
+    await this.searchIndex.emitListingChanged(listingId, 'upsert');
 
     return updated;
   }
@@ -239,19 +256,17 @@ export class ModerationService {
   async reject(listingId: string, action: typeof ModerationRejectRequest._type, moderatorId: string) {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
-      select: { status: true, authorId: true },
+      select: { status: true, authorId: true, deletedAt: true },
     });
 
-    if (!listing) {
+    if (!listing || listing.deletedAt) {
       throw new NotFoundException(`Listing ${listingId} not found`);
     }
 
-    if (listing.status !== ListingStatus.NEEDS_HUMAN) {
-      throw new Error(`Cannot reject listing with status ${listing.status}`);
-    }
-
-    if (!action.reason) {
-      throw new Error('Rejection reason is required');
+    if (!canTransition(listing.status, ListingStatus.REJECTED)) {
+      throw Conflict(`Нельзя отклонить объявление в статусе ${listing.status}.`, {
+        code: 'invalid_status_transition',
+      });
     }
 
     const now = new Date();
@@ -271,10 +286,16 @@ export class ModerationService {
         listingId,
         action: 'REJECTED',
         actorId: moderatorId,
+        fromState: { status: listing.status },
         toState: { status: ListingStatus.REJECTED },
         reason: action.reason,
       },
     });
+
+    // REPORTED-объявление ещё лежит в индексе — после отклонения его нельзя находить.
+    if (listing.status === ListingStatus.REPORTED) {
+      await this.searchIndex.emitListingChanged(listingId, 'delete');
+    }
 
     // TODO: отправить уведомление пользователю
 

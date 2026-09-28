@@ -146,8 +146,8 @@ describe('ListingsService.revealContact', () => {
     expect(listingUpdate).toHaveBeenCalledTimes(1);
   });
 
-  it('возвращает primary VerifiedPhone когда дилера нет', async () => {
-    const { service, listingUpdate } = buildService({
+  it('возвращает VerifiedPhone автора когда дилера нет (isPrimary не обязателен)', async () => {
+    const { service, listingUpdate, verifiedPhoneFindFirst } = buildService({
       dealer: null,
       verifiedPhone: { phone: '+79280000003' },
     });
@@ -157,6 +157,25 @@ describe('ListingsService.revealContact', () => {
     expect(res.source).toBe('VERIFIED_PHONE');
     expect(res.phone).toBe('+79280000003');
     expect(listingUpdate).toHaveBeenCalledTimes(1);
+    // Верификация создаёт записи с isPrimary=false — фильтр по нему прятал все номера.
+    expect(verifiedPhoneFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-1' },
+        orderBy: [{ isPrimary: 'desc' }, { verifiedAt: 'desc' }],
+      }),
+    );
+  });
+
+  it('в production без VerifiedPhone отдаёт 404, а не demo-номер', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const { service, listingUpdate } = buildService({ dealer: null, verifiedPhone: null });
+
+      await expect(service.revealContact('DCPKTZ')).rejects.toBeInstanceOf(NotFoundException);
+      expect(listingUpdate).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('fallback на demo-номер если ни дилера, ни VerifiedPhone (qa-сид)', async () => {

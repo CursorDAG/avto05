@@ -33,6 +33,10 @@ async function bootstrap(): Promise<void> {
 
   const adapter = new FastifyAdapter({
     logger: false,
+    // За nginx без этого req.ip = адрес прокси, и все пользователи делят один
+    // rate-limit бакет. Доверяем ровно одному hop'у: берём адрес, который дописал
+    // наш nginx, а не левый край X-Forwarded-For, который клиент подделывает.
+    trustProxy: env.THROTTLE_TRUST_PROXY ? 1 : false,
     genReqId: (req: { headers: Record<string, string | string[] | undefined> }) =>
       (req.headers['x-request-id'] as string | undefined) ?? randomUUID(),
     requestIdHeader: 'x-request-id',

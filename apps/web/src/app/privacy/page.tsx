@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 export const metadata: Metadata = {
-  title: 'Политика обработки персональных данных — Avto05.ru',
+  title: 'Политика обработки персональных данных',
   description:
     'Как Avto05.ru обрабатывает персональные данные пользователей: цели, категории, сроки хранения, права субъекта.',
   alternates: { canonical: '/privacy' },

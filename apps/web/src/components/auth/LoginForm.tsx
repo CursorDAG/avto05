@@ -33,6 +33,7 @@ export function LoginForm() {
   const tc = useTranslations('auth.common');
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const {
     register,
@@ -49,7 +50,6 @@ export function LoginForm() {
 
   async function onSubmit(values: FormValues): Promise<void> {
     setServerError(null);
-    console.log('[LoginForm] Submitting:', JSON.stringify(values, null, 2));
     try {
       await authApi.login(values);
       track('login_completed', { method: 'email' });
@@ -58,6 +58,8 @@ export function LoginForm() {
       router.refresh();
     } catch (err) {
       setServerError(tc(mapApiErrorToI18n(err)));
+      // API гасит токен капчи на любой проверке — для повтора нужен новый челлендж.
+      setCaptchaResetKey((key) => key + 1);
     }
   }
 
@@ -90,6 +92,7 @@ export function LoginForm() {
           <input type="hidden" {...register('captchaValue')} />
           <CaptchaWidget
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
+            resetKey={captchaResetKey}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
             onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />

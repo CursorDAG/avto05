@@ -66,6 +66,7 @@ export default function RegisterScreen() {
         email: values.email,
         password: values.password,
         captchaToken: values.captchaToken,
+        captchaValue: 0,
       });
       router.replace("/(tabs)");
     } catch (e) {

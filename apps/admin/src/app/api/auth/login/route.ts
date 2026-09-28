@@ -9,6 +9,8 @@ import { writeSession } from '@/lib/session';
 const LoginRequestSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  captchaToken: z.string().min(1),
+  captchaValue: z.number().int().min(0).max(100),
 });
 
 const ApiLoginResponseSchema = z.object({
@@ -34,17 +36,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Без проброса X-Forwarded-For API видит один IP admin-сервера, и лимит входа
+  // (5/час на IP) становится общим для всех модераторов.
+  const forwardedFor = request.headers.get('x-forwarded-for');
   const upstream = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      // [phase-2.5 #2] API LoginRequest требует captchaToken; в dev
-      // YANDEX_CAPTCHA_SECRET пустой и валидация скипается. В prod
-      // потребуется поднять капчу в admin-форме отдельно.
-      captchaToken: 'admin-app',
-    }),
+    headers: {
+      'content-type': 'application/json',
+      ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+    },
+    body: JSON.stringify(parsed.data),
     cache: 'no-store',
   }).catch(() => null);
 
@@ -74,13 +75,15 @@ export async function POST(request: Request) {
   }
 
   if (!upstream.ok) {
-    const body = (await upstream.json().catch(() => null)) as { detail?: string } | null;
+    // Человекочитаемый текст API кладёт в title; detail — технический
+    // (например retry-after у 429), показывать его нельзя.
+    const body = (await upstream.json().catch(() => null)) as { title?: string } | null;
     return NextResponse.json(
       {
         type: 'about:blank',
         title: 'Unauthorized',
         status: upstream.status,
-        detail: body?.detail ?? 'Неверный логин или пароль.',
+        detail: body?.title ?? 'Не удалось войти.',
       },
       { status: upstream.status },
     );

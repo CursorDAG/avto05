@@ -232,7 +232,10 @@ export default function ListingDetailScreen() {
         <View style={styles.divider} />
         <Text style={styles.sectionTitle}>Характеристики</Text>
         <View style={styles.specsGrid}>
-          <SpecCell label="Пробег" value={`${listing.mileage.toLocaleString("ru-RU")} км`} />
+          <SpecCell
+            label="Пробег"
+            value={listing.mileage === null ? "—" : `${listing.mileage.toLocaleString("ru-RU")} км`}
+          />
           <SpecCell label="Коробка" value={label(TRANSMISSION_LABELS, listing.transmission)} />
           <SpecCell label="Кузов" value={label(BODY_LABELS, listing.bodyType)} />
           <SpecCell label="Топливо" value={label(FUEL_LABELS, listing.fuelType)} />

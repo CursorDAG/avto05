@@ -1,6 +1,4 @@
 import Constants from "expo-constants";
-// @ts-expect-error socket.io-client types доступны после `pnpm install`.
-// Пакет добавлен в package.json агентом S6-mobile-chat, install — на пользователе.
 import { io } from "socket.io-client";
 
 export interface ChatSocketLike {

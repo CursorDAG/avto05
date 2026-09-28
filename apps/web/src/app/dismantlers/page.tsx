@@ -71,7 +71,7 @@ async function fetchRegions(): Promise<RegionDto[]> {
 }
 
 export const metadata: Metadata = {
-  title: 'Авторазборки — Avto05.ru',
+  title: 'Авторазборки',
   description:
     'Каталог авторазборок Дагестана и Северного Кавказа. Запчасти, узлы и кузовные элементы от проверенных продавцов.',
   alternates: { canonical: '/dismantlers' },

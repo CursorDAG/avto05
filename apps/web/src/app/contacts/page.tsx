@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
 
 export const metadata: Metadata = {
-  title: 'Контакты — Avto05.ru',
+  title: 'Контакты',
   description: 'Как связаться с командой Avto05.ru: email поддержки и время работы.',
   alternates: { canonical: '/contacts' },
   robots: { index: true, follow: true },

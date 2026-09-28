@@ -32,6 +32,7 @@ export function RegisterForm() {
   const tc = useTranslations('auth.common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   useEffect(() => {
     track('signup_started', { source: 'register_page' });
@@ -59,6 +60,8 @@ export function RegisterForm() {
       setDone(true);
     } catch (err) {
       setServerError(tc(mapApiErrorToI18n(err)));
+      // API гасит токен капчи на любой проверке — для повтора нужен новый челлендж.
+      setCaptchaResetKey((key) => key + 1);
     }
   }
 
@@ -105,6 +108,7 @@ export function RegisterForm() {
           </label>
           <CaptchaWidget
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
+            resetKey={captchaResetKey}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
             onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />

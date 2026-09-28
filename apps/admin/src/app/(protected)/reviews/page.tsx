@@ -106,7 +106,7 @@ export default async function ReviewsModerationPage(props: {
                     <input type="hidden" name="action" value="approve" />
                     <button
                       type="submit"
-                      className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white"
+                      className="rounded bg-brand-red-500 px-3 py-1.5 text-sm font-medium text-white"
                     >
                       Одобрить
                     </button>

@@ -29,6 +29,7 @@ export function ForgotForm() {
   const tc = useTranslations('auth.common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const {
     register,
@@ -50,6 +51,8 @@ export function ForgotForm() {
       setSent(true);
     } catch (err) {
       setServerError(tc(mapApiErrorToI18n(err)));
+      // API гасит токен капчи на любой проверке — для повтора нужен новый челлендж.
+      setCaptchaResetKey((key) => key + 1);
     }
   }
 
@@ -83,6 +86,7 @@ export function ForgotForm() {
           </label>
           <CaptchaWidget
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
+            resetKey={captchaResetKey}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
             onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />

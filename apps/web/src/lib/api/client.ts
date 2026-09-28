@@ -83,7 +83,6 @@ export async function apiFetch<T = unknown>(
   init: RequestInit & ApiOptions = {},
 ): Promise<T> {
   const url = `${publicEnv.NEXT_PUBLIC_API_URL.replace(/\/$/, '')}${path}`;
-  console.log('[apiFetch] Request:', { url, method: init.method, body: init.body });
   const skipRefresh = path.startsWith('/auth/login') || path.startsWith('/auth/register') || path.startsWith('/auth/refresh');
 
   let token = getAccessToken();

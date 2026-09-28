@@ -22,6 +22,7 @@ import { RecentlyViewed } from '@/components/recently-viewed/RecentlyViewed';
 import { RecentlyViewedTracker } from '@/components/recently-viewed/RecentlyViewedTracker';
 import { fetchListingByShortIdServer } from '@/lib/api/listings';
 import { publicEnv } from '@/lib/env';
+import { serializeJsonLd } from '@/lib/json-ld';
 
 interface ListingPageProps {
   params: Promise<{ shortId: string }>;
@@ -53,14 +54,14 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
     listing = result.data;
   } catch {
     return {
-      title: `Объявление ${shortId} — Avto05.ru`,
+      title: `Объявление ${shortId}`,
       alternates: { canonical: `/listing/${shortId}` },
     };
   }
 
   if (!listing) {
     return {
-      title: `Объявление не найдено — Avto05.ru`,
+      title: 'Объявление не найдено',
       robots: { index: false, follow: false },
       alternates: { canonical: `/listing/${shortId}` },
     };
@@ -68,7 +69,8 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
 
   const heading = buildHeading(listing);
   const priceLabel = formatPriceForMeta(listing.price, listing.currency);
-  const title = `${heading} — ${priceLabel} | Avto05.ru`;
+  // Бренд дописывает title.template из layout; openGraph шаблон не наследует.
+  const title = `${heading} — ${priceLabel}`;
   const description = (listing.description ?? '').slice(0, 160).replace(/\s+/g, ' ').trim();
   const cover = listing.photos[0]?.url ?? null;
 
@@ -77,7 +79,7 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
     description,
     alternates: { canonical: `/listing/${shortId}` },
     openGraph: {
-      title,
+      title: `${title} | Avto05.ru`,
       description,
       url: `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/listing/${shortId}`,
       type: 'website',
@@ -170,7 +172,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       <nav aria-label="breadcrumb" className="mb-3 text-sm text-neutral-500">

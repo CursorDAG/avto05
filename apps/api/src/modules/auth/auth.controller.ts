@@ -54,10 +54,9 @@ interface RequestCtx {
 
 function buildRefreshContext(req: FastifyRequest): RequestCtx {
   const userAgent = (req.headers['user-agent'] as string | undefined) ?? 'unknown';
-  const ip = req.ip || (req.headers['x-forwarded-for'] as string | undefined) || '0.0.0.0';
   const headerDevice = (req.headers['x-device-id'] as string | undefined)?.slice(0, 64);
   const deviceId = headerDevice && headerDevice.length > 0 ? headerDevice : randomUUID();
-  return { ip: typeof ip === 'string' ? ip.split(',')[0]!.trim() : '0.0.0.0', userAgent, deviceId };
+  return { ip: req.ip || '0.0.0.0', userAgent, deviceId };
 }
 
 @Controller({ path: 'auth' })

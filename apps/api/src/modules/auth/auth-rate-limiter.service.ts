@@ -59,9 +59,9 @@ export class AuthRateLimiterService {
     const normalisedEmail = email.trim().toLowerCase();
     const normalisedIp = ip || '0.0.0.0';
 
-    await this.checkAndBump(`auth:rl:${scope}:ip:${normalisedIp}`, cfg.ip);
+    await this.checkAndBump(`auth:rl:${scope}:ip:${normalisedIp}`, cfg.ip, 'ip');
     if (normalisedEmail) {
-      await this.checkAndBump(`auth:rl:${scope}:email:${normalisedEmail}`, cfg.email);
+      await this.checkAndBump(`auth:rl:${scope}:email:${normalisedEmail}`, cfg.email, 'email');
     }
   }
 
@@ -77,7 +77,7 @@ export class AuthRateLimiterService {
     }
   }
 
-  private async checkAndBump(key: string, cfg: Limit): Promise<void> {
+  private async checkAndBump(key: string, cfg: Limit, kind: 'ip' | 'email'): Promise<void> {
     const result = (await this.redis.eval(INCR_SCRIPT, 1, key, cfg.windowMs)) as [number, number];
     const total = Number(result[0]);
     const pttl = Number(result[1]);
@@ -85,7 +85,7 @@ export class AuthRateLimiterService {
       const retryAfterSeconds = Math.max(1, Math.ceil((pttl > 0 ? pttl : cfg.windowMs) / 1000));
       throw TooManyRequests('Слишком много попыток, попробуйте позже.', {
         code: 'rate_limited',
-        detail: `Ключ: ${key.split(':').slice(-2, -1).join('')}, retry-after=${retryAfterSeconds}s`,
+        detail: `Ключ: ${kind}, retry-after=${retryAfterSeconds}s`,
       });
     }
   }
