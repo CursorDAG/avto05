@@ -46,7 +46,7 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(RegisterRequest),
-    defaultValues: { email: '', password: '', name: '', captchaToken: '', captchaValue: 0 },
+    defaultValues: { email: '', password: '', name: '', captchaToken: '' },
   });
 
   const captchaToken = watch('captchaToken');
@@ -110,7 +110,6 @@ export function RegisterForm() {
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             resetKey={captchaResetKey}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
-            onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">

@@ -10,7 +10,6 @@ const LoginRequestSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
   captchaToken: z.string().min(1),
-  captchaValue: z.number().int().min(0).max(100),
 });
 
 const ApiLoginResponseSchema = z.object({

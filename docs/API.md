@@ -30,16 +30,22 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 
 | Method | Path                    | Описание                                                                                  |
 | ------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/auth/captcha`         | Выдаёт пазл: `{ id, background, piece, width, height, pieceWidth, expiresIn }`.           |
+| POST   | `/auth/captcha/verify`  | Body: `{ id, x }`, одна попытка на пазл. → `{ token, expiresIn }` (пропуск на 5 мин).     |
 | POST   | `/auth/register`        | Body: `{ email, password, captchaToken }`. → `{ userId }`. Шлёт письмо для подтверждения. |
 | POST   | `/auth/login`           | Body: `{ email, password, captchaToken }`. → `{ accessToken, refreshToken, user }`.       |
 | POST   | `/auth/email/verify`    | Body: `{ token }`. Подтверждение email по ссылке из письма.                               |
-| POST   | `/auth/email/resend`    | Повторная отправка письма с подтверждением.                                               |
+| POST   | `/auth/email/resend`    | Body: `{ email, captchaToken }`. Повторная отправка письма с подтверждением.              |
 | POST   | `/auth/password/forgot` | Body: `{ email, captchaToken }`. Шлёт письмо со сбросом.                                  |
 | POST   | `/auth/password/reset`  | Body: `{ token, newPassword }`.                                                           |
 | POST   | `/auth/password/change` | Body: `{ currentPassword, newPassword }` (требуется auth).                                |
 | POST   | `/auth/refresh`         | Body: `{ refreshToken }`. Ротация.                                                        |
 | POST   | `/auth/logout`          | Инвалидирует refresh.                                                                     |
 | GET    | `/auth/me`              | Текущий пользователь.                                                                     |
+
+Капча своя, серверная: API рисует пазл и хранит правильное положение фрагмента у себя, клиенту оно не передаётся. `captchaToken` в register, login, email/resend и password/forgot — одноразовый пропуск из `/auth/captcha/verify`: живёт 5 минут и гасится первым же запросом. Ошибки проверки: `400` с `code` `captcha_invalid` или `captcha_expired`; `429` с `code` `captcha_locked` или `rate_limited`, полем `retryAfter` (секунды) и заголовком `Retry-After`.
+
+[contract-change] Поле `captchaValue` удалено из auth-запросов: клиент проходит `/auth/captcha/verify` и отправляет полученный `captchaToken`. Решение владельца проекта (серверная капча), 2026-09-28.
 
 ## Верификация телефона (контактный для объявлений)
 

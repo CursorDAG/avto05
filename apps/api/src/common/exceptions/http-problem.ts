@@ -3,6 +3,8 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 interface ProblemDetails {
   code?: string;
   detail?: string;
+  /** Секунды до повтора для 429: заголовок Retry-After не виден кросс-доменному JS без expose-headers. */
+  retryAfter?: number;
   errors?: Array<{ path: string; code: string; message: string }>;
 }
 

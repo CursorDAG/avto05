@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // Все три e2e-сценария трека A. Запускать против поднятого dev-стека:
 //   pnpm --filter @avto05/web test:e2e
@@ -27,12 +27,21 @@ async function fetchLatestEmailLink(emailTo: string, urlMatcher: RegExp): Promis
   throw new Error(`mail with link ${urlMatcher} for ${emailTo} not found`);
 }
 
-async function solveCaptcha(page: import('@playwright/test').Page): Promise<void> {
+// Правильную позицию пазла знает только API, поэтому проверку подменяем пропуском `dev`:
+// его принимает только API с NODE_ENV=development|test.
+async function solveCaptcha(page: Page): Promise<void> {
+  await page.route('**/auth/captcha/verify', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'dev', expiresIn: 300 }),
+    }),
+  );
   const widget = page.getByTestId('captcha-widget');
-  const slider = widget.locator('input[type="range"]');
-  await expect(slider).toBeEnabled();
-  const target = await widget.getAttribute('data-target');
-  await slider.fill(target ?? '50');
+  await expect(widget).toHaveAttribute('data-state', 'ready');
+  const slider = widget.getByRole('slider');
+  await slider.fill('120');
+  await slider.press('Enter');
   await expect(widget).toHaveAttribute('data-state', 'valid');
 }
 

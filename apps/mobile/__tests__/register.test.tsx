@@ -1,5 +1,6 @@
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import type ReactNS from "react";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(async () => null),
@@ -17,6 +18,19 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace, push: mockPush, back: jest.fn() }),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
+
+jest.mock("../components/CaptchaSlider", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require("react") as typeof ReactNS;
+  return {
+    CaptchaSlider: ({ onToken }: { onToken: (token: string) => void }) => {
+      // Как у настоящей капчи: пропуск выдаётся один раз, после прохождения.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      React.useEffect(() => onToken("test-captcha-token"), []);
+      return null;
+    },
+  };
+});
 
 import { authApi } from "../lib/api/auth";
 import RegisterScreen from "../app/auth/register";
@@ -60,33 +74,13 @@ describe("RegisterScreen", () => {
     expect(registerSpy).not.toHaveBeenCalled();
   });
 
-  it("calls authApi.register and navigates on success", async () => {
+  it("calls authApi.register and shows the success screen", async () => {
     const registerSpy = jest.spyOn(authApi, "register").mockResolvedValue({
       userId: "u1",
       emailVerificationRequired: true,
     });
-    const loginSpy = jest.spyOn(authApi, "login").mockResolvedValue({
-      accessToken: "a",
-      refreshToken: "r",
-      expiresIn: 900,
-      user: {
-        id: "u1",
-        email: "user@avto05.ru",
-        name: "User",
-        avatarUrl: null,
-        rating: 0,
-        reviewsCount: 0,
-        isDealer: false,
-        region: null,
-        city: null,
-        createdAt: "2026-05-03T00:00:00Z",
-        emailVerifiedAt: null,
-        role: "USER",
-        status: "ACTIVE",
-      } as never,
-    } as never);
 
-    const { getByTestId } = renderScreen();
+    const { getByTestId, findByTestId } = renderScreen();
     fireEvent.changeText(getByTestId("register-name"), "Тест Тестов");
     fireEvent.changeText(getByTestId("register-email"), "user@avto05.ru");
     fireEvent.changeText(getByTestId("register-password"), "Secret123!");
@@ -98,9 +92,14 @@ describe("RegisterScreen", () => {
       email: "user@avto05.ru",
       password: "Secret123!",
       name: "Тест Тестов",
+      captchaToken: "test-captcha-token",
     });
-    await waitFor(() => expect(loginSpy).toHaveBeenCalled());
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)"));
+    // Пропуск капчи погашен регистрацией, поэтому вход — отдельным шагом.
+    expect(await findByTestId("register-success")).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    fireEvent.press(getByTestId("register-to-login"));
+    expect(mockReplace).toHaveBeenCalledWith("/auth/login");
   });
 
   it("shows error on failed registration", async () => {

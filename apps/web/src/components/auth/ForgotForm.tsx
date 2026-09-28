@@ -39,7 +39,7 @@ export function ForgotForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(PasswordForgotRequest),
-    defaultValues: { email: '', captchaToken: '', captchaValue: 0 },
+    defaultValues: { email: '', captchaToken: '' },
   });
 
   const captchaToken = watch('captchaToken');
@@ -88,7 +88,6 @@ export function ForgotForm() {
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             resetKey={captchaResetKey}
             onToken={(token) => setValue('captchaToken', token, { shouldValidate: true })}
-            onValue={(value) => setValue('captchaValue', value, { shouldValidate: true })}
           />
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">

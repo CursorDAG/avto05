@@ -67,7 +67,8 @@ export async function apiFetch<T>(
     await clearTokens();
   }
 
-  const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
+  // Ошибки API приходят как application/problem+json — их тело тоже нужно разобрать.
+  const isJson = (res.headers.get("content-type") ?? "").includes("json");
   const payload: unknown = isJson ? await res.json().catch(() => null) : await res.text().catch(() => null);
 
   if (!res.ok) {

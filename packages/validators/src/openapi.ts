@@ -19,6 +19,9 @@ import { Empty, Id, IdResponse, Ok, PaginationQuery, ProblemJson } from "./commo
 
 import {
   AuthMeResponse,
+  CaptchaChallengeResponse,
+  CaptchaVerifyRequest,
+  CaptchaVerifyResponse,
   EmailResendRequest,
   EmailVerifyRequest,
   LoginRequest,
@@ -185,6 +188,21 @@ interface RouteSpec {
 
 export const ROUTES: RouteSpec[] = [
   // ---- Auth ----
+  {
+    method: "get",
+    path: "/auth/captcha",
+    tag: "auth",
+    summary: "Новый челлендж слайдер-капчи (картинки рендерит сервер)",
+    response: CaptchaChallengeResponse,
+  },
+  {
+    method: "post",
+    path: "/auth/captcha/verify",
+    tag: "auth",
+    summary: "Проверка позиции кусочка → одноразовый captchaToken",
+    request: { body: CaptchaVerifyRequest },
+    response: CaptchaVerifyResponse,
+  },
   {
     method: "post",
     path: "/auth/register",

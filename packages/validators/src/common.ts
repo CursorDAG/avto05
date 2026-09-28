@@ -43,7 +43,7 @@ export const CaptchaToken = z
   .string()
   .min(1)
   .max(2048)
-  .openapi({ description: "Одноразовый токен slider-CAPTCHA Avto05." });
+  .openapi({ description: "Одноразовый пропуск из POST /auth/captcha/verify." });
 
 export const Cursor = z.string().min(1).max(512).optional();
 

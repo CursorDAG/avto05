@@ -16,9 +16,9 @@ import {
 } from "react-native";
 import { z } from "zod";
 
+import { CaptchaSlider } from "../../components/CaptchaSlider";
 import { authApi } from "../../lib/api/auth";
 import { t } from "../../lib/i18n";
-import { useSession } from "../../lib/session";
 import { colors, fontSize, radius, spacing } from "../../lib/theme";
 
 const FormSchema = RegisterRequest.extend({
@@ -32,12 +32,15 @@ type FormValues = z.infer<typeof FormSchema>;
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { login } = useSession();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const {
     control,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
@@ -46,9 +49,10 @@ export default function RegisterScreen() {
       password: "",
       confirmPassword: "",
       name: "",
-      captchaToken: "mobile-skip",
+      captchaToken: "",
     },
   });
+  const canSubmit = !isSubmitting && watch("captchaToken") !== "";
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
@@ -59,21 +63,31 @@ export default function RegisterScreen() {
         name: values.name?.trim() ? values.name.trim() : undefined,
         captchaToken: values.captchaToken,
       });
-      // После регистрации — пробуем сразу залогинить, чтобы попасть в /(tabs).
-      // Backend может потребовать верификацию email — тогда login кинет 401/403,
-      // в этом случае показываем ошибку и пользователь идёт по ссылке на login.
-      await login({
-        email: values.email,
-        password: values.password,
-        captchaToken: values.captchaToken,
-        captchaValue: 0,
-      });
-      router.replace("/(tabs)");
+      // Сразу войти нельзя: пропуск капчи одноразовый и уже погашен регистрацией.
+      setRegisteredEmail(values.email);
     } catch (e) {
       const message = e instanceof Error ? e.message : t.auth.register.genericError;
       setSubmitError(message);
+      setCaptchaResetKey((value) => value + 1);
     }
   });
+
+  if (registeredEmail) {
+    return (
+      <View style={styles.success} testID="register-success">
+        <Text style={styles.title}>{t.auth.registered.title}</Text>
+        <Text style={styles.muted}>{t.auth.registered.text(registeredEmail)}</Text>
+        <Pressable
+          style={styles.submitBtn}
+          onPress={() => router.replace("/auth/login")}
+          accessibilityRole="button"
+          testID="register-to-login"
+        >
+          <Text style={styles.submitBtnText}>{t.auth.registered.toLogin}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -198,6 +212,11 @@ export default function RegisterScreen() {
           ) : null}
         </View>
 
+        <CaptchaSlider
+          resetKey={captchaResetKey}
+          onToken={(token) => setValue("captchaToken", token)}
+        />
+
         {submitError ? (
           <Text style={styles.submitError} testID="register-submit-error">
             {submitError}
@@ -205,9 +224,9 @@ export default function RegisterScreen() {
         ) : null}
 
         <Pressable
-          style={[styles.submitBtn, isSubmitting && styles.submitBtnDisabled]}
+          style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
           onPress={onSubmit}
-          disabled={isSubmitting}
+          disabled={!canSubmit}
           accessibilityRole="button"
           testID="register-submit"
         >
@@ -232,6 +251,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { padding: spacing[6], gap: spacing[3] },
+  success: { flex: 1, padding: spacing[6], gap: spacing[3] },
   title: { fontSize: fontSize["2xl"], fontWeight: "700", color: colors.text },
   muted: { fontSize: fontSize.sm, color: colors.mutedText, marginBottom: spacing[2] },
   field: { gap: spacing[1] },

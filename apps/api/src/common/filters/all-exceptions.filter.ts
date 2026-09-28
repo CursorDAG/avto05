@@ -17,6 +17,7 @@ interface ProblemPayload {
   status: number;
   code?: string;
   detail?: string;
+  retryAfter?: number;
   instance?: string;
   errors?: Array<{ path: string; code: string; message: string }>;
 }
@@ -54,8 +55,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (payload.status === 429) {
       const m = /retry-after=(\d+)s/.exec(payload.detail ?? '');
-      if (m) {
-        void reply.header('retry-after', m[1]);
+      const retryAfter = payload.retryAfter ?? (m ? Number(m[1]) : undefined);
+      if (retryAfter !== undefined) {
+        void reply.header('retry-after', String(retryAfter));
       }
     }
 

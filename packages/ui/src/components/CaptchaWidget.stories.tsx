@@ -13,6 +13,13 @@ type Story = StoryObj<typeof CaptchaWidget>;
 
 export const Slider: Story = {
   parameters: {
-    docs: { description: { story: 'Одноразовая slider-CAPTCHA с серверным challenge.' } },
+    docs: {
+      description: {
+        story:
+          'Пазл-капча: картинку с вырезом рисует API (GET /auth/captcha), позицию проверяет ' +
+          'POST /auth/captcha/verify и выдаёт одноразовый пропуск. Без запущенного API виджет ' +
+          'показывает состояние «Проверка недоступна».',
+      },
+    },
   },
 };

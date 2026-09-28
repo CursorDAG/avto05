@@ -85,7 +85,7 @@ export class AuthService {
   ): Promise<{ userId: string; emailVerificationRequired: true }> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('register', ctx.ip, email);
-    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ctx.ip);
+    await this.captcha.assertValid(body.captchaToken);
 
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
@@ -116,7 +116,7 @@ export class AuthService {
   async login(body: z.infer<typeof LoginRequest>, ctx: RefreshContext): Promise<AuthResult> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('login', ctx.ip, email);
-    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ctx.ip);
+    await this.captcha.assertValid(body.captchaToken);
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status === UserStatus.DELETED) {
@@ -219,7 +219,7 @@ export class AuthService {
   ): Promise<void> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('resend', ip, email);
-    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ip);
+    await this.captcha.assertValid(body.captchaToken);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.emailVerifiedAt || user.status === UserStatus.DELETED) {
       // Не разглашаем существование email.
@@ -231,7 +231,7 @@ export class AuthService {
   async forgotPassword(body: z.infer<typeof PasswordForgotRequest>, ip: string): Promise<void> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('forgot', ip, email);
-    await this.captcha.assertValid(body.captchaToken, body.captchaValue, ip);
+    await this.captcha.assertValid(body.captchaToken);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status === UserStatus.DELETED) {
       return;

@@ -21,9 +21,12 @@ const loginMock = vi.mocked(authApi.login);
 const syncMock = vi.mocked(syncLocalRecentlyViewedToServer);
 
 async function completeCaptcha(): Promise<void> {
-  const slider = screen.getByRole('slider', { name: /положение маркера/i });
-  await waitFor(() => expect(slider).not.toBeDisabled());
-  fireEvent.change(slider, { target: { value: '50' } });
+  const widget = screen.getByTestId('captcha-widget');
+  await waitFor(() => expect(widget).toHaveAttribute('data-state', 'ready'));
+  const slider = screen.getByRole('slider', { name: /положение фрагмента/i });
+  fireEvent.change(slider, { target: { value: '120' } });
+  fireEvent.keyDown(slider, { key: 'Enter' });
+  await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
 }
 
 beforeEach(() => {
@@ -52,7 +55,6 @@ describe('LoginForm', () => {
         email: 'a@b.ru',
         password: 'password123',
         captchaToken: 'test-captcha-token',
-        captchaValue: 50,
       });
     });
   });

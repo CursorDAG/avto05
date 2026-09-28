@@ -7,13 +7,26 @@ vi.stubGlobal(
   'fetch',
   vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes('/__test__/auth/captcha')) {
-      return Promise.resolve(
-        new Response(
-          JSON.stringify({ token: 'test-captcha-token', target: 50, expiresAt: Date.now() + 600_000 }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
+    const json = (body: unknown): Promise<Response> =>
+      Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
       );
+    if (url.includes('/auth/captcha/verify')) {
+      return json({ token: 'test-captcha-token', expiresIn: 300 });
+    }
+    if (url.includes('/auth/captcha')) {
+      return json({
+        id: 'test-challenge-id-0001',
+        background: 'data:image/png;base64,iVBORw0KGgo=',
+        piece: 'data:image/png;base64,iVBORw0KGgo=',
+        width: 320,
+        height: 160,
+        pieceWidth: 72,
+        expiresIn: 180,
+      });
     }
     return nativeFetch(input, init);
   }),

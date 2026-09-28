@@ -1,5 +1,6 @@
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import type ReactNS from "react";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(async () => null),
@@ -16,6 +17,19 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
+
+jest.mock("../components/CaptchaSlider", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require("react") as typeof ReactNS;
+  return {
+    CaptchaSlider: ({ onToken }: { onToken: (token: string) => void }) => {
+      // Как у настоящей капчи: пропуск выдаётся один раз, после прохождения.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      React.useEffect(() => onToken("test-captcha-token"), []);
+      return null;
+    },
+  };
+});
 
 import { authApi } from "../lib/api/auth";
 import ForgotScreen from "../app/auth/forgot";
@@ -39,7 +53,10 @@ describe("ForgotScreen", () => {
     fireEvent.press(getByTestId("forgot-submit"));
 
     await waitFor(() => expect(spy).toHaveBeenCalled());
-    expect(spy.mock.calls[0]![0]).toMatchObject({ email: "user@avto05.ru" });
+    expect(spy.mock.calls[0]![0]).toMatchObject({
+      email: "user@avto05.ru",
+      captchaToken: "test-captcha-token",
+    });
 
     const success = await findByTestId("forgot-success");
     expect(success).toBeTruthy();

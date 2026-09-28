@@ -44,9 +44,12 @@ async function fillAndSubmit(): Promise<void> {
   await user.type(getInput('email'), 'a@b.ru');
   await user.type(getInput('name'), 'Тест');
   await user.type(getInput('password'), 'password123');
-  const slider = screen.getByRole('slider', { name: /положение маркера/i });
-  await waitFor(() => expect(slider).not.toBeDisabled());
-  fireEvent.change(slider, { target: { value: '50' } });
+  const widget = screen.getByTestId('captcha-widget');
+  await waitFor(() => expect(widget).toHaveAttribute('data-state', 'ready'));
+  const slider = screen.getByRole('slider', { name: /положение фрагмента/i });
+  fireEvent.change(slider, { target: { value: '120' } });
+  fireEvent.keyDown(slider, { key: 'Enter' });
+  await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
   await user.click(getSubmitButton());
 }
 

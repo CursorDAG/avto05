@@ -1,5 +1,6 @@
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import type ReactNS from "react";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(async () => null),
@@ -17,6 +18,20 @@ jest.mock("expo-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+let mockCaptchaToken = "test-captcha-token";
+jest.mock("../components/CaptchaSlider", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require("react") as typeof ReactNS;
+  return {
+    CaptchaSlider: ({ onToken }: { onToken: (token: string) => void }) => {
+      // Как у настоящей капчи: пропуск выдаётся один раз, после прохождения.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      React.useEffect(() => onToken(mockCaptchaToken), []);
+      return null;
+    },
+  };
+});
+
 import { authApi } from "../lib/api/auth";
 import LoginScreen from "../app/auth/login";
 import { SessionProvider } from "../lib/session";
@@ -24,6 +39,7 @@ import { SessionProvider } from "../lib/session";
 describe("LoginScreen", () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    mockCaptchaToken = "test-captcha-token";
     jest.spyOn(authApi, "me").mockRejectedValue(new Error("not authed"));
   });
 
@@ -73,6 +89,7 @@ describe("LoginScreen", () => {
     expect(loginSpy.mock.calls[0]![0]).toMatchObject({
       email: "user@avto05.ru",
       password: "Secret123!",
+      captchaToken: "test-captcha-token",
     });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)"));
   });
@@ -87,5 +104,18 @@ describe("LoginScreen", () => {
 
     const err = await findByTestId("login-submit-error");
     expect(err).toBeTruthy();
+  });
+
+  it("does not log in until the captcha is passed", async () => {
+    mockCaptchaToken = "";
+    const loginSpy = jest.spyOn(authApi, "login").mockClear();
+
+    const { getByTestId } = renderScreen();
+    fireEvent.changeText(getByTestId("login-email"), "user@avto05.ru");
+    fireEvent.changeText(getByTestId("login-password"), "Secret123!");
+    fireEvent.press(getByTestId("login-submit"));
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(loginSpy).not.toHaveBeenCalled();
   });
 });

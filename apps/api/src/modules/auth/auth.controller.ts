@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  CaptchaChallengeResponse,
+  CaptchaVerifyRequest,
+  CaptchaVerifyResponse,
   EmailResendRequest,
   EmailVerifyRequest,
   LoginRequest,
@@ -18,6 +21,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Inject,
@@ -70,8 +74,23 @@ export class AuthController {
   @Public()
   @Get('captcha')
   @HttpCode(HttpStatus.OK)
-  async captchaChallenge(): Promise<Awaited<ReturnType<CaptchaService['issue']>>> {
-    return this.captcha.issue();
+  @Header('cache-control', 'no-store')
+  async captchaChallenge(
+    @Req() req: FastifyRequest,
+  ): Promise<z.infer<typeof CaptchaChallengeResponse>> {
+    return this.captcha.issue(req.ip || '0.0.0.0');
+  }
+
+  @Public()
+  @Post('captcha/verify')
+  @HttpCode(HttpStatus.OK)
+  @Header('cache-control', 'no-store')
+  @UsePipes(new ZodValidationPipe({ schema: CaptchaVerifyRequest }))
+  async captchaVerify(
+    @Body() body: z.infer<typeof CaptchaVerifyRequest>,
+    @Req() req: FastifyRequest,
+  ): Promise<z.infer<typeof CaptchaVerifyResponse>> {
+    return this.captcha.verify(body.id, body.x, req.ip || '0.0.0.0');
   }
 
   @Public()

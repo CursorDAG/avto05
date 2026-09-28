@@ -24,7 +24,6 @@ export function LoginForm({ reason }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
-  const [captchaValue, setCaptchaValue] = useState(0);
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [error, setError] = useState<string | null>(
     reason === 'forbidden' ? 'Недостаточно прав для админки.' : null,
@@ -39,7 +38,7 @@ export function LoginForm({ reason }: LoginFormProps) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, password, captchaToken, captchaValue }),
+        body: JSON.stringify({ email, password, captchaToken }),
       });
       if (res.ok) {
         router.replace('/');
@@ -95,12 +94,7 @@ export function LoginForm({ reason }: LoginFormProps) {
               disabled={pending}
             />
           </div>
-          <CaptchaWidget
-            apiUrl="/api"
-            resetKey={captchaResetKey}
-            onToken={setCaptchaToken}
-            onValue={setCaptchaValue}
-          />
+          <CaptchaWidget apiUrl="/api" resetKey={captchaResetKey} onToken={setCaptchaToken} />
           {error ? (
             <p
               role="alert"

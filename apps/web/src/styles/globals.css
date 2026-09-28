@@ -85,51 +85,41 @@
 @layer components {
   .captcha-widget {
     display: grid;
-    gap: 14px;
-    padding: 15px 16px 14px;
+    gap: 12px;
+    padding: 14px 16px;
     border: 1px solid hsl(var(--border));
     border-radius: 10px;
     background: hsl(var(--card));
     transition: border-color 160ms ease;
   }
-
-  .captcha-widget[data-state='invalid'] {
-    border-color: hsl(var(--destructive));
-  }
-
   .captcha-widget[data-state='valid'] {
     border-color: hsl(142 71% 45%);
   }
-
+  .captcha-widget[data-state='invalid'],
+  .captcha-widget[data-state='locked'] {
+    border-color: hsl(var(--destructive));
+  }
   .captcha-widget__header,
-  .captcha-widget__title,
-  .captcha-widget__status {
-    display: flex;
-    align-items: center;
-  }
-
-  .captcha-widget__header {
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
   .captcha-widget__title {
-    min-width: 0;
+    display: flex;
     align-items: flex-start;
+  }
+  .captcha-widget__header {
+    justify-content: space-between;
     gap: 12px;
   }
-
+  .captcha-widget__title {
+    min-width: 0;
+    gap: 12px;
+  }
   .captcha-widget__icon {
     flex: 0 0 auto;
     margin-top: 2px;
     color: hsl(var(--primary));
   }
-
   .captcha-widget__copy {
     min-width: 0;
   }
-
   .captcha-widget__heading {
     margin: 0;
     color: hsl(var(--foreground));
@@ -137,14 +127,12 @@
     font-weight: 600;
     line-height: 1.25rem;
   }
-
   .captcha-widget__hint {
     margin: 4px 0 0;
     color: hsl(var(--muted-foreground));
     font-size: 0.75rem;
     line-height: 1.125rem;
   }
-
   .captcha-widget__refresh {
     display: flex;
     width: 44px;
@@ -155,18 +143,54 @@
     border-radius: 6px;
     color: hsl(var(--muted-foreground));
   }
-
-  .captcha-widget__refresh:hover {
+  .captcha-widget__refresh:hover:not(:disabled) {
     background: hsl(var(--muted));
     color: hsl(var(--foreground));
   }
-
+  .captcha-widget__refresh:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.35);
+  }
+  .captcha-widget__refresh:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .captcha-widget__stage {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 2 / 1;
+    border-radius: 8px;
+    background: hsl(var(--muted));
+  }
+  .captcha-widget__stage[data-state='loading'] {
+    animation: captcha-widget-pulse 1.2s ease-in-out infinite;
+  }
+  .captcha-widget__background {
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+  }
+  .captcha-widget__piece {
+    position: absolute;
+    top: 0;
+    max-width: none;
+    height: 100%;
+    filter: drop-shadow(0 2px 5px rgb(0 0 0 / 35%));
+    pointer-events: none;
+    user-select: none;
+  }
+  .captcha-widget__piece[data-state='invalid'] {
+    animation: captcha-widget-shake 360ms ease-in-out;
+  }
   .captcha-widget__track-wrap {
     position: relative;
-    min-height: 44px;
-    padding: 0 11px;
+    height: 44px;
+    transition: opacity 160ms ease;
   }
-
+  .captcha-widget__track-wrap[data-busy='true'] {
+    opacity: 0.55;
+  }
   .captcha-widget__track {
     position: absolute;
     top: 20px;
@@ -176,35 +200,6 @@
     border-radius: 99px;
     background: hsl(var(--muted));
   }
-
-  .captcha-widget__track::before,
-  .captcha-widget__track::after {
-    position: absolute;
-    top: -6px;
-    width: 1px;
-    height: 17px;
-    background: hsl(var(--foreground) / 0.32);
-    content: '';
-  }
-
-  .captcha-widget__track::before {
-    left: 0;
-  }
-
-  .captcha-widget__track::after {
-    right: 0;
-  }
-
-  .captcha-widget__track span {
-    position: absolute;
-    top: -4px;
-    width: 2px;
-    height: 13px;
-    transform: translateX(-1px);
-    background: hsl(var(--primary));
-    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.18);
-  }
-
   .captcha-widget input[type='range'] {
     position: absolute;
     inset: 0;
@@ -212,66 +207,87 @@
     height: 44px;
     margin: 0;
     cursor: grab;
+    touch-action: pan-y;
     appearance: none;
     background: transparent;
     outline: none;
   }
-
   .captcha-widget input[type='range']:focus-visible {
     border-radius: 6px;
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.18);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.35);
   }
-
   .captcha-widget input[type='range']:active {
     cursor: grabbing;
   }
-
-  .captcha-widget input[type='range']:disabled {
-    cursor: wait;
-    opacity: 0.55;
+  .captcha-widget input[type='range'][aria-disabled='true'] {
+    cursor: default;
   }
-
-  .captcha-widget input[type='range']::-webkit-slider-runnable-track,
+  .captcha-widget input[type='range']::-webkit-slider-runnable-track {
+    height: 5px;
+    background: transparent;
+  }
   .captcha-widget input[type='range']::-moz-range-track {
     height: 5px;
     background: transparent;
   }
-
   .captcha-widget input[type='range']::-webkit-slider-thumb {
     width: 22px;
     height: 22px;
-    margin-top: -8px;
+    margin-top: -8.5px;
     border: 3px solid hsl(var(--card));
     border-radius: 50%;
     background: hsl(var(--primary));
-    box-shadow: 0 2px 8px rgb(0 0 0 / 22%), 0 0 0 1px hsl(var(--primary));
+    box-shadow:
+      0 2px 8px rgb(0 0 0 / 22%),
+      0 0 0 1px hsl(var(--primary));
     appearance: none;
   }
-
   .captcha-widget input[type='range']::-moz-range-thumb {
     width: 16px;
     height: 16px;
     border: 3px solid hsl(var(--card));
     border-radius: 50%;
     background: hsl(var(--primary));
-    box-shadow: 0 2px 8px rgb(0 0 0 / 22%), 0 0 0 1px hsl(var(--primary));
+    box-shadow:
+      0 2px 8px rgb(0 0 0 / 22%),
+      0 0 0 1px hsl(var(--primary));
   }
-
   .captcha-widget__status {
-    justify-content: space-between;
-    gap: 12px;
+    min-height: 1.125rem;
+    margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.12em;
-    line-height: 1rem;
-    text-transform: uppercase;
+    line-height: 1.125rem;
   }
+  .captcha-widget__status[data-state='valid'] {
+    color: hsl(142 72% 29%);
+  }
+  .captcha-widget__status[data-state='invalid'],
+  .captcha-widget__status[data-state='locked'],
+  .captcha-widget__status[data-state='failed'] {
+    color: hsl(var(--destructive));
+  }
+}
 
-  .captcha-widget__value {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+@keyframes captcha-widget-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes captcha-widget-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .captcha-widget__stage[data-state],
+  .captcha-widget__piece[data-state] {
+    animation: none;
   }
 }

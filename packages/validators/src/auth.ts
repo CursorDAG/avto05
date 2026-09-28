@@ -31,6 +31,35 @@ export const TokenPair = z
   })
   .openapi("TokenPair");
 
+// ---- /auth/captcha, /auth/captcha/verify ----
+// Позиция выреза хранится только на сервере; клиент получает растровые
+// картинки и присылает X кусочка в координатах исходного изображения.
+export const CaptchaChallengeResponse = z
+  .object({
+    id: z.string().min(16).max(64),
+    background: z.string().startsWith("data:image/"),
+    piece: z.string().startsWith("data:image/"),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    pieceWidth: z.number().int().positive(),
+    expiresIn: z.number().int().positive().describe("seconds"),
+  })
+  .openapi("CaptchaChallengeResponse");
+
+export const CaptchaVerifyRequest = z
+  .object({
+    id: z.string().min(16).max(64),
+    x: z.number().finite().min(0).max(1000),
+  })
+  .openapi("CaptchaVerifyRequest");
+
+export const CaptchaVerifyResponse = z
+  .object({
+    token: z.string().min(1),
+    expiresIn: z.number().int().positive().describe("seconds"),
+  })
+  .openapi("CaptchaVerifyResponse");
+
 // ---- /auth/register ----
 export const RegisterRequest = z
   .object({
@@ -38,7 +67,6 @@ export const RegisterRequest = z
     password: Password,
     name: z.string().min(1).max(128).optional(),
     captchaToken: CaptchaToken,
-    captchaValue: z.coerce.number().int().min(0).max(100).default(0),
   })
   .openapi("RegisterRequest");
 
@@ -55,7 +83,6 @@ export const LoginRequest = z
     email: Email,
     password: Password,
     captchaToken: CaptchaToken,
-    captchaValue: z.coerce.number().int().min(0).max(100).default(0),
   })
   .openapi("LoginRequest");
 
@@ -78,12 +105,12 @@ export const EmailVerifyRequest = z
   .openapi("EmailVerifyRequest");
 
 export const EmailResendRequest = z
-  .object({ email: Email, captchaToken: CaptchaToken, captchaValue: z.coerce.number().int().min(0).max(100).default(0) })
+  .object({ email: Email, captchaToken: CaptchaToken })
   .openapi("EmailResendRequest");
 
 // ---- /auth/password/* ----
 export const PasswordForgotRequest = z
-  .object({ email: Email, captchaToken: CaptchaToken, captchaValue: z.coerce.number().int().min(0).max(100).default(0) })
+  .object({ email: Email, captchaToken: CaptchaToken })
   .openapi("PasswordForgotRequest");
 
 export const PasswordResetRequest = z

@@ -44,6 +44,32 @@ export const t = {
       successText: (email: string) => `Письмо отправлено на ${email}. Проверьте почту.`,
       backToLogin: "Вернуться ко входу",
     },
+    registered: {
+      title: "Аккаунт создан",
+      text: (email: string) =>
+        `Мы отправили письмо на ${email} — перейдите по ссылке, чтобы подтвердить почту.`,
+      toLogin: "Войти",
+    },
+    captcha: {
+      title: "Проверка безопасности",
+      hint: "Сдвиньте ползунок, чтобы фрагмент встал в вырез такой же формы.",
+      sliderLabel: "Положение фрагмента пазла",
+      refresh: "Показать другую картинку",
+      loading: "Загружаем картинку…",
+      idle: "Потяните ползунок вправо",
+      dragging: "Отпустите, когда фрагмент встанет на место",
+      settling: "Проверим, когда фрагмент остановится",
+      checking: "Проверяем…",
+      valid: "Проверка пройдена",
+      invalid: "Не совпало. Загружаем новую картинку",
+      failed: "Проверка недоступна. Обновите её",
+      locked: (seconds: number) => {
+        const minutes = Math.floor(seconds / 60);
+        const rest = String(seconds % 60).padStart(2, "0");
+        const wait = minutes > 0 ? `${minutes} мин ${rest} с` : `${seconds} с`;
+        return `Слишком много попыток. Повторите через ${wait}`;
+      },
+    },
   },
   me: {
     logout: "Выйти",
