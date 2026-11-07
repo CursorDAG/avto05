@@ -22,6 +22,7 @@ const partsCategory = {
       { name: 'condition', type: 'enum', enum: 'PartCondition', required: true },
       { name: 'originality', type: 'enum', enum: 'PartOriginality', required: false },
       { name: 'partNumber', type: 'string', maxLength: 40, required: false },
+      { name: 'partBrand', type: 'string', maxLength: 64, required: false },
     ],
   },
 };
@@ -99,26 +100,25 @@ function buildPrisma(overrides: {
       contentHash: null,
       fraudScore: null,
       duplicateOfId: null,
-      promotionType: null,
-      promotedUntil: null,
+      promotions: [],
       deletedAt: null,
       createdAt: NOW,
       updatedAt: NOW,
       photos: [],
     }),
   );
-  const partCompatCreateMany = vi
-    .fn()
-    .mockResolvedValue({ count: 0 });
+  const partCompatCreateMany = vi.fn().mockResolvedValue({ count: 0 });
   const partCompatFindMany = vi.fn().mockResolvedValue([]);
 
   const prisma = {
     category: {
-      findUnique: vi.fn().mockImplementation((arg: { where: { slug?: string } }) =>
-        arg.where.slug && overrides.category
-          ? Promise.resolve(overrides.category)
-          : Promise.resolve(null),
-      ),
+      findUnique: vi
+        .fn()
+        .mockImplementation((arg: { where: { slug?: string } }) =>
+          arg.where.slug && overrides.category
+            ? Promise.resolve(overrides.category)
+            : Promise.resolve(null),
+        ),
     },
     region: {
       findUnique: vi.fn().mockResolvedValue(overrides.region ?? region),
@@ -162,7 +162,9 @@ function buildPrisma(overrides: {
 }
 
 function buildService(prisma: ReturnType<typeof buildPrisma>['prisma']) {
-  const history = { record: vi.fn() } as unknown as ConstructorParameters<typeof ListingsService>[1];
+  const history = { record: vi.fn() } as unknown as ConstructorParameters<
+    typeof ListingsService
+  >[1];
   const events = { emit: vi.fn() } as unknown as ConstructorParameters<typeof ListingsService>[2];
   const analytics = {
     capture: vi.fn(),
@@ -178,7 +180,15 @@ function buildService(prisma: ReturnType<typeof buildPrisma>['prisma']) {
     enabled: false,
     searchIds: vi.fn(),
   } as unknown as ConstructorParameters<typeof ListingsService>[5];
-  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<
+    typeof ListingsService
+  >[6];
+  const redis = {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue('OK'),
+    incr: vi.fn().mockResolvedValue(1),
+  } as unknown as ConstructorParameters<typeof ListingsService>[7];
+
   return new ListingsService(
     prisma as unknown as ConstructorParameters<typeof ListingsService>[0],
     history,
@@ -187,6 +197,7 @@ function buildService(prisma: ReturnType<typeof buildPrisma>['prisma']) {
     searchIndex,
     meili,
     config,
+    redis,
   );
 }
 
@@ -215,9 +226,7 @@ const baseInput = {
   year: null,
   mileage: null,
   condition: null,
-  compatibleVehicles: [
-    { brandId: brandBmw.id, modelId: modelX5.id },
-  ],
+  compatibleVehicles: [{ brandId: brandBmw.id, modelId: modelX5.id }],
   attributes: { condition: 'USED', originality: 'AFTERMARKET' },
 };
 
@@ -273,11 +282,31 @@ describe('ListingsService.createPartDraft', () => {
     );
   });
 
-  it('422 если атрибуты не проходят attributesSchema (required missing)', async () => {
+  it('422 если обязательный condition не передан ни top-level, ни в attributes', async () => {
     const { prisma } = buildPrisma({ category: partsCategory });
     const service = buildService(prisma);
-    const badInput = { ...baseInput, attributes: {} };
+    const badInput = { ...baseInput, partCondition: undefined, attributes: {} };
     await expect(service.createPartDraft(owner, badInput as never)).rejects.toThrow();
+  });
+
+  it('top-level condition/originality/partNumber проходят attributesSchema', async () => {
+    const { prisma, listingCreate } = buildPrisma({ category: partsCategory });
+    const service = buildService(prisma);
+    const input = {
+      ...baseInput,
+      attributes: {},
+      partNumber: '0446533450',
+      partBrand: 'Toyota',
+    };
+    const result = await service.createPartDraft(owner, input as never);
+
+    expect(result.partNumber).toBe('0446533450');
+    const createArg = listingCreate.mock.calls[0]![0] as { data: Record<string, unknown> };
+    expect(createArg.data.attributes).toMatchObject({
+      condition: 'USED',
+      partNumber: '0446533450',
+      partBrand: 'Toyota',
+    });
   });
 
   it('404 если brandId в compatibleVehicles не существует', async () => {

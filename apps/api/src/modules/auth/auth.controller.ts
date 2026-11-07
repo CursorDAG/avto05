@@ -187,6 +187,14 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Post('email/resend-me')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  async emailResendMe(@CurrentUser() user: AuthenticatedUser): Promise<{ ok: true }> {
+    await this.auth.resendMyEmailVerification(user.id);
+    return { ok: true };
+  }
+
   @Public()
   @Post('password/forgot')
   @HttpCode(HttpStatus.OK)

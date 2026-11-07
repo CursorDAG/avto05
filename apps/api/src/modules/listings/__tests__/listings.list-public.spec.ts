@@ -55,20 +55,21 @@ const baseListing = {
   viewsCount: 0,
   favoritesCount: 0,
   contactsCount: 0,
-  promotionType: null,
-  promotedUntil: null,
+  promotions: [],
   deletedAt: null,
   createdAt: NOW,
   updatedAt: NOW,
   photos: [],
 };
 
-function buildService(opts: {
-  rows?: unknown[];
-  meiliEnabled?: boolean;
-  meiliResult?: { ids: string[]; totalHits: number };
-  meiliError?: Error;
-} = {}) {
+function buildService(
+  opts: {
+    rows?: unknown[];
+    meiliEnabled?: boolean;
+    meiliResult?: { ids: string[]; totalHits: number };
+    meiliError?: Error;
+  } = {},
+) {
   const findMany = vi.fn().mockResolvedValue(opts.rows ?? []);
   const prisma = {
     listing: { findMany, findFirst: vi.fn(), update: vi.fn() },
@@ -76,7 +77,9 @@ function buildService(opts: {
     $transaction: vi.fn(),
   } as unknown as ConstructorParameters<typeof ListingsService>[0];
 
-  const history = { record: vi.fn() } as unknown as ConstructorParameters<typeof ListingsService>[1];
+  const history = { record: vi.fn() } as unknown as ConstructorParameters<
+    typeof ListingsService
+  >[1];
   const events = { emit: vi.fn() } as unknown as ConstructorParameters<typeof ListingsService>[2];
   const analytics = {
     capture: vi.fn(),
@@ -107,9 +110,25 @@ function buildService(opts: {
     searchIds: meiliSearchIds,
   } as unknown as ConstructorParameters<typeof ListingsService>[5];
 
-  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<
+    typeof ListingsService
+  >[6];
+  const redis = {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue('OK'),
+    incr: vi.fn().mockResolvedValue(1),
+  } as unknown as ConstructorParameters<typeof ListingsService>[7];
 
-  const service = new ListingsService(prisma, history, events, analytics, searchIndex, meili, config);
+  const service = new ListingsService(
+    prisma,
+    history,
+    events,
+    analytics,
+    searchIndex,
+    meili,
+    config,
+    redis,
+  );
   return { service, findMany, meiliSearchIds };
 }
 
@@ -164,14 +183,22 @@ describe('ListingsService.listPublic — Prisma branch (no q)', () => {
     expect(args.orderBy).toEqual([{ price: 'asc' }, { id: 'desc' }]);
   });
 
-  it('free-text без Meili → ILIKE по title + description', async () => {
+  it('free-text без Meili → ILIKE по title/description + brandName/modelName, оба варианта записи', async () => {
     const { service, findMany } = buildService({ rows: [], meiliEnabled: false });
     await service.listPublic({ q: 'BMW', limit: 10 } as never);
     const args = findMany.mock.calls[0]![0] as { where: { OR?: unknown[] } };
     expect(Array.isArray(args.where.OR)).toBe(true);
+    // [smart-search] Ищем и как ввели ('BMW'), и в нормализованном виде ('bmw'),
+    // причём не только в title/description, но и в названиях марки и модели.
     expect(args.where.OR).toEqual([
       { title: { contains: 'BMW', mode: 'insensitive' } },
       { description: { contains: 'BMW', mode: 'insensitive' } },
+      { brandName: { contains: 'BMW', mode: 'insensitive' } },
+      { modelName: { contains: 'BMW', mode: 'insensitive' } },
+      { title: { contains: 'bmw', mode: 'insensitive' } },
+      { description: { contains: 'bmw', mode: 'insensitive' } },
+      { brandName: { contains: 'bmw', mode: 'insensitive' } },
+      { modelName: { contains: 'bmw', mode: 'insensitive' } },
     ]);
   });
 

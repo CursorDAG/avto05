@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('parts.catalog');
   return {
     title: t('title'),
-    description: t('subtitle'),
+    description: t('metaDescription'),
     alternates: { canonical: '/parts' },
   };
 }
@@ -58,7 +58,7 @@ export default async function PartsCatalogPage() {
   }
 
   return (
-    <main className="container-content py-8 lg:py-12">
+    <div className="container-content py-8 lg:py-12">
       <nav aria-label="breadcrumb" className="mb-3 text-sm text-neutral-500">
         <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <li>
@@ -94,6 +94,6 @@ export default async function PartsCatalogPage() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

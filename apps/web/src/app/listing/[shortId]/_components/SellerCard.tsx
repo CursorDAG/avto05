@@ -67,7 +67,7 @@ function SellerCardView({ profile, authorId }: SellerCardViewProps) {
   return (
     <section
       aria-labelledby="seller-title"
-      className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"
     >
       <h2 id="seller-title" className="sr-only">
         {t('title')}

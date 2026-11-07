@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { SmartPhoto } from '@/components/listing/SmartPhoto';
+
 interface Photo {
   id: string;
   url: string;
@@ -16,6 +18,14 @@ interface Photo {
 interface PhotoGalleryProps {
   photos: Photo[];
   title: string;
+}
+
+/**
+ * В карточке объявления worker отдаёт card-вариант (640px), а в галерее нужен
+ * full (1920px). Старые записи уже содержат full-вариант рядом с card.
+ */
+function fullSizeUrl(url: string): string {
+  return url.replace(/\/card\.(avif|webp|jpe?g)(\?.*)?$/i, '/full.$1$2');
 }
 
 export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
@@ -68,7 +78,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
 
   if (total === 0) {
     return (
-      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
+      <div className="flex aspect-[4/3] w-full lg:aspect-video items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
         <div className="flex flex-col items-center gap-2">
           <Car className="h-12 w-12" aria-hidden />
           <span className="text-sm">{t('noPhoto')}</span>
@@ -78,30 +88,31 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
   }
 
   const active = photos[activeIdx]!;
+  const activeUrl = fullSizeUrl(active.url);
 
   return (
     <div className="flex flex-col gap-3">
       <div
-        className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-neutral-100"
+        className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-neutral-100"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
+        <SmartPhoto
+          src={activeUrl}
+          alt={`${t('gallery.thumb', { index: activeIdx + 1 })} — ${title}`}
+          sizes="(max-width: 1024px) 100vw, 66vw"
+          backdropSrc={active.thumbUrl}
+          priority
+          className="absolute inset-0"
+          imageClassName="ring-1 ring-black/5"
+        />
         <button
           type="button"
-          className="absolute inset-0 z-0 h-full w-full cursor-zoom-in"
+          className="absolute inset-0 z-10 h-full w-full cursor-zoom-in"
           onClick={() => setLightboxOpen(true)}
           aria-label={t('gallery.openLightbox')}
         />
-        <Image
-          src={active.url}
-          alt={`${t('gallery.thumb', { index: activeIdx + 1 })} — ${title}`}
-          fill
-          sizes="(max-width: 1024px) 100vw, 66vw"
-          className="pointer-events-none object-cover"
-          priority
-          unoptimized
-        />
-        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
+        <span className="pointer-events-none absolute right-3 top-3 z-20 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
           <Maximize2 className="h-4 w-4" aria-hidden />
           {t('photoCounter', { current: activeIdx + 1, total })}
         </span>
@@ -114,7 +125,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                 ev.stopPropagation();
                 prev();
               }}
-              className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/85 p-2 text-neutral-700 shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/85 p-2 text-neutral-700 shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               aria-label={t('gallery.prev')}
             >
               <ChevronLeft className="h-5 w-5" aria-hidden />
@@ -125,7 +136,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                 ev.stopPropagation();
                 next();
               }}
-              className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/85 p-2 text-neutral-700 shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/85 p-2 text-neutral-700 shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               aria-label={t('gallery.next')}
             >
               <ChevronRight className="h-5 w-5" aria-hidden />
@@ -149,14 +160,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                   : 'border-transparent hover:border-neutral-300'
               }`}
             >
-              <Image
-                src={photo.thumbUrl}
-                alt=""
-                fill
-                sizes="96px"
-                className="object-cover"
-                unoptimized
-              />
+              <SmartPhoto src={photo.thumbUrl} alt="" sizes="96px" fit="contain" />
             </button>
           ))}
         </div>
@@ -188,12 +192,11 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
           </span>
           <div className="relative h-full max-h-[90vh] w-full max-w-6xl">
             <Image
-              src={active.url}
+              src={activeUrl}
               alt={`${t('gallery.thumb', { index: activeIdx + 1 })} — ${title}`}
               fill
               sizes="100vw"
               className="object-contain"
-              unoptimized
               priority
             />
             {total > 1 ? (

@@ -108,7 +108,7 @@ avto05.ru/
 
 - ЮKassa (основной)
 - Tinkoff Acquiring (резерв)
-- Webhooks → BullMQ → Listing.promotionStatus
+- Webhooks → BullMQ → `ListingPromotion` (независимые продвижения: «ТОП» и «Срочно» могут быть активны одновременно; ранжирование — `promotionRank` в Meilisearch)
 
 ### Карты
 

@@ -19,8 +19,14 @@ export class SmtpMailerAdapter implements MailerAdapter {
       secure: env.SMTP_SECURE,
       auth,
       requireTLS: !env.SMTP_SECURE && env.SMTP_PORT === 587,
-      tls: { rejectUnauthorized: true },
+      tls: {
+        rejectUnauthorized: true,
+        ...(env.SMTP_TLS_SERVERNAME ? { servername: env.SMTP_TLS_SERVERNAME } : {}),
+      },
     });
+    this.logger.log(
+      `smtp configured host=${env.SMTP_HOST} port=${env.SMTP_PORT} tls=${env.SMTP_SECURE ? 'implicit' : 'starttls'}`,
+    );
   }
 
   async send(message: MailMessage): Promise<void> {

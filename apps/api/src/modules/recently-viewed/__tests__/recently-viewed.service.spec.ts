@@ -15,7 +15,7 @@ type ListingRow = {
   price: Prisma.Decimal;
   currency: string;
   status: string;
-  promotionType: string | null;
+  promotions: Array<{ type: string; until: Date }>;
   deletedAt: Date | null;
   photos: Array<{
     id: string;
@@ -36,7 +36,7 @@ function listing(overrides: Partial<ListingRow>): ListingRow {
     price: new Prisma.Decimal('1000000.00'),
     currency: 'RUB',
     status: 'PUBLISHED',
-    promotionType: null,
+    promotions: [],
     deletedAt: null,
     photos: [
       {
@@ -84,41 +84,35 @@ function buildRedis() {
     return 1;
   });
 
-  const zremrangebyrank = vi.fn(
-    async (key: string, start: number, stop: number) => {
-      calls.push({ cmd: 'zremrangebyrank', args: [key, start, stop] });
-      const arr = store.get(key);
-      if (!arr || arr.length === 0) return 0;
-      const sorted = [...arr].sort((a, b) => a.score - b.score);
-      const len = sorted.length;
-      const s = start < 0 ? Math.max(0, len + start) : start;
-      const e = stop < 0 ? len + stop : stop;
-      if (s > e || s >= len) return 0;
-      const toRemove = new Set(
-        sorted.slice(s, Math.min(len, e + 1)).map((x) => x.member),
-      );
-      const next = arr.filter((x) => !toRemove.has(x.member));
-      store.set(key, next);
-      return toRemove.size;
-    },
-  );
+  const zremrangebyrank = vi.fn(async (key: string, start: number, stop: number) => {
+    calls.push({ cmd: 'zremrangebyrank', args: [key, start, stop] });
+    const arr = store.get(key);
+    if (!arr || arr.length === 0) return 0;
+    const sorted = [...arr].sort((a, b) => a.score - b.score);
+    const len = sorted.length;
+    const s = start < 0 ? Math.max(0, len + start) : start;
+    const e = stop < 0 ? len + stop : stop;
+    if (s > e || s >= len) return 0;
+    const toRemove = new Set(sorted.slice(s, Math.min(len, e + 1)).map((x) => x.member));
+    const next = arr.filter((x) => !toRemove.has(x.member));
+    store.set(key, next);
+    return toRemove.size;
+  });
 
-  const zrevrange = vi.fn(
-    async (key: string, start: number, stop: number, withscores?: string) => {
-      calls.push({ cmd: 'zrevrange', args: [key, start, stop, withscores] });
-      const arr = store.get(key) ?? [];
-      const sorted = [...arr].sort((a, b) => b.score - a.score);
-      const slice = sorted.slice(start, stop + 1);
-      if (withscores === 'WITHSCORES') {
-        const out: string[] = [];
-        for (const { member, score } of slice) {
-          out.push(member, String(score));
-        }
-        return out;
+  const zrevrange = vi.fn(async (key: string, start: number, stop: number, withscores?: string) => {
+    calls.push({ cmd: 'zrevrange', args: [key, start, stop, withscores] });
+    const arr = store.get(key) ?? [];
+    const sorted = [...arr].sort((a, b) => b.score - a.score);
+    const slice = sorted.slice(start, stop + 1);
+    if (withscores === 'WITHSCORES') {
+      const out: string[] = [];
+      for (const { member, score } of slice) {
+        out.push(member, String(score));
       }
-      return slice.map((x) => x.member);
-    },
-  );
+      return out;
+    }
+    return slice.map((x) => x.member);
+  });
 
   const zcard = vi.fn(async (key: string) => {
     calls.push({ cmd: 'zcard', args: [key] });
@@ -186,14 +180,14 @@ function buildRedis() {
   return { redis, store, ttls, calls };
 }
 
-function buildService(opts: {
-  listings?: ListingRow[];
-} = {}) {
+function buildService(
+  opts: {
+    listings?: ListingRow[];
+  } = {},
+) {
   const findMany = vi.fn(async (args: { where: { id: { in: string[] } } }) => {
     const ids = new Set(args.where.id.in);
-    return (opts.listings ?? []).filter(
-      (l) => ids.has(l.id) && l.deletedAt === null,
-    );
+    return (opts.listings ?? []).filter((l) => ids.has(l.id) && l.deletedAt === null);
   });
   const prisma = {
     listing: { findMany },
@@ -217,15 +211,9 @@ describe('RecentlyViewedService', () => {
 
     await service.add(USER, 'l1', 1700000000000);
 
-    expect(store.get(KEY)).toEqual([
-      { member: 'l1', score: 1700000000000 },
-    ]);
+    expect(store.get(KEY)).toEqual([{ member: 'l1', score: 1700000000000 }]);
     expect(ttls.get(KEY)).toBe(RECENTLY_VIEWED_TTL_SECONDS);
-    expect(calls.map((c) => c.cmd)).toEqual([
-      'zadd',
-      'zremrangebyrank',
-      'expire',
-    ]);
+    expect(calls.map((c) => c.cmd)).toEqual(['zadd', 'zremrangebyrank', 'expire']);
     const trim = calls.find((c) => c.cmd === 'zremrangebyrank')!;
     expect(trim.args).toEqual([KEY, 0, -RECENTLY_VIEWED_MAX_STORED - 1]);
   });
@@ -257,9 +245,7 @@ describe('RecentlyViewedService', () => {
     const res = await service.list(USER, 10);
     expect(res.total).toBe(3);
     expect(res.items.map((i) => i.id)).toEqual(['l3', 'l2', 'l1']);
-    expect(res.items[0]!.viewedAt).toBe(
-      new Date(3000).toISOString(),
-    );
+    expect(res.items[0]!.viewedAt).toBe(new Date(3000).toISOString());
   });
 
   it('list — пропускает удалённые listings (soft-delete или отсутствующие)', async () => {

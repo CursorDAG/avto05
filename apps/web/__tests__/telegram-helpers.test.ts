@@ -30,7 +30,7 @@ function makeFakeWebApp(overrides: Partial<TelegramWebApp> = {}): {
       text_color: '#111111',
       hint_color: '#888888',
       link_color: '#0a84ff',
-      button_color: '#E11D2B',
+      button_color: '#0E6E9F',
       button_text_color: '#ffffff',
       secondary_bg_color: '#f3f3f3',
     },
@@ -128,7 +128,7 @@ describe('telegram helpers', () => {
     (window as { Telegram?: unknown }).Telegram = { WebApp: app };
     applyThemeToCssVars(app);
     expect(document.documentElement.style.getPropertyValue('--tg-bg')).toBe('#ffffff');
-    expect(document.documentElement.style.getPropertyValue('--tg-button')).toBe('#E11D2B');
+    expect(document.documentElement.style.getPropertyValue('--tg-button')).toBe('#0E6E9F');
     expect(document.documentElement.dataset.tgScheme).toBe('light');
   });
 

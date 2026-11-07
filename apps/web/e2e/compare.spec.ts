@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+
+const API = process.env.E2E_API_URL ?? 'http://localhost:4000/v1';
 
 const listingMock = (id: string) => ({
   id,
@@ -17,7 +19,9 @@ const listingMock = (id: string) => ({
   photos: [{ url: 'https://placehold.co/400x300/png' }],
 });
 
-async function stubApi(page: import('@playwright/test').Page) {
+// /compare — клиентская страница: данные объявлений она тянет из браузера,
+// поэтому подмена запросов через page.route() здесь работает.
+async function stubListingApi(page: Page) {
   await page.route('**/listings/**/price-history', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
   });
@@ -32,13 +36,25 @@ async function stubApi(page: import('@playwright/test').Page) {
   });
 }
 
+// Страница /listing/[shortId] — RSC: fetch идёт с сервера Next, page.route() его
+// не перехватывает (стаб с listing-x работал только на старом клиентском рендере).
+// Поэтому берём реальное объявление из dev-базы; пустая база = нечего проверять.
+async function firstPublishedShortId(request: APIRequestContext): Promise<string | null> {
+  const res = await request.get(`${API}/listings?limit=1&sort=DATE_DESC`);
+  if (!res.ok()) return null;
+  const data = (await res.json()) as { items?: Array<{ shortId?: string }> };
+  return data.items?.[0]?.shortId ?? null;
+}
+
 test.describe('compare list', () => {
-  test('добавить 2 → /compare таблица → удалить один', async ({ page, context }) => {
-    await stubApi(page);
+  test('добавить 2 → /compare таблица → удалить один', async ({ page }) => {
+    await stubListingApi(page);
 
     await page.goto('/compare');
     await expect(page.getByRole('heading', { name: /Сравнение/i })).toBeVisible();
 
+    // localStorage доступен только на реальном origin: evaluate до goto падал
+    // с SecurityError на about:blank.
     await page.evaluate(() => {
       window.localStorage.setItem('avto05:compare', JSON.stringify(['id-1', 'id-2']));
     });
@@ -58,12 +74,10 @@ test.describe('compare list', () => {
 
     const stored = await page.evaluate(() => window.localStorage.getItem('avto05:compare'));
     expect(JSON.parse(stored ?? '[]')).toEqual(['id-2']);
-
-    await context.close();
   });
 
   test('список переживает reload', async ({ page }) => {
-    await stubApi(page);
+    await stubListingApi(page);
     await page.goto('/');
     await page.evaluate(() => {
       window.localStorage.setItem('avto05:compare', JSON.stringify(['id-reload']));
@@ -75,11 +89,17 @@ test.describe('compare list', () => {
     await expect(page.getByRole('link', { name: /Listing id-reload/ })).toBeVisible();
   });
 
-  test('CompareButton на /listing/[shortId] добавляет → бейдж → /compare', async ({ page }) => {
-    await stubApi(page);
+  test('CompareButton на /listing/[shortId] добавляет → бейдж → /compare', async ({
+    page,
+    request,
+  }) => {
+    const shortId = await firstPublishedShortId(request);
+    test.skip(!shortId, 'в dev-базе нет опубликованных объявлений — проверять нечего');
+    await stubListingApi(page);
+    await page.goto('/');
     await page.evaluate(() => window.localStorage.removeItem('avto05:compare'));
 
-    await page.goto('/listing/listing-x');
+    await page.goto(`/listing/${shortId}`);
 
     const addBtn = page.getByRole('button', { name: /^В сравнение$/ });
     await expect(addBtn).toBeEnabled();
@@ -91,11 +111,12 @@ test.describe('compare list', () => {
 
     await badgeLink.click();
     await expect(page).toHaveURL(/\/compare$/);
-    await expect(page.getByRole('link', { name: /Listing listing-x/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(`Listing ${shortId}`) })).toBeVisible();
   });
 
-  test('CompareButton disabled при достижении лимита 4', async ({ page }) => {
-    await stubApi(page);
+  test('CompareButton disabled при достижении лимита 4', async ({ page, request }) => {
+    const shortId = await firstPublishedShortId(request);
+    test.skip(!shortId, 'в dev-базе нет опубликованных объявлений — проверять нечего');
     await page.goto('/');
     await page.evaluate(() => {
       window.localStorage.setItem(
@@ -104,7 +125,7 @@ test.describe('compare list', () => {
       );
     });
 
-    await page.goto('/listing/listing-fifth');
+    await page.goto(`/listing/${shortId}`);
     const btn = page.getByRole('button', { name: /^В сравнение$/ });
     await expect(btn).toBeDisabled();
     await expect(btn).toHaveAttribute('title', /Максимум|максим/i);

@@ -1,5 +1,5 @@
-import type { ListingDto, ListingListItem } from '@avto05/types';
-import type { CreateListingRequest } from '@avto05/validators';
+import type { ListingDto, ListingListItem, PromotionType } from '@avto05/types';
+import type { CreateListingRequest, UpdateListingRequest } from '@avto05/validators';
 import type { z } from 'zod';
 
 import { publicEnv } from '../env';
@@ -7,10 +7,42 @@ import { publicEnv } from '../env';
 import { apiFetch } from './client';
 
 export type CreateListingBody = z.infer<typeof CreateListingRequest>;
+export type UpdateListingBody = z.infer<typeof UpdateListingRequest>;
+
+export interface SubmitListingResult {
+  id: string;
+  status: string;
+  requiresPhoneVerification: boolean;
+}
 
 export interface ListingListResult {
   items: ListingListItem[];
   page: { nextCursor: string | null; limit: number };
+}
+
+/** [smart-search] Ответ каскадного поиска: что распознали и что пришлось ослабить. */
+export type SmartMatch =
+  | 'EXACT'
+  | 'OTHER_YEAR'
+  | 'OTHER_MODEL'
+  | 'OTHER_CITY'
+  | 'OTHER_BRAND'
+  | 'TEXT_ONLY'
+  | 'NOTHING';
+
+export interface SmartSearchIntent {
+  text: string | null;
+  year: number | null;
+  brand: { id: string; name: string } | null;
+  model: { id: string; name: string; brandId: string } | null;
+  city: { id: string; name: string } | null;
+}
+
+export interface SmartSearchResult {
+  intent: SmartSearchIntent;
+  match: SmartMatch;
+  nearbyCities: Array<{ id: string; name: string; distanceKm: number }>;
+  items: ListingListItem[];
 }
 
 export interface ListingsQueryParams {
@@ -25,6 +57,10 @@ export interface ListingsQueryParams {
   priceTo?: number;
   mileageFrom?: number;
   mileageTo?: number;
+  engineVolumeFrom?: number;
+  engineVolumeTo?: number;
+  enginePowerFrom?: number;
+  enginePowerTo?: number;
   regionId?: string;
   cityId?: string;
   bodyType?: string[];
@@ -79,6 +115,13 @@ export interface ListingsFetchInit {
 }
 
 export const listingsApi = {
+  // Каскадный поиск: разбирает «махачкала приора 2012» на город/модель/год и
+  // ослабляет запрос ступенями, пока не найдётся хоть что-то.
+  smart: (q: string, limit = 24, init?: ListingsFetchInit) =>
+    apiFetch<SmartSearchResult>(`/listings/smart?q=${encodeURIComponent(q)}&limit=${limit}`, {
+      method: 'GET',
+      signal: init?.signal,
+    }),
   list: (params?: ListingsQueryParams, init?: ListingsFetchInit) =>
     apiFetch<ListingListResult>(`/listings${buildQuery(params)}`, {
       method: 'GET',
@@ -94,11 +137,51 @@ export const listingsApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  revealContact: (idOrShortId: string, init?: ListingsFetchInit) =>
-    apiFetch<ContactRevealResult>(
-      `/listings/${encodeURIComponent(idOrShortId)}/contact-reveal`,
-      { method: 'POST', signal: init?.signal },
+  update: (idOrShortId: string, body: UpdateListingBody) =>
+    apiFetch<ListingDto>(`/listings/${encodeURIComponent(idOrShortId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  uploadPhoto: (idOrShortId: string, file: File) => {
+    const form = new FormData();
+    form.append('image', file, file.name);
+    return apiFetch<{ id: string }>(`/listings/${encodeURIComponent(idOrShortId)}/photos/upload`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+  deletePhoto: (idOrShortId: string, photoId: string) =>
+    apiFetch<{ ok: true }>(
+      `/listings/${encodeURIComponent(idOrShortId)}/photos/${encodeURIComponent(photoId)}`,
+      { method: 'DELETE' },
     ),
+  revealContact: (idOrShortId: string, init?: ListingsFetchInit) =>
+    apiFetch<ContactRevealResult>(`/listings/${encodeURIComponent(idOrShortId)}/contact-reveal`, {
+      method: 'POST',
+      signal: init?.signal,
+    }),
+
+  // ---- «Мои объявления» (/me/listings) ----
+  mine: (params?: { cursor?: string; limit?: number }, init?: ListingsFetchInit) =>
+    apiFetch<ListingListResult>(`/me/listings${buildQuery(params)}`, {
+      method: 'GET',
+      signal: init?.signal,
+    }),
+  applyCredit: (id: string, type: 'TOP' | 'URGENT') =>
+    apiFetch<ListingDto>(`/listings/${encodeURIComponent(id)}/apply-credit`, {
+      method: 'POST',
+      body: JSON.stringify({ type }),
+    }),
+  submit: (id: string) =>
+    apiFetch<SubmitListingResult>(`/listings/${encodeURIComponent(id)}/submit`, {
+      method: 'POST',
+    }),
+  archive: (id: string) =>
+    apiFetch<{ ok: true }>(`/listings/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
+  markSold: (id: string) =>
+    apiFetch<{ ok: true }>(`/listings/${encodeURIComponent(id)}/sold`, { method: 'POST' }),
+  remove: (id: string) =>
+    apiFetch<{ ok: true }>(`/listings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 export interface ContactRevealResult {
@@ -160,7 +243,7 @@ export interface ListingSimilarServerItem {
   regionName: string;
   status: string;
   publishedAt: string | null;
-  promotionType: string | null;
+  promotions: Array<{ type: PromotionType; until: string }>;
   cover: { id: string; url: string; thumbUrl: string } | null;
   score?: number;
 }

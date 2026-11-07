@@ -1,6 +1,6 @@
 'use client';
 
-import type { BrandDto, CategoryDto, CityDto, ModelDto, RegionDto } from '@avto05/types';
+import type { BrandDto, CategoryDto, GenerationDto, ModelDto, RegionDto } from '@avto05/types';
 import type { BodyType } from '@avto05/types';
 import { Button, cn } from '@avto05/ui';
 import { ChevronDown } from 'lucide-react';
@@ -18,7 +18,7 @@ import {
 } from '../_lib/filters';
 
 import { BodyTypeIcon } from '@/components/icons/BodyTypeIcon';
-import { CityCombobox } from '@/components/listing/CityCombobox';
+import { CityCombobox, type CityOption } from '@/components/listing/CityCombobox';
 import { catalogApi } from '@/lib/api/catalog';
 
 interface SearchFiltersProps {
@@ -28,12 +28,14 @@ interface SearchFiltersProps {
   regions: RegionDto[];
   brands: BrandDto[];
   categories: CategoryDto[];
+  /** Название выбранного города: комбобокс не умеет восстанавливать подпись по id. */
+  cityLabel?: string;
   onChange: (next: SearchFilters) => void;
   onReset: () => void;
 }
 
 const inputClass = cn(
-  'flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900',
+  'flex h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900',
   'transition-colors duration-micro tabular-nums',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
 );
@@ -55,7 +57,7 @@ function Section({ title, children, defaultOpen = true }: SectionProps) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between py-3 text-left text-sm font-semibold text-neutral-900"
+        className="flex w-full items-center justify-between py-3 text-left text-xs font-semibold uppercase tracking-wider text-neutral-500"
       >
         <span>{title}</span>
         <ChevronDown
@@ -73,6 +75,7 @@ export function SearchFilters({
   regions,
   brands,
   categories,
+  cityLabel,
   onChange,
   onReset,
 }: SearchFiltersProps) {
@@ -80,6 +83,7 @@ export function SearchFilters({
   const tEnum = useTranslations('search.enum');
 
   const [models, setModels] = useState<ModelDto[]>([]);
+  const [generations, setGenerations] = useState<GenerationDto[]>([]);
 
   useEffect(() => {
     if (!filters.brandId) {
@@ -99,6 +103,49 @@ export function SearchFilters({
       cancelled = true;
     };
   }, [filters.brandId]);
+
+  useEffect(() => {
+    if (!filters.modelId) {
+      setGenerations([]);
+      return;
+    }
+    let cancelled = false;
+    catalogApi
+      .generations(filters.modelId)
+      .then((res) => {
+        if (!cancelled) setGenerations(res.items);
+      })
+      .catch(() => {
+        if (!cancelled) setGenerations([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [filters.modelId]);
+
+  const selectedModel = useMemo(
+    () => models.find((model) => model.id === filters.modelId),
+    [models, filters.modelId],
+  );
+
+  // У модели свой набор кузовов (Camry — только седан). Показывать остальные
+  // варианты бессмысленно: пользователь всё равно получит пустую выдачу.
+  const bodyTypeOptions = useMemo(() => {
+    const allowed = selectedModel?.bodyTypes;
+    if (!allowed || allowed.length === 0) return BODY_TYPES;
+    return BODY_TYPES.filter((value) => allowed.includes(value));
+  }, [selectedModel]);
+
+  // Если модель пришла из URL вместе с несовместимым кузовом — убираем его.
+  useEffect(() => {
+    const allowed = selectedModel?.bodyTypes;
+    if (!allowed || allowed.length === 0) return;
+    const current = filters.bodyType ?? [];
+    const next = current.filter((value) => allowed.includes(value as (typeof allowed)[number]));
+    if (next.length !== current.length) {
+      onChange({ ...filters, bodyType: next.length > 0 ? next : undefined });
+    }
+  }, [selectedModel, filters, onChange]);
 
   const patch = (p: Partial<SearchFilters>): void => {
     onChange({ ...filters, ...p });
@@ -126,7 +173,7 @@ export function SearchFilters({
   };
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white px-4 shadow-xs">
+    <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
       <Section title={t('section.category')}>
         <div className="flex flex-col gap-2">
           <RadioRow
@@ -175,8 +222,9 @@ export function SearchFilters({
             <CityCombobox
               regionId={filters.regionId}
               value={filters.cityId}
+              initialLabel={cityLabel}
               placeholder={t('location.cityPlaceholder')}
-              onChange={(cityId: string, city: CityDto | null) => {
+              onChange={(cityId: string, city: CityOption | null) => {
                 patch({
                   cityId: cityId || undefined,
                   regionId: city?.regionId ?? filters.regionId,
@@ -194,7 +242,13 @@ export function SearchFilters({
             <select
               className={selectClass}
               value={filters.brandId ?? ''}
-              onChange={(e) => patch({ brandId: e.target.value || undefined, modelId: undefined })}
+              onChange={(e) =>
+                patch({
+                  brandId: e.target.value || undefined,
+                  modelId: undefined,
+                  generationId: undefined,
+                })
+              }
             >
               <option value="">{t('brand.any')}</option>
               {brands.map((b) => (
@@ -209,7 +263,22 @@ export function SearchFilters({
             <select
               className={selectClass}
               value={filters.modelId ?? ''}
-              onChange={(e) => patch({ modelId: e.target.value || undefined })}
+              onChange={(e) => {
+                const nextModelId = e.target.value || undefined;
+                const model = models.find((item) => item.id === nextModelId);
+                const allowed = model?.bodyTypes ?? [];
+                const bodyType =
+                  allowed.length > 0
+                    ? filters.bodyType?.filter((value) =>
+                        allowed.includes(value as (typeof allowed)[number]),
+                      )
+                    : filters.bodyType;
+                patch({
+                  modelId: nextModelId,
+                  generationId: undefined,
+                  bodyType: bodyType && bodyType.length > 0 ? bodyType : undefined,
+                });
+              }}
               disabled={!filters.brandId}
             >
               <option value="">
@@ -218,6 +287,29 @@ export function SearchFilters({
               {models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-neutral-600">
+            <span>{t('generation.label')}</span>
+            <select
+              className={selectClass}
+              value={filters.generationId ?? ''}
+              onChange={(e) => patch({ generationId: e.target.value || undefined })}
+              disabled={!filters.modelId || generations.length === 0}
+            >
+              <option value="">
+                {!filters.modelId
+                  ? t('generation.selectModelFirst')
+                  : generations.length === 0
+                    ? t('generation.empty')
+                    : t('generation.any')}
+              </option>
+              {generations.map((generation) => (
+                <option key={generation.id} value={generation.id}>
+                  {generation.name} ({generation.yearStart}
+                  {generation.yearEnd ? `–${generation.yearEnd}` : ' — н.в.'})
                 </option>
               ))}
             </select>
@@ -324,9 +416,72 @@ export function SearchFilters({
         </div>
       </Section>
 
+      <Section title={t('section.engine')} defaultOpen={false}>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0.1}
+            max={20}
+            step={0.1}
+            placeholder={t('engine.volumeFrom')}
+            className={inputClass}
+            value={filters.engineVolumeFrom ?? ''}
+            onChange={(e) =>
+              patch({
+                engineVolumeFrom: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0.1}
+            max={20}
+            step={0.1}
+            placeholder={t('engine.volumeTo')}
+            className={inputClass}
+            value={filters.engineVolumeTo ?? ''}
+            onChange={(e) =>
+              patch({
+                engineVolumeTo: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={2000}
+            placeholder={t('engine.powerFrom')}
+            className={inputClass}
+            value={filters.enginePowerFrom ?? ''}
+            onChange={(e) =>
+              patch({
+                enginePowerFrom: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={2000}
+            placeholder={t('engine.powerTo')}
+            className={inputClass}
+            value={filters.enginePowerTo ?? ''}
+            onChange={(e) =>
+              patch({
+                enginePowerTo: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+        </div>
+      </Section>
+
       <Section title={t('section.body')} defaultOpen={false}>
         <BodyTypeCheckboxGrid
-          values={BODY_TYPES}
+          values={bodyTypeOptions}
           selected={filters.bodyType ?? []}
           onToggle={(v) => toggleEnum('bodyType', v)}
           label={(v) => tEnum(`body.${v}`)}
@@ -449,7 +604,7 @@ function RadioRow({ name, value, checked, onChange, label }: RadioRowProps) {
         value={value}
         checked={checked}
         onChange={onChange}
-        className="h-4 w-4 text-brand-red-500 focus:ring-brand-red-500"
+        className="h-4 w-4 text-theme-blue-600 focus:ring-brand-red-500"
       />
       {label}
     </label>
@@ -469,7 +624,7 @@ function BooleanRow({ label, checked, onChange }: BooleanRowProps) {
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
+        className="h-4 w-4 rounded-sm text-theme-blue-600 focus:ring-brand-red-500"
       />
       {label}
     </label>
@@ -497,7 +652,7 @@ function CheckboxGroup<T extends string>({
             type="checkbox"
             checked={selected.includes(v)}
             onChange={() => onToggle(v)}
-            className="h-4 w-4 rounded-sm text-brand-red-500 focus:ring-brand-red-500"
+            className="h-4 w-4 rounded-sm text-theme-blue-600 focus:ring-brand-red-500"
           />
           {label(v)}
         </label>

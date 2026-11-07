@@ -108,11 +108,9 @@ describe('search-reindex (integration)', () => {
     await redis.quit();
   });
 
-  it('publishes listing → queue → Meili document с корректным promotionRank=3 (TOP)', async () => {
+  it('publishes listing → queue → Meili document: TOP+URGENT одновременно, promotionRank=5', async () => {
     const brand = await prisma.brand.findFirst();
-    const model = brand
-      ? await prisma.model.findFirst({ where: { brandId: brand.id } })
-      : null;
+    const model = brand ? await prisma.model.findFirst({ where: { brandId: brand.id } }) : null;
     const city = await prisma.city.findFirst({ include: { region: true } });
     const category = await prisma.category.findFirst();
     const author = await prisma.user.findFirst();
@@ -123,7 +121,8 @@ describe('search-reindex (integration)', () => {
     }
 
     const shortId = `T${randomUUID().slice(0, 6).toUpperCase()}`;
-    const promotedUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+    const topUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+    const urgentUntil = new Date(Date.now() + 3 * 24 * 3600 * 1000);
     const listing = await prisma.listing.create({
       data: {
         shortId,
@@ -151,8 +150,14 @@ describe('search-reindex (integration)', () => {
         attributes: {},
         status: 'PUBLISHED',
         publishedAt: new Date(),
-        promotionType: 'TOP',
-        promotedUntil,
+        // [contract-change 2026-10-31] Продвижения — отдельные строки
+        // ListingPromotion; TOP и URGENT могут действовать одновременно.
+        promotions: {
+          create: [
+            { type: 'TOP', until: topUntil },
+            { type: 'URGENT', until: urgentUntil },
+          ],
+        },
       },
       select: { id: true },
     });
@@ -162,29 +167,28 @@ describe('search-reindex (integration)', () => {
       'changed',
       {
         listingId: listing.id,
-        promotionType: 'TOP',
-        promotedUntil: promotedUntil.toISOString(),
+        promotions: [
+          { type: 'TOP', until: topUntil.toISOString() },
+          { type: 'URGENT', until: urgentUntil.toISOString() },
+        ],
         reason: 'PAID',
       },
-      { jobId: `promo-${listing.id}-${promotedUntil.toISOString()}` },
+      { jobId: `promo-${listing.id}-TOP-${topUntil.getTime()}` },
     );
 
-    await waitUntil(
-      async () => {
-        try {
-          await meili.listings().getDocument(listing.id);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      TASK_TIMEOUT,
-    );
+    await waitUntil(async () => {
+      try {
+        await meili.listings().getDocument(listing.id);
+        return true;
+      } catch {
+        return false;
+      }
+    }, TASK_TIMEOUT);
 
     const doc = await meili.listings().getDocument<Record<string, unknown>>(listing.id);
     expect(doc.id).toBe(listing.id);
-    expect(doc.promotionType).toBe('TOP');
-    expect(doc.promotionRank).toBe(3);
+    expect(doc.promotionTypes).toEqual(['URGENT', 'TOP']);
+    expect(doc.promotionRank).toBe(5);
     expect(doc.brandId).toBe(brand.id);
     expect(doc.modelId).toBe(model.id);
     expect(doc.status).toBe('PUBLISHED');
@@ -193,16 +197,14 @@ describe('search-reindex (integration)', () => {
 
   it('promo истёк → promotionRank=0 (документ остаётся в индексе)', async () => {
     const brand = await prisma.brand.findFirst();
-    const model = brand
-      ? await prisma.model.findFirst({ where: { brandId: brand.id } })
-      : null;
+    const model = brand ? await prisma.model.findFirst({ where: { brandId: brand.id } }) : null;
     const city = await prisma.city.findFirst({ include: { region: true } });
     const category = await prisma.category.findFirst();
     const author = await prisma.user.findFirst();
     if (!brand || !model || !city || !category || !author) return;
 
     const shortId = `E${randomUUID().slice(0, 6).toUpperCase()}`;
-    const promotedUntil = new Date(Date.now() - 24 * 3600 * 1000);
+    const expiredUntil = new Date(Date.now() - 24 * 3600 * 1000);
     const listing = await prisma.listing.create({
       data: {
         shortId,
@@ -230,8 +232,7 @@ describe('search-reindex (integration)', () => {
         attributes: {},
         status: 'PUBLISHED',
         publishedAt: new Date(),
-        promotionType: 'BOOST',
-        promotedUntil,
+        promotions: { create: [{ type: 'BOOST', until: expiredUntil }] },
       },
       select: { id: true },
     });
@@ -241,36 +242,30 @@ describe('search-reindex (integration)', () => {
       'changed',
       {
         listingId: listing.id,
-        promotionType: 'BOOST',
-        promotedUntil: promotedUntil.toISOString(),
+        promotions: [{ type: 'BOOST', until: expiredUntil.toISOString() }],
         reason: 'EXPIRED',
       },
-      { jobId: `promo-${listing.id}-${promotedUntil.toISOString()}` },
+      { jobId: `promo-${listing.id}-BOOST-${expiredUntil.getTime()}` },
     );
 
-    await waitUntil(
-      async () => {
-        try {
-          await meili.listings().getDocument(listing.id);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      TASK_TIMEOUT,
-    );
+    await waitUntil(async () => {
+      try {
+        await meili.listings().getDocument(listing.id);
+        return true;
+      } catch {
+        return false;
+      }
+    }, TASK_TIMEOUT);
 
     const doc = await meili.listings().getDocument<Record<string, unknown>>(listing.id);
     expect(doc.promotionRank).toBe(0);
-    expect(doc.promotionType).toBe('BOOST');
+    expect(doc.promotionTypes).toEqual([]);
   });
 
   // [track-D-phase4] CRUD-ветка очереди: upsert при публикации, delete при soft-delete.
   it('action=upsert → документ появился; action=delete → документ исчез', async () => {
     const brand = await prisma.brand.findFirst();
-    const model = brand
-      ? await prisma.model.findFirst({ where: { brandId: brand.id } })
-      : null;
+    const model = brand ? await prisma.model.findFirst({ where: { brandId: brand.id } }) : null;
     const city = await prisma.city.findFirst({ include: { region: true } });
     const category = await prisma.category.findFirst();
     const author = await prisma.user.findFirst();
@@ -315,54 +310,44 @@ describe('search-reindex (integration)', () => {
       'crud',
       {
         listingId: listing.id,
-        promotionType: null,
-        promotedUntil: null,
+        promotions: [],
         reason: 'CRUD',
         action: 'upsert',
       },
       { jobId: `crud-upsert-${listing.id}-${Date.now()}` },
     );
 
-    await waitUntil(
-      async () => {
-        try {
-          await meili.listings().getDocument(listing.id);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      TASK_TIMEOUT,
-    );
+    await waitUntil(async () => {
+      try {
+        await meili.listings().getDocument(listing.id);
+        return true;
+      } catch {
+        return false;
+      }
+    }, TASK_TIMEOUT);
 
-    const upserted = await meili
-      .listings()
-      .getDocument<Record<string, unknown>>(listing.id);
+    const upserted = await meili.listings().getDocument<Record<string, unknown>>(listing.id);
     expect(upserted.id).toBe(listing.id);
 
     await queue!.add(
       'crud',
       {
         listingId: listing.id,
-        promotionType: null,
-        promotedUntil: null,
+        promotions: [],
         reason: 'CRUD',
         action: 'delete',
       },
       { jobId: `crud-delete-${listing.id}-${Date.now()}` },
     );
 
-    await waitUntil(
-      async () => {
-        try {
-          await meili.listings().getDocument(listing.id);
-          return false;
-        } catch {
-          return true;
-        }
-      },
-      TASK_TIMEOUT,
-    );
+    await waitUntil(async () => {
+      try {
+        await meili.listings().getDocument(listing.id);
+        return false;
+      } catch {
+        return true;
+      }
+    }, TASK_TIMEOUT);
 
     await expect(meili.listings().getDocument(listing.id)).rejects.toThrow();
   });

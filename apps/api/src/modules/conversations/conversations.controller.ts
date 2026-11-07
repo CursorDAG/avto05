@@ -15,7 +15,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 
 import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
 import { RequireVerifiedPhoneGuard } from '../../common/auth/require-verified-phone.guard.js';
@@ -24,6 +23,7 @@ import {
   type AuthenticatedUser,
 } from '../../common/decorators/current-user.decorator.js';
 import { zodPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 
 import { ConversationsService } from './conversations.service.js';
 
@@ -78,7 +78,7 @@ export class ConversationsController {
 
   @Post(':id/messages')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @RateLimit('conversationMessage')
   async sendMessage(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,

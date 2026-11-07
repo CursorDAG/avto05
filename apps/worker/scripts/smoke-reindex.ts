@@ -88,14 +88,25 @@ async function main(): Promise<void> {
   });
   const queue = new Queue(QUEUE_PROMOTION_CHANGED, { connection: redis });
 
-  const promotedUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000);
-  const jobId = `promo-${listing.id}-${promotedUntil.toISOString()}`;
+  const topUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+
+  // [contract-change 2026-10-31] Reindex читает relation promotions, поэтому
+  // перед эмитом события фиксируем оплаченное продвижение в БД — иначе
+  // документ получит promotionRank=0 и smoke ничего не проверит.
+  await prisma.listingPromotion.upsert({
+    where: { listingId_type: { listingId: listing.id, type: 'TOP' } },
+    create: { listingId: listing.id, type: 'TOP', until: topUntil },
+    update: { until: topUntil },
+  });
+
+  // jobId не должен содержать ':' — BullMQ резервирует его под key-prefix,
+  // поэтому срок кодируем epoch-миллисекундами.
+  const jobId = `promo-${listing.id}-TOP-${topUntil.getTime()}`;
   await queue.add(
     'changed',
     {
       listingId: listing.id,
-      promotionType: 'TOP',
-      promotedUntil: promotedUntil.toISOString(),
+      promotions: [{ type: 'TOP', until: topUntil.toISOString() }],
       reason: 'PAID',
     },
     { jobId },

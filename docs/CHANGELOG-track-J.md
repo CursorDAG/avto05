@@ -79,7 +79,7 @@ Tariff.features валидируется как union по `kind`:
 - `apps/api/src/app.module.ts` — импорт и регистрация `BillingModule`.
 - `apps/api/src/main.ts` — content-type parser с raw-body для webhook'ов.
 - `apps/api/src/config/env.ts` — `YOOKASSA_SHOP_ID/SECRET_KEY/WEBHOOK_SECRET`
-  + production refinement.
+  - production refinement.
 - `apps/api/test/integration/lib/setup-env.ts` — дефолтный
   `YOOKASSA_WEBHOOK_SECRET` для интеграционных тестов.
 - `apps/worker/src/main.ts` — регистрация `createPaymentAppliedRuntime`.
@@ -109,14 +109,14 @@ Tariff.features валидируется как union по `kind`:
 
 ## Известные ограничения / задачи на потом
 
-1. **Schema-deviation от спеки задачи.** Спека просила
-   `Listing.boostedUntil/topUntil/premiumUntil` (раздельные поля).
-   `schema.prisma` (источник правды) уже имеет одно поле
-   `(promotionType, promotedUntil)` на Listing. Я оставил это как есть:
-   одновременно может быть активна только одна ступень продвижения,
-   высокая ступень перекрывает низкую, одна и та же — продлевается.
-   Если нужна одновременная активность — `[contract-change]` в
-   `schema.prisma` отдельным PR.
+1. **Schema-deviation от спеки задачи — ЗАКРЫТО 2026-10-31.**
+   Спека просила раздельные сроки продвижений. Промежуточное решение
+   (одно поле `promotionType/promotedUntil`) давало только одну ступень
+   одновременно и приводило к потере бонуса: «Срочно» и «ТОП» затирали
+   друг друга. Контракт заменён на таблицу `ListingPromotion`
+   (`[contract-change 2026-10-31]`): типы независимы, у каждого свой `until`,
+   повторная покупка того же типа продлевает срок. Единая логика —
+   `mergePromotions` в `@avto05/validators`.
 
 2. **Tariff `code` admin-формы — UPPER_SNAKE_CASE**, валидация на
    стороне validator. UI без JS-проверки — пользователь увидит 400 от
@@ -179,4 +179,3 @@ BullMQ запрещает символ `:` в `jobId`. Все jobIds в
 billing-webhook 3/3, bootstrap (track-G) 10/10, reviews-bootstrap
 (track-I) 4/4 — все зелёные. Подтверждение, что raw-body парсер не
 задел AppModule-bootstrap соседних треков.
-

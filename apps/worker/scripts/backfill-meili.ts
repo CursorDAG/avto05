@@ -37,10 +37,30 @@ const LISTING_SELECT = {
   fuelType: true,
   transmission: true,
   drive: true,
-  promotionType: true,
+  // [contract-change 2026-10-31] Независимые продвижения: rank и типы
+  // считаются из relation, legacy-полей Listing.promotionType больше нет.
+  promotions: {
+    select: {
+      type: true,
+      until: true,
+    },
+  },
   vehicleAccounting: true,
-  promotedUntil: true,
   createdAt: true,
+  // [track-W12] Без этих полей бэкфилл терял kind/артикул и ломал поиск
+  // запчастей по номеру: документ в Meili оставался без partNumber.
+  kind: true,
+  partCategorySlug: true,
+  partCondition: true,
+  partOriginality: true,
+  partBrand: true,
+  partNumber: true,
+  partCompat: {
+    select: {
+      brandId: true,
+      modelId: true,
+    },
+  },
 } as const;
 
 function formatDuration(ms: number): string {
@@ -118,10 +138,7 @@ async function main(): Promise<void> {
   }
 
   const elapsed = Date.now() - startedAt;
-  logger.info(
-    { processed, total, elapsed: formatDuration(elapsed) },
-    'backfill-meili: done',
-  );
+  logger.info({ processed, total, elapsed: formatDuration(elapsed) }, 'backfill-meili: done');
 
   await prisma.$disconnect();
 }

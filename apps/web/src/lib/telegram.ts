@@ -147,7 +147,7 @@ const DEFAULT_LIGHT: ResolvedTelegramTheme = {
   text: '#0f172a',
   hint: '#64748b',
   link: '#0284c7',
-  button: '#E11D2B',
+  button: '#0E6E9F',
   buttonText: '#ffffff',
   secondaryBg: '#f1f5f9',
   colorScheme: 'light',

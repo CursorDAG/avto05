@@ -24,24 +24,18 @@ export class SearchIndexEventsService implements OnModuleDestroy {
   private readonly queue: Queue<ListingPromotionChangedPayload>;
 
   constructor(@Inject(REDIS) redis: Redis) {
-    this.queue = new Queue<ListingPromotionChangedPayload>(
-      BILLING_QUEUES.listingPromotionChanged,
-      {
-        connection: redis,
-        defaultJobOptions: {
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 2000 },
-          removeOnComplete: { count: 200 },
-          removeOnFail: { age: 7 * 24 * 3600 },
-        },
+    this.queue = new Queue<ListingPromotionChangedPayload>(BILLING_QUEUES.listingPromotionChanged, {
+      connection: redis,
+      defaultJobOptions: {
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 2000 },
+        removeOnComplete: { count: 200 },
+        removeOnFail: { age: 7 * 24 * 3600 },
       },
-    );
+    });
   }
 
-  async emitListingChanged(
-    listingId: string,
-    action: SearchIndexAction,
-  ): Promise<void> {
+  async emitListingChanged(listingId: string, action: SearchIndexAction): Promise<void> {
     if (!listingId) return;
     // [phase-4] jobId содержит action, чтобы upsert+delete в одном окне не
     // схлопывались BullMQ'шной дедупликацией (Jobs с одинаковым jobId
@@ -53,8 +47,9 @@ export class SearchIndexEventsService implements OnModuleDestroy {
         'crud',
         {
           listingId,
-          promotionType: null,
-          promotedUntil: null,
+          // [contract-change 2026-10-31] Снимок продвижений не нужен: процессор
+          // перечитывает листинг из БД (включая ListingPromotion).
+          promotions: [],
           reason: 'CRUD',
           action,
         },

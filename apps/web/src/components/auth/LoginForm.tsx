@@ -80,14 +80,19 @@ export function LoginForm() {
               {...register('email')}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-700">{t('password')}</span>
+          <div className="flex flex-col gap-1 text-sm">
+            {/* htmlFor вместо обёртки: кнопка «Показать пароль» внутри <label>
+                попадала в accessible name поля («Пароль Показать пароль»). */}
+            <label htmlFor="login-password" className="text-neutral-700">
+              {t('password')}
+            </label>
             <PasswordInput
+              id="login-password"
               autoComplete="current-password"
               invalid={!!errors.password}
               {...register('password')}
             />
-          </label>
+          </div>
           <input type="hidden" {...register('captchaToken')} />
           <CaptchaWidget
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}

@@ -67,12 +67,16 @@ export function VerifyPhoneFlow() {
     }
   }
 
-  async function confirm(): Promise<void> {
-    if (!session || code.length < 6 || submitting) return;
+  // Код приходит аргументом из onComplete: OtpInput вызывает его сразу после
+  // onChange, и state `code` ещё содержит пять цифр — проверка по нему
+  // обрывала автоподтверждение после ввода последнего символа.
+  async function confirm(value?: string): Promise<void> {
+    const candidate = value ?? code;
+    if (!session || candidate.length < 6 || submitting) return;
     setServerError(null);
     setSubmitting(true);
     try {
-      await verificationApi.confirm({ requestId: session.requestId, code });
+      await verificationApi.confirm({ requestId: session.requestId, code: candidate });
       setDone(true);
     } catch (err) {
       setServerError(tc(mapApiErrorToI18n(err)));
@@ -159,13 +163,19 @@ export function VerifyPhoneFlow() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <OtpInput ref={otpRef} value={code} onChange={setCode} onComplete={confirm} invalid={!!serverError} />
+        <OtpInput
+          ref={otpRef}
+          value={code}
+          onChange={setCode}
+          onComplete={(value) => void confirm(value)}
+          invalid={!!serverError}
+        />
         {serverError ? (
           <p role="alert" className="text-center text-sm text-danger">
             {serverError}
           </p>
         ) : null}
-        <Button onClick={confirm} disabled={code.length < 6 || submitting} fullWidth>
+        <Button onClick={() => void confirm()} disabled={code.length < 6 || submitting} fullWidth>
           {submitting ? tc('submitting') : t('submitCode')}
         </Button>
       </CardContent>

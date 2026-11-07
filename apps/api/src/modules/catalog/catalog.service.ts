@@ -18,6 +18,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 import { CatalogCache } from './catalog.cache.js';
+import { rankSuggestions, type SuggestEntry } from './suggest.js';
 
 export type { BrandDto, ModelDto, GenerationDto, RegionDto, CityDto, CategoryDto, TrimDto };
 export type { BrandPopularDto, CityPopularDto, CategoryCountDto };
@@ -28,6 +29,43 @@ const TTL_SUGGEST = 300;
 // [W3] Счётчики на главной — минимальный кеш, чтобы новые публикации были
 // заметны в течение ~2 минут (клиентский Cache-Control даёт 120s + SWR 600s).
 const TTL_POPULAR = 120;
+
+// Массовые для Дагестана китайские марки. Порядок задан вручную: Changan,
+// Chery и Haval ищут чаще всего, остальные — по алфавиту бренда.
+const DAGESTAN_CHINESE_BRANDS = [
+  'changan',
+  'chery',
+  'haval',
+  'geely',
+  'exeed',
+  'tank',
+  'omoda',
+  'byd',
+  'gac',
+  'jaecoo',
+  'jetour',
+  'kaiyi',
+  'faw',
+  'lifan',
+  'great-wall',
+] as const;
+
+const DAGESTAN_CHINESE_RANK = new Map<string, number>(
+  DAGESTAN_CHINESE_BRANDS.map((slug, index) => [slug, index]),
+);
+
+function compareBrandsForDagestan(a: BrandDto, b: BrandDto): number {
+  const aRank = DAGESTAN_CHINESE_RANK.get(a.slug);
+  const bRank = DAGESTAN_CHINESE_RANK.get(b.slug);
+  if (aRank !== undefined || bRank !== undefined) {
+    if (aRank === undefined) return 1;
+    if (bRank === undefined) return -1;
+    return aRank - bRank;
+  }
+  if (a.popular !== b.popular) return a.popular ? -1 : 1;
+  if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+  return a.name.localeCompare(b.name, 'ru');
+}
 
 type Cached<T> = { items: T; etag: string };
 
@@ -43,8 +81,9 @@ export class CatalogService {
     @Inject(CatalogCache) private readonly cache: CatalogCache,
   ) {}
 
-  async listBrands(): Promise<Cached<BrandDto[]>> {
-    const key = 'catalog:brands:v1';
+  async listBrands(regionIso?: string): Promise<Cached<BrandDto[]>> {
+    const region = regionIso ?? 'RU-DA';
+    const key = `catalog:brands:v2:${region}`;
     const cached = await this.cache.get<Cached<BrandDto[]>>(key);
     if (cached) return cached;
 
@@ -67,6 +106,9 @@ export class CatalogService {
       popular: b.popular,
       sortOrder: b.sortOrder,
     }));
+    if (region === 'RU-DA') {
+      items.sort(compareBrandsForDagestan);
+    }
     const result: Cached<BrandDto[]> = { items, etag: etagOf(items) };
     await this.cache.set(key, result, TTL_LONG);
     return result;
@@ -235,6 +277,81 @@ export class CatalogService {
     const result: Cached<CityDto[]> = { items, etag: etagOf(items) };
     await this.cache.set(key, result, TTL_LONG);
     return result;
+  }
+
+  // Ближайший город к координатам браузера. Считаем haversine в Postgres,
+  // чтобы не тянуть 1600 городов в приложение; результат кэшируем по сетке ~100 м.
+  async nearestCity(
+    lat: number,
+    lng: number,
+  ): Promise<{
+    result: {
+      city: CityDto;
+      regionName: string;
+      regionIso: string;
+      distanceKm: number;
+    };
+    etag: string;
+  }> {
+    const cacheKey = `catalog:cities:nearest:v1:${lat.toFixed(3)}:${lng.toFixed(3)}`;
+    const cached = await this.cache.get<{
+      result: { city: CityDto; regionName: string; regionIso: string; distanceKm: number };
+      etag: string;
+    }>(cacheKey);
+    if (cached) return cached;
+
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        regionId: string;
+        name: string;
+        type: string;
+        population: number | null;
+        lat: number;
+        lng: number;
+        popular: boolean;
+        regionName: string;
+        regionIso: string;
+        distanceKm: number;
+      }>
+    >`
+      SELECT
+        c."id", c."regionId", c."name", c."type"::text AS "type",
+        c."population", c."lat", c."lng", c."popular",
+        r."name" AS "regionName", r."iso" AS "regionIso",
+        6371 * acos(
+          GREATEST(-1, LEAST(1,
+            cos(radians(${lat})) * cos(radians(c."lat")) *
+            cos(radians(c."lng") - radians(${lng})) +
+            sin(radians(${lat})) * sin(radians(c."lat"))
+          ))
+        ) AS "distanceKm"
+      FROM "City" c
+      JOIN "Region" r ON r."id" = c."regionId"
+      ORDER BY "distanceKm" ASC
+      LIMIT 1
+    `;
+
+    const row = rows[0];
+    if (!row) throw new NotFoundException('City not found');
+    const result = {
+      city: {
+        id: row.id,
+        regionId: row.regionId,
+        name: row.name,
+        type: row.type as CityDto['type'],
+        population: row.population,
+        lat: row.lat,
+        lng: row.lng,
+        popular: row.popular,
+      } satisfies CityDto,
+      regionName: row.regionName,
+      regionIso: row.regionIso,
+      distanceKm: Math.round(row.distanceKm * 10) / 10,
+    };
+    const payload = { result, etag: etagOf(result) };
+    await this.cache.set(cacheKey, payload, TTL_LONG);
+    return payload;
   }
 
   // [W1] Autocomplete-поиск населённых пунктов по подстроке. Сортировка:
@@ -420,12 +537,12 @@ export class CatalogService {
     if (cached) return cached;
 
     const regionFilterId = regionIso
-      ? (
+      ? ((
           await this.prisma.region.findUnique({
             where: { iso: regionIso },
             select: { id: true },
           })
-        )?.id ?? null
+        )?.id ?? null)
       : null;
 
     if (regionIso && !regionFilterId) {
@@ -517,7 +634,75 @@ export class CatalogService {
     return result;
   }
 
-  async suggest(q: string, types: ReadonlyArray<'BRAND' | 'MODEL' | 'CITY'> | undefined): Promise<{
+  // [smart-search] Каталог маленький (50 марок, ~440 моделей, ~1700 городов),
+  // поэтому подсказки считаются в памяти по снапшоту. Это даёт полноценный
+  // фаззи-матч по латинице/кириллице и транслиту, который в SQL не выразить:
+  // триграммы на коротких словах бесполезны ('kamri' vs 'Camry' = 0.09).
+  private snapshot: { loadedAt: number; entries: SuggestEntry[] } | null = null;
+
+  private async loadSuggestEntries(): Promise<SuggestEntry[]> {
+    const ttlMs = 5 * 60 * 1000;
+    if (this.snapshot && Date.now() - this.snapshot.loadedAt < ttlMs) {
+      return this.snapshot.entries;
+    }
+
+    const [brands, models, cities] = await Promise.all([
+      this.prisma.brand.findMany({ select: { id: true, name: true, popular: true } }),
+      this.prisma.model.findMany({
+        select: { id: true, name: true, brandId: true, brand: { select: { name: true } } },
+      }),
+      this.prisma.city.findMany({
+        select: {
+          id: true,
+          name: true,
+          popular: true,
+          regionId: true,
+          region: { select: { name: true } },
+        },
+      }),
+    ]);
+
+    const entries: SuggestEntry[] = [];
+    for (const b of brands) {
+      entries.push({
+        type: 'BRAND',
+        id: b.id,
+        label: b.name,
+        secondaryLabel: null,
+        weight: 200 + (b.popular ? 40 : 0),
+      });
+    }
+    for (const m of models) {
+      entries.push({
+        type: 'MODEL',
+        id: m.id,
+        label: `${m.brand.name} ${m.name}`,
+        secondaryLabel: m.brand.name,
+        extraNames: [m.name],
+        brandId: m.brandId,
+        modelId: m.id,
+        weight: 100,
+      });
+    }
+    for (const c of cities) {
+      entries.push({
+        type: 'CITY',
+        id: c.id,
+        label: c.name,
+        secondaryLabel: c.region.name,
+        regionId: c.regionId,
+        weight: c.popular ? 20 : 0,
+      });
+    }
+
+    this.snapshot = { loadedAt: Date.now(), entries };
+    return entries;
+  }
+
+  async suggest(
+    q: string,
+    types: ReadonlyArray<'BRAND' | 'MODEL' | 'CITY'> | undefined,
+  ): Promise<{
     items: SuggestItem[];
     etag: string;
   }> {
@@ -525,88 +710,36 @@ export class CatalogService {
     if (trimmed.length === 0) return { items: [], etag: etagOf([]) };
 
     const wantedTypes =
-      types && types.length > 0 ? new Set(types) : (new Set(['BRAND', 'MODEL', 'CITY'] as const));
+      types && types.length > 0 ? new Set(types) : new Set(['BRAND', 'MODEL', 'CITY'] as const);
 
-    const cacheKey = `catalog:suggest:v1:${[...wantedTypes].sort().join(',')}:${trimmed.toLowerCase()}`;
+    const cacheKey = `catalog:suggest:v3:${[...wantedTypes].sort().join(',')}:${trimmed.toLowerCase()}`;
     const cached = await this.cache.get<{ items: SuggestItem[]; etag: string }>(cacheKey);
     if (cached) return cached;
 
-    const like = `%${trimmed.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
-    const limit = 10;
+    const entries = await this.loadSuggestEntries();
+    const pool = entries.filter((e) => wantedTypes.has(e.type));
+    const ranked = rankSuggestions(pool, trimmed, 10);
 
-    const lookups: Promise<SuggestItem[]>[] = [];
+    const items: SuggestItem[] = ranked.map((item) => ({
+      type: item.type,
+      id: item.id,
+      label: item.label,
+      secondaryLabel: item.secondaryLabel,
+      ...(item.brandId ? { brandId: item.brandId } : {}),
+      ...(item.modelId ? { modelId: item.modelId } : {}),
+      ...(item.regionId ? { regionId: item.regionId } : {}),
+    }));
 
-    if (wantedTypes.has('BRAND')) {
-      lookups.push(this.suggestBrands(trimmed, like, limit));
-    }
-    if (wantedTypes.has('MODEL')) {
-      lookups.push(this.suggestModels(trimmed, like, limit));
-    }
-    if (wantedTypes.has('CITY')) {
-      lookups.push(this.suggestCities(trimmed, like, limit));
-    }
-
-    const all = (await Promise.all(lookups)).flat();
-    all.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
-    const items = all.slice(0, limit);
     const result = { items, etag: etagOf(items) };
     await this.cache.set(cacheKey, result, TTL_SUGGEST);
     return result;
   }
-
-  private async suggestBrands(q: string, like: string, limit: number): Promise<SuggestItem[]> {
-    const rows = await this.prisma.$queryRaw<{ id: string; name: string }[]>`
-      SELECT "id", "name"
-      FROM "Brand"
-      WHERE "name" ILIKE ${like}
-      ORDER BY similarity("name", ${q}) DESC, "popular" DESC, "name" ASC
-      LIMIT ${limit}
-    `;
-    return rows.map((r) => ({
-      type: 'BRAND' as const,
-      id: r.id,
-      label: r.name,
-      secondaryLabel: null,
-    }));
-  }
-
-  private async suggestModels(q: string, like: string, limit: number): Promise<SuggestItem[]> {
-    const rows = await this.prisma.$queryRaw<
-      { id: string; name: string; brandName: string }[]
-    >`
-      SELECT m."id", m."name", b."name" AS "brandName"
-      FROM "Model" m
-      JOIN "Brand" b ON b."id" = m."brandId"
-      WHERE m."name" ILIKE ${like} OR b."name" ILIKE ${like}
-      ORDER BY similarity(m."name", ${q}) DESC, m."name" ASC
-      LIMIT ${limit}
-    `;
-    return rows.map((r) => ({
-      type: 'MODEL' as const,
-      id: r.id,
-      label: `${r.brandName} ${r.name}`,
-      secondaryLabel: r.brandName,
-    }));
-  }
-
-  private async suggestCities(q: string, like: string, limit: number): Promise<SuggestItem[]> {
-    const rows = await this.prisma.$queryRaw<
-      { id: string; name: string; regionName: string }[]
-    >`
-      SELECT c."id", c."name", r."name" AS "regionName"
-      FROM "City" c
-      JOIN "Region" r ON r."id" = c."regionId"
-      WHERE c."name" ILIKE ${like}
-      ORDER BY similarity(c."name", ${q}) DESC, c."popular" DESC, c."name" ASC
-      LIMIT ${limit}
-    `;
-    return rows.map((r) => ({
-      type: 'CITY' as const,
-      id: r.id,
-      label: r.name,
-      secondaryLabel: r.regionName,
-    }));
-  }
 }
 
-export type CatalogCacheKind = 'brands' | 'models' | 'generations' | 'regions' | 'cities' | 'categories';
+export type CatalogCacheKind =
+  | 'brands'
+  | 'models'
+  | 'generations'
+  | 'regions'
+  | 'cities'
+  | 'categories';

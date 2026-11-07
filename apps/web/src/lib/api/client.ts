@@ -1,3 +1,4 @@
+import { setSessionMarker } from '../auth/session-marker';
 import { publicEnv } from '../env';
 
 import { clearAccessToken, getAccessToken, setAccessToken } from './token-store';
@@ -53,6 +54,9 @@ async function refreshAccessToken(): Promise<string | null> {
       const json = (await res.json()) as RefreshResponse;
       if (json?.accessToken) {
         setAccessToken(json.accessToken);
+        // Сессия восстановлена по cookie — маркер нужен, чтобы вкладка знала
+        // о silent-логине после перезагрузки.
+        setSessionMarker();
         return json.accessToken;
       }
       return null;
@@ -64,9 +68,13 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshInflight;
 }
 
-function buildHeaders(init: RequestInit & ApiOptions, token: string | null): Record<string, string> {
+function buildHeaders(
+  init: RequestInit & ApiOptions,
+  token: string | null,
+): Record<string, string> {
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
   const headers: Record<string, string> = {
-    'content-type': 'application/json',
+    ...(isFormData ? {} : { 'content-type': 'application/json' }),
     'x-client': 'web',
   };
   if (token) headers.authorization = `Bearer ${token}`;
@@ -83,7 +91,10 @@ export async function apiFetch<T = unknown>(
   init: RequestInit & ApiOptions = {},
 ): Promise<T> {
   const url = `${publicEnv.NEXT_PUBLIC_API_URL.replace(/\/$/, '')}${path}`;
-  const skipRefresh = path.startsWith('/auth/login') || path.startsWith('/auth/register') || path.startsWith('/auth/refresh');
+  const skipRefresh =
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/refresh');
 
   let token = getAccessToken();
   let res = await fetch(url, {

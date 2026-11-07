@@ -1,125 +1,104 @@
-import { forwardRef, type SVGAttributes } from 'react';
-
-import logoFullUrl from '../../assets/logo/logo-full.svg';
-import logoMarkUrl from '../../assets/logo/logo-mark.svg';
-import logoMonoDarkUrl from '../../assets/logo/logo-mono-dark.svg';
-import logoMonoLightUrl from '../../assets/logo/logo-mono-light.svg';
+// Логотипы берутся из мастер-файлов design/brand (см. design/brand/README.md):
+// полный знак — горизонтальный логотип, WebP 560×172 (~28 КБ вместо PNG 191 КБ);
+// mark — растровая иконка приложения из того же пакета (SVG-знак «05» больше не
+// используется — у бренда другой знак); монохромные варианты — белый и тёмный.
+import logoHorizontalUrl from '../../assets/logo/logo-horizontal.webp';
+import logoMarkUrl from '../../assets/logo/logo-mark.png';
+import logoMonoDarkUrl from '../../assets/logo/logo-mono-dark.png';
+import logoMonoLightUrl from '../../assets/logo/logo-mono-light.png';
 import { cn } from '../lib/cn';
 
 export type LogoVariant = 'full' | 'mark' | 'mono-dark' | 'mono-light';
 
-export interface LogoProps extends Omit<SVGAttributes<SVGSVGElement>, 'children' | 'viewBox'> {
+export interface LogoProps {
   variant?: LogoVariant;
   /** Минимальная ширина полного варианта — 96px (см. DESIGN_SYSTEM.md). */
   width?: number | string;
   height?: number | string;
+  className?: string;
   title?: string;
+  /** Для LCP-зон (шапка, экран входа): отключает ленивую загрузку. */
+  priority?: boolean;
 }
 
-const FULL_VIEWBOX = '0 0 256 64';
-const MARK_VIEWBOX = '0 0 64 64';
+// Пропорции мастер-файлов: полный 1124×345, монохром 1045×320.
+const LOGO_RATIO = 345 / 1124;
+const MONO_RATIO = 320 / 1045;
+
+// В Next-приложениях импорт изображения типизирован как StaticImageData, внутри
+// пакета — как string. Приводим к URL, чтобы компонент собирался в обоих контекстах.
+type AssetModule = string | { src: string };
+
+function assetUrl(mod: AssetModule): string {
+  return typeof mod === 'string' ? mod : mod.src;
+}
+
+const LOGO_SRC = assetUrl(logoHorizontalUrl);
+const MARK_SRC = assetUrl(logoMarkUrl);
+const MONO_DARK_SRC = assetUrl(logoMonoDarkUrl);
+const MONO_LIGHT_SRC = assetUrl(logoMonoLightUrl);
+
 const DEFAULT_TITLE = 'Avto05.ru';
 
-export const Logo = forwardRef<SVGSVGElement, LogoProps>(function Logo(
-  {
-    variant = 'full',
-    width,
-    height,
-    className,
-    title = DEFAULT_TITLE,
-    'aria-label': ariaLabel,
-    ...props
-  },
-  ref,
-) {
-  const isMark = variant === 'mark';
-  const viewBox = isMark ? MARK_VIEWBOX : FULL_VIEWBOX;
+/**
+ * Логотип Avto05.ru: горизонтальный знак (горы + AVTO05), иконка-марка и
+ * монохромные версии для тёмных и бренд-синих поверхностей.
+ */
+export function Logo({
+  variant = 'full',
+  width,
+  height,
+  className,
+  title = DEFAULT_TITLE,
+  priority = false,
+}: LogoProps) {
+  const loading = priority ? 'eager' : 'lazy';
 
-  const resolvedWidth = width ?? (isMark ? 40 : 160);
-  const resolvedHeight =
-    height ?? (typeof resolvedWidth === 'number' ? resolvedWidth * (isMark ? 1 : 0.25) : undefined);
+  if (variant === 'mark') {
+    const size = typeof width === 'number' ? width : 40;
+    return (
+      <img
+        src={MARK_SRC}
+        alt={title}
+        width={size}
+        height={typeof height === 'number' ? height : size}
+        loading={loading}
+        draggable={false}
+        className={cn('select-none', className)}
+        style={{ width: size, height: typeof height === 'number' ? height : size }}
+      />
+    );
+  }
+
+  const src =
+    variant === 'mono-dark' ? MONO_DARK_SRC : variant === 'mono-light' ? MONO_LIGHT_SRC : LOGO_SRC;
+  const ratio = variant === 'full' ? LOGO_RATIO : MONO_RATIO;
+
+  const resolvedWidth = width ?? 160;
+  const numericWidth = typeof resolvedWidth === 'number' ? resolvedWidth : undefined;
+  const numericHeight =
+    typeof height === 'number'
+      ? height
+      : numericWidth
+        ? Math.round(numericWidth * ratio)
+        : undefined;
 
   return (
-    <svg
-      ref={ref}
-      role="img"
-      aria-label={ariaLabel ?? title}
-      viewBox={viewBox}
-      width={resolvedWidth}
-      height={resolvedHeight}
+    <img
+      src={src}
+      alt={title}
+      width={numericWidth}
+      height={numericHeight}
+      loading={loading}
+      // Логотип — не контент для поиска картинок.
+      draggable={false}
       className={cn('select-none', className)}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      {...props}
-    >
-      <title>{title}</title>
-      {isMark ? <LogoMark variant="primary" /> : <LogoFull variant={variant} />}
-    </svg>
-  );
-});
-
-interface LogoFullProps {
-  variant: Exclude<LogoVariant, 'mark'>;
-}
-
-function LogoFull({ variant }: LogoFullProps) {
-  const palette = (() => {
-    switch (variant) {
-      case 'mono-dark':
-        return {
-          word: '#0F172A',
-          badge: '#0F172A',
-          num: '#FFFFFF',
-          road: '#FFFFFF',
-          tld: '#0F172A',
-          highlight: 'transparent',
-        };
-      case 'mono-light':
-        return {
-          word: '#FFFFFF',
-          badge: '#FFFFFF',
-          num: '#0F172A',
-          road: '#0F172A',
-          tld: '#FFFFFF',
-          highlight: 'transparent',
-        };
-      case 'full':
-      default:
-        return {
-          word: '#0F172A',
-          badge: '#E11D2B',
-          num: '#FFFFFF',
-          road: '#FFFFFF',
-          tld: '#475569',
-          highlight: '#FFFFFF',
-        };
-    }
-  })();
-
-  const fontFamily = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
-  return (
-    <>
-      <text x={4} y={50} fontFamily={fontFamily} fontWeight={850} fontSize={44} fill={palette.word} style={{ letterSpacing: -1.8 }}>AVTO</text>
-      <text x={119} y={50} fontFamily={fontFamily} fontWeight={850} fontSize={44} fill={palette.badge} style={{ letterSpacing: -1.8 }}>05</text>
-      <text x={184} y={50} fontFamily={fontFamily} fontWeight={750} fontSize={17} fill={palette.tld}>.ru</text>
-    </>
+      style={{ width: resolvedWidth, height: 'auto' }}
+    />
   );
 }
 
-interface LogoMarkProps {
-  variant: 'primary';
-}
-
-function LogoMark(_: LogoMarkProps) {
-  return (
-    <>
-      <rect x={0} y={0} width={64} height={64} rx={16} fill="#E11D2B" />
-      <text x={32} y={45} fontFamily="Inter, 'Segoe UI', system-ui, sans-serif" fontWeight={850} fontSize={36} letterSpacing={-2} fill="#FFFFFF" textAnchor="middle">05</text>
-    </>
-  );
-}
-
-export const logoFull = logoFullUrl;
-export const logoMark = logoMarkUrl;
-export const logoMonoDark = logoMonoDarkUrl;
-export const logoMonoLight = logoMonoLightUrl;
+export const logoFull = LOGO_SRC;
+export const logoMark = MARK_SRC;
+export const logoMonoDark = MONO_DARK_SRC;
+export const logoMonoLight = MONO_LIGHT_SRC;

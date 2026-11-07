@@ -24,8 +24,13 @@ export const UpdateModerationConfigRequest = ModerationConfigDto.partial().opena
 export const ModerationQueueQuery = z
   .object({
     status: ListingStatus.optional(),
-    cursor: z.string().optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).default(0),
+    // Оставить только «приоритетные»: высокий риск, дилеры, дорогие объявления.
+    priorityOnly: z
+      .union([z.boolean(), z.enum(["true", "false"])])
+      .transform((v) => v === true || v === "true")
+      .optional(),
   })
   .openapi("ModerationQueueQuery");
 
@@ -57,6 +62,51 @@ export const ModerationRejectRequest = z
   })
   .openapi("ModerationRejectRequest");
 
+// [admin-listings] Полный список объявлений для админки: любой статус,
+// поиск по заголовку/номеру/автору. Публичный /listings отдаёт только PUBLISHED.
+export const AdminListingListQuery = z
+  .object({
+    status: ListingStatus.optional(),
+    q: z.string().trim().min(1).max(128).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    offset: z.coerce.number().int().min(0).default(0),
+  })
+  .openapi("AdminListingListQuery");
+
+export const AdminListingListItem = z
+  .object({
+    id: Id,
+    shortId: z.string(),
+    title: z.string(),
+    price: z.string(),
+    currency: z.string(),
+    status: ListingStatus,
+    kind: z.string(),
+    year: z.number().int().nullable(),
+    mileage: z.number().int().nullable(),
+    cityName: z.string(),
+    regionName: z.string(),
+    createdAt: DateTime,
+    publishedAt: DateTime.nullable(),
+    moderatedAt: DateTime.nullable(),
+    rejectReason: z.string().nullable(),
+    fraudScore: z.number().nullable(),
+    cover: z.object({ url: z.string() }).nullable(),
+    author: z.object({ id: Id, email: z.string(), role: UserRole }),
+    moderatedByEmail: z.string().nullable(),
+  })
+  .openapi("AdminListingListItem");
+
+export const AdminListingListResponse = z
+  .object({
+    items: z.array(AdminListingListItem),
+    total: z.number().int(),
+    limit: z.number().int(),
+    offset: z.number().int(),
+    counts: z.record(z.string(), z.number().int()),
+  })
+  .openapi("AdminListingListResponse");
+
 export const BanUserRequest = z
   .object({
     reason: z.string().min(1).max(1000),
@@ -76,6 +126,16 @@ export const AdminUserListItem = z
   })
   .openapi("AdminUserListItem");
 
+export const AdminUserListQuery = z
+  .object({
+    q: z.string().trim().min(1).max(128).optional(),
+    status: UserStatus.optional(),
+    role: UserRole.optional(),
+    cursor: z.string().min(1).max(128).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .openapi("AdminUserListQuery");
+
 export const AdminUserListResponse = PageOf(AdminUserListItem).openapi("AdminUserListResponse");
 
 export const ChangeUserRoleRequest = z
@@ -84,6 +144,15 @@ export const ChangeUserRoleRequest = z
     mfaCode: z.string().regex(/^\d{6}$/),
   })
   .openapi("ChangeUserRoleRequest");
+
+// [admin-users] Смена роли без MFA: MFA в системе пока нет, поэтому контракт
+// ChangeUserRoleRequest (SUPERADMIN + mfaCode) реализовать нельзя. Промежуточное
+// правило: ADMIN/SUPERADMIN, нельзя менять себе и нельзя снять последнего ADMIN.
+export const AdminUpdateUserRoleRequest = z
+  .object({
+    role: UserRole,
+  })
+  .openapi("AdminUpdateUserRoleRequest");
 
 export const AuditLogItem = z
   .object({

@@ -1,12 +1,12 @@
-import { z } from "zod";
-import { DateTime, Id, PageOf, PaginationQuery } from "./common.js";
-import { OrderStatus, PromotionType } from "./enums.js";
+import { z } from 'zod';
+import { DateTime, Id, PageOf, PaginationQuery } from './common.js';
+import { OrderStatus, PromotionType } from './enums.js';
 
 // Источник правды по тарифным "kind" — т.к. в схеме Tariff.code произвольный
 // (BASIC, DEALER_S, BOOST_1D, TOP_7D, ...), а семантика хранится в features.kind.
 export const TariffKind = z
-  .enum(["BOOST", "TOP", "PREMIUM", "DEALER"])
-  .openapi("TariffKind");
+  .enum(['BOOST', 'TOP', 'PREMIUM', 'URGENT', 'DEALER'])
+  .openapi('TariffKind');
 
 export const TariffFeatures = z
   .object({
@@ -21,7 +21,7 @@ export const TariffFeatures = z
       })
       .optional(),
   })
-  .openapi("TariffFeatures");
+  .openapi('TariffFeatures');
 
 export const TariffDto = z
   .object({
@@ -33,9 +33,9 @@ export const TariffDto = z
     features: TariffFeatures,
     isActive: z.boolean(),
   })
-  .openapi("TariffDto");
+  .openapi('TariffDto');
 
-export const TariffsResponse = z.object({ items: z.array(TariffDto) }).openapi("TariffsResponse");
+export const TariffsResponse = z.object({ items: z.array(TariffDto) }).openapi('TariffsResponse');
 
 export const CreateTariffRequest = z
   .object({
@@ -43,25 +43,25 @@ export const CreateTariffRequest = z
       .string()
       .min(2)
       .max(40)
-      .regex(/^[A-Z0-9_]+$/, "Только UPPER_SNAKE_CASE."),
+      .regex(/^[A-Z0-9_]+$/, 'Только UPPER_SNAKE_CASE.'),
     name: z.string().min(2).max(100),
     priceRub: z.number().int().nonnegative(),
     durationDays: z.number().int().positive().nullable().optional(),
     features: TariffFeatures,
     isActive: z.boolean().optional().default(true),
   })
-  .openapi("CreateTariffRequest");
+  .openapi('CreateTariffRequest');
 
 export const UpdateTariffRequest = CreateTariffRequest.partial()
   .extend({})
-  .openapi("UpdateTariffRequest");
+  .openapi('UpdateTariffRequest');
 
 export const CreateOrderRequest = z
   .object({
     tariffCode: z.string().min(1),
     listingId: Id.optional(),
   })
-  .openapi("CreateOrderRequest");
+  .openapi('CreateOrderRequest');
 
 export const OrderDto = z
   .object({
@@ -78,25 +78,25 @@ export const OrderDto = z
     paidAt: DateTime.nullable(),
     createdAt: DateTime,
   })
-  .openapi("OrderDto");
+  .openapi('OrderDto');
 
-export const OrderListResponse = PageOf(OrderDto).openapi("OrderListResponse");
+export const OrderListResponse = PageOf(OrderDto).openapi('OrderListResponse');
 
-export const OrderListQuery = PaginationQuery.openapi("OrderListQuery");
+export const OrderListQuery = PaginationQuery.openapi('OrderListQuery');
 
 export const CreateOrderResponse = z
   .object({
     orderId: Id,
     paymentUrl: z.string().url(),
   })
-  .openapi("CreateOrderResponse");
+  .openapi('CreateOrderResponse');
 
 export const PromotionDto = z
   .object({
     type: PromotionType,
     until: DateTime,
   })
-  .openapi("PromotionDto");
+  .openapi('PromotionDto');
 
 export const DealerLimitsDto = z
   .object({
@@ -104,13 +104,13 @@ export const DealerLimitsDto = z
     premiumPerMonth: z.number().int().nonnegative(),
     activeUntil: DateTime.nullable(),
   })
-  .openapi("DealerLimitsDto");
+  .openapi('DealerLimitsDto');
 
 // ЮKassa webhook — opaque payload, валидация подписи на сервере.
 export const YookassaWebhookRequest = z
   .object({
-    type: z.literal("notification"),
+    type: z.literal('notification'),
     event: z.string(),
     object: z.record(z.string(), z.unknown()),
   })
-  .openapi("YookassaWebhookRequest");
+  .openapi('YookassaWebhookRequest');

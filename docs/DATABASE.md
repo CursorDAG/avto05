@@ -32,6 +32,10 @@ User {
   region          String?              // ISO subdivision RU-DA, RU-CE и т.д.
   city            String?
   lastSeenAt      DateTime?
+  mfaSecretEnc      String?            // [mfa] TOTP-секрет, AES-256-GCM
+  mfaEnabledAt      DateTime?          // null = настройка не завершена
+  mfaRecoveryHashes String[] @default([]) // sha256 резервных кодов
+  mfaLastStep       Int?               // защита от повторного TOTP-кода
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   deletedAt       DateTime?
@@ -276,6 +280,7 @@ Listing {
   cityName        String
   lat             Float?
   lng             Float?
+  address         String?              // адрес/ориентир для карты (свободный текст, ≤200)
 
   attributes      Json                 // расширяемые поля по категории
 
@@ -295,9 +300,8 @@ Listing {
   fraudScore      Float?
   duplicateOfId   String?
 
-  // продвижение
-  promotionType   PromotionType?
-  promotedUntil   DateTime?
+  // продвижения: 1..N записей ListingPromotion (см. ниже)
+  promotions      ListingPromotion[]
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -310,11 +314,49 @@ Listing {
 }
 
 ListingStatus: DRAFT | SUBMITTED | AUTO_APPROVED | NEEDS_HUMAN | PUBLISHED | REJECTED | NEEDS_EDIT | EXPIRED | SOLD | ARCHIVED | REPORTED
-PromotionType: BOOST | HIGHLIGHT | TOP | PREMIUM
+
+> [contract-change 2026-10-29] Категория `services` («Автосервисы», sortOrder 30) —
+> новая корневая категория рядом с `cars-used`, `cars-new` и `parts`.
+> Тарифы платных размещений: `TOP_7D` (features.kind=TOP) и `URGENT_3D`
+> (features.kind=URGENT).
+>
+> [contract-change 2026-10-31] Независимые продвижения вместо одного поля
+> `promotionType/promotedUntil`: таблица `ListingPromotion`. «Срочно» и «ТОП»
+> могут быть активны одновременно, у каждого свой `until`; повторное применение
+> того же типа продлевает срок. Бонусные кредиты и оплаченные тарифы применяют
+> продвижения одинаково — через `mergePromotions` из `@avto05/validators`
+> (единая доменная логика для API и воркера). Миграция
+> `20261031224000_listing_promotions` переносит действующие значения и удаляет
+> legacy-колонки.
+PromotionType: BOOST | HIGHLIGHT | TOP | PREMIUM | URGENT   // [contract-change 2026-10-31] типы независимы: несколько могут быть активны одновременно
 PtsType: ORIGINAL | DUPLICATE | ELECTRONIC
 Condition: NEW | USED | DAMAGED
 Currency: RUB | USD | EUR
 ```
+
+### ListingPromotion
+
+```
+ListingPromotion {
+  id         String        @id @default(cuid(2))
+  listingId  String
+  type       PromotionType
+  until      DateTime
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([listingId, type])   // один действующий срок на тип
+  @@index([type, until])
+  @@index([until])
+}
+```
+
+> [contract-change 2026-10-31] Одна запись = одно активное продвижение листинга.
+> Набор не ограничен количеством типов, поэтому «Срочно» и «ТОП» сосуществуют.
+> Применение типа ищет активную запись того же типа: если она есть — `until`
+> увеличивается на длительность покупки (остаток + новая длительность), иначе
+> создаётся новая запись; записи других типов не меняются. Истёкшие записи
+> отбрасываются при следующем применении и не показываются в DTO.
 
 ### ListingPhoto
 
@@ -486,6 +528,12 @@ Order {
   createdAt   DateTime @default(now())
 }
 
+PromotionCredit {
+  id, userId, type, quantity, source, note, expiresAt, createdById, createdAt
+  // SIGNUP_BONUS: 2×URGENT + 1×TOP при регистрации; ADMIN_GRANT — из админки.
+  // Списание: условный decrement quantity>0 в транзакции с обновлением Listing.
+}
+
 PaymentEvent {
   id          String @id
   orderId     String
@@ -567,6 +615,9 @@ ListingView {
 - `Listing` партиционируем по `status` (`PUBLISHED` — горячий партишн, остальные — холодные) при росте > 5М записей.
 - `Message`, `ListingView` — партиционирование по месяцу при необходимости.
 - GIN-индекс на `Listing.attributes` если будем фильтровать по JSONB полям.
+- [2026-10-30] Индексы под сортировки публичной выдачи: `Listing(status, price)`,
+  `Listing(status, mileage)`, `Listing(status, year)` — миграция
+  `20261030120000_listing_sort_indexes`.
 
 ## Seed (минимальный для dev)
 

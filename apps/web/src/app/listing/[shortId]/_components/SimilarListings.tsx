@@ -21,7 +21,7 @@ function SimilarListingsView({ items }: { items: ListingListItem[] }) {
     return (
       <section
         aria-labelledby="similar-title"
-        className="rounded-lg border border-neutral-200 bg-white p-5"
+        className="rounded-xl border border-neutral-200 bg-white p-5"
       >
         <h2 id="similar-title" className="text-lg font-semibold text-neutral-900">
           {t('title')}
@@ -38,7 +38,7 @@ function SimilarListingsView({ items }: { items: ListingListItem[] }) {
         <h2 id="similar-title" className="mb-4 text-xl font-semibold text-neutral-900">
           {t('title')}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
           {items.map((item) => (
             <HomeListingCard key={item.id} item={item} />
           ))}

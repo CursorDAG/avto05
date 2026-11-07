@@ -97,12 +97,21 @@ pnpm --filter @avto05/mobile lint
 ## Ассеты
 
 `assets/icon.png`, `assets/adaptive-icon.png`, `assets/splash.png`,
-`assets/favicon.png` — сгенерированы через `scripts/gen-assets.mjs`
-(использует `sharp` из pnpm-store монорепы). Перегенерировать:
+`assets/favicon.png`, `assets/store/*` генерируются из мастер-файлов
+`design/brand/` общим скриптом монорепы (см. `design/brand/README.md`).
+Перегенерировать из корня:
 
 ```bash
-node apps/mobile/scripts/gen-assets.mjs
+pnpm brand:assets
 ```
+
+```bash
+node scripts/generate-brand-assets.mjs
+```
+
+Иконка приложения — официальная из пакета дизайнера (`#034378`, гора + «05»),
+adaptive-icon собран из maskable-версии со знаком в безопасной зоне, сплэш —
+белый логотип на бренд-синем.
 
 ## Сборка через EAS
 

@@ -1,8 +1,15 @@
-import type { Prisma, Listing, ListingPhoto, ListingPartCompat } from '@avto05/db';
 import type {
-  ListingDto as ListingDtoSchema,
-  ListingListItem as ListingListItemSchema,
-  ListingPhotoDto as ListingPhotoDtoSchema,
+  Prisma,
+  Listing,
+  ListingPartCompat,
+  ListingPhoto,
+  ListingPromotion,
+} from '@avto05/db';
+import {
+  activePromotions,
+  type ListingDto as ListingDtoSchema,
+  type ListingListItem as ListingListItemSchema,
+  type ListingPhotoDto as ListingPhotoDtoSchema,
 } from '@avto05/validators';
 import type { z } from 'zod';
 
@@ -12,9 +19,14 @@ export type ListingPhotoDto = z.infer<typeof ListingPhotoDtoSchema>;
 
 export type ListingWithPhotos = Listing & {
   photos: ListingPhoto[];
+  // [contract-change 2026-10-31] Обязательный include: маппер отдаёт только
+  // активные на момент ответа продвижения (until > now).
+  promotions: ListingPromotion[];
   // [track-W12] partCompat — опциональный include. Когда не загружен,
   // mapListingToDto не возвращает поле compatibleVehicles.
   partCompat?: ListingPartCompat[];
+  // Подтягивается только в карточке объявления; в списках не нужен.
+  generation?: { name: string } | null;
 };
 
 function decimalToString(value: Prisma.Decimal | string | number): string {
@@ -29,6 +41,16 @@ function isoOrNull(value: Date | null | undefined): string | null {
 
 function iso(value: Date): string {
   return value.toISOString();
+}
+
+// [contract-change 2026-10-31] В DTO попадают только действующие записи:
+// истёкшие promotion-строки хранятся в БД до уборки, но наружу не отдаются.
+// Порядок — по весу типа (URGENT → TOP → …), см. promotionRank.
+function mapPromotions(promotions: ListingPromotion[]): ListingDto['promotions'] {
+  return activePromotions(promotions).map(({ type, until }) => ({
+    type,
+    until: iso(until),
+  }));
 }
 
 export function mapPhoto(photo: ListingPhoto): ListingPhotoDto {
@@ -61,6 +83,7 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
     brandName: listing.brandName,
     modelId: listing.modelId,
     modelName: listing.modelName,
+    generationName: listing.generation?.name ?? undefined,
     generationId: listing.generationId ?? undefined,
     trimId: listing.trimId ?? undefined,
 
@@ -88,6 +111,7 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
     cityName: listing.cityName,
     lat: listing.lat ?? undefined,
     lng: listing.lng ?? undefined,
+    address: listing.address ?? undefined,
 
     contactPhone: undefined,
 
@@ -100,12 +124,9 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
     viewsCount: listing.viewsCount,
     favoritesCount: listing.favoritesCount,
     contactsCount: listing.contactsCount,
-    promotionType: listing.promotionType ?? null,
-    promotedUntil: isoOrNull(listing.promotedUntil),
+    promotions: mapPromotions(listing.promotions),
 
-    photos: [...listing.photos]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map(mapPhoto),
+    photos: [...listing.photos].sort((a, b) => a.sortOrder - b.sortOrder).map(mapPhoto),
 
     // [track-W12] Parts API.
     kind: listing.kind,
@@ -131,9 +152,7 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
   };
 }
 
-export function mapListingToListItem(
-  listing: ListingWithPhotos,
-): ListingListItem {
+export function mapListingToListItem(listing: ListingWithPhotos): ListingListItem {
   const cover = [...listing.photos].sort((a, b) => a.sortOrder - b.sortOrder)[0];
   return {
     id: listing.id,
@@ -146,13 +165,15 @@ export function mapListingToListItem(
     bodyType: listing.bodyType!,
     fuelType: listing.fuelType!,
     transmission: listing.transmission!,
+    engineVolume: listing.engineVolume ?? undefined,
+    enginePower: listing.enginePower ?? undefined,
     brandName: listing.brandName!,
     modelName: listing.modelName!,
     cityName: listing.cityName!,
     regionName: listing.regionName!,
     status: listing.status,
     publishedAt: isoOrNull(listing.publishedAt),
-    promotionType: listing.promotionType ?? null,
+    promotions: mapPromotions(listing.promotions),
     customsCleared: listing.customsCleared,
     vehicleAccounting: listing.vehicleAccounting,
     cover: cover ? mapPhoto(cover) : null,

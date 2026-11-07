@@ -12,7 +12,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 
 import { Public } from '../../common/auth/public.decorator.js';
 import {
@@ -20,9 +19,11 @@ import {
   type AuthenticatedUser,
 } from '../../common/decorators/current-user.decorator.js';
 import { zodPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 
 import { mapOrder, mapTariff } from './billing.mapper.js';
 import { OrdersService } from './orders.service.js';
+import { PromotionCreditsService } from './promotion-credits.service.js';
 import { TariffsService } from './tariffs.service.js';
 
 const CreateOrderPipe = zodPipe(CreateOrderRequest);
@@ -33,6 +34,7 @@ export class BillingController {
   constructor(
     private readonly tariffs: TariffsService,
     private readonly orders: OrdersService,
+    private readonly credits: PromotionCreditsService,
   ) {}
 
   @Public()
@@ -44,7 +46,7 @@ export class BillingController {
 
   @Post('orders')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
+  @RateLimit('billing')
   async createOrder(
     @CurrentUser() user: AuthenticatedUser,
     @Body(CreateOrderPipe) body: { tariffCode: string; listingId?: string },
@@ -54,6 +56,14 @@ export class BillingController {
       tariffCode: body.tariffCode,
       listingId: body.listingId,
     });
+  }
+
+  @Get('credits')
+  async myCredits(@CurrentUser() user: AuthenticatedUser) {
+    return {
+      balances: await this.credits.balances(user.id),
+      items: await this.credits.history(user.id),
+    };
   }
 
   @Get('orders/:id')

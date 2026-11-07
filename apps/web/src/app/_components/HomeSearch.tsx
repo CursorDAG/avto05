@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
+import { SearchSuggest } from '@/components/search/SearchSuggest';
 import { catalogApi } from '@/lib/api/catalog';
 
 interface HomeSearchProps {
@@ -17,7 +18,7 @@ interface HomeSearchProps {
 }
 
 const selectClass = cn(
-  'flex h-12 w-full min-w-0 items-center rounded-md border border-neutral-200 bg-white px-3 text-base text-neutral-900',
+  'h-12 w-full min-w-0 appearance-none rounded-md border border-neutral-200 bg-white px-3 text-base text-neutral-900',
   'transition-colors duration-micro',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
   'disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-400',
@@ -70,16 +71,20 @@ export function HomeSearch({
   }
 
   return (
-    <form
+    <div className="flex w-full flex-col gap-4">
+      {/* [smart-search] Основная строка ввода с подсказками: пользователь
+          выбирает марку/модель/город из списка, а не угадывает точное название. */}
+      <SearchSuggest placeholder={t('queryPlaceholder')} />
+      <form
       onSubmit={onSubmit}
       className={cn(
-        'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_auto]',
-        embedded ? 'p-0' : 'rounded-lg border border-neutral-200 bg-white p-4 shadow-sm',
+        'grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_auto]',
+        embedded ? 'p-0' : 'rounded-lg border border-neutral-200 bg-white p-5 shadow-sm sm:p-6',
       )}
       aria-label={t('searchCta')}
-    >
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-700">{t('regionLabel')}</span>
+      >
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium text-neutral-700">{t('regionLabel')}</span>
         <select
           className={selectClass}
           value={regionId}
@@ -94,8 +99,8 @@ export function HomeSearch({
         </select>
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-700">{t('brandLabel')}</span>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium text-neutral-700">{t('brandLabel')}</span>
         <select
           className={selectClass}
           value={brandId}
@@ -110,8 +115,8 @@ export function HomeSearch({
         </select>
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-700">{t('modelLabel')}</span>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium text-neutral-700">{t('modelLabel')}</span>
         <select
           className={selectClass}
           value={modelId}
@@ -128,11 +133,12 @@ export function HomeSearch({
       </label>
 
       <div className="flex items-end">
-        <Button type="submit" variant="primary" size="lg" className="h-12 w-full gap-2 lg:w-auto">
+        <Button type="submit" variant="primary" size="lg" className="h-12 w-full gap-2 lg:w-auto lg:px-8">
           <Search className="h-4 w-4" aria-hidden />
           {t('searchCta')}
         </Button>
       </div>
-    </form>
+      </form>
+    </div>
   );
 }

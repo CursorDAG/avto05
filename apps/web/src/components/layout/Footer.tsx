@@ -1,6 +1,9 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+
+import { publicEnv } from '@/lib/env';
 
 function VkIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -20,31 +23,75 @@ function TelegramIcon(props: React.SVGProps<SVGSVGElement>) {
 
 const YEAR = new Date().getFullYear();
 
-export function Footer() {
-  const t = useTranslations('footer');
+interface CatalogCategory {
+  id: string;
+  slug: string;
+}
+
+async function loadCategoryIds(): Promise<Record<string, string>> {
+  const apiBase = publicEnv.NEXT_PUBLIC_API_URL.replace(/\/$/, '').replace(
+    'http://localhost',
+    'http://127.0.0.1',
+  );
+  try {
+    const res = await fetch(`${apiBase}/catalog/categories`, {
+      headers: { accept: 'application/json' },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return {};
+    const data = (await res.json()) as { items?: CatalogCategory[] };
+    return Object.fromEntries((data.items ?? []).map((c) => [c.slug, c.id]));
+  } catch {
+    return {};
+  }
+}
+
+export async function Footer() {
+  const t = await getTranslations('footer');
+  const categoryIds = await loadCategoryIds();
+  const newCarsHref = categoryIds['cars-new']
+    ? `/search?categoryId=${categoryIds['cars-new']}`
+    : '/search';
+  const usedCarsHref = categoryIds['cars-used']
+    ? `/search?categoryId=${categoryIds['cars-used']}`
+    : '/search';
 
   return (
-    <footer className="border-t border-neutral-200 bg-neutral-50">
-      <div className="container-content py-10">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t border-neutral-200 bg-white">
+      <div className="container-content py-12">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1.2fr] lg:gap-10">
           {/* Column 1: About */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-neutral-500">
-              {t('column.aboutTitle')}
+            <Image
+              src="/logo-horizontal.png"
+              alt="Avto05.ru"
+              width={160}
+              height={44}
+              sizes="91px"
+              className="mb-4"
+              style={{ width: 91, height: 28 }}
+            />
+            <p className="max-w-sm text-sm leading-relaxed text-neutral-500">
+              {t('aboutText')}
+            </p>
+            <Link
+              href="/about"
+              className="mt-3 inline-block text-sm font-medium text-neutral-600 transition-colors hover:text-theme-blue-700"
+            >
+              {t('links.about')}
+            </Link>
+          </div>
+
+          {/* Column 2: Buyers */}
+          <div>
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-neutral-400">
+              {t('column.buyersTitle')}
             </h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="/about"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
-                >
-                  {t('links.about')}
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/rules"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.rules')}
                 </Link>
@@ -52,9 +99,17 @@ export function Footer() {
               <li>
                 <Link
                   href="/privacy"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.privacy')}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/contacts"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
+                >
+                  {t('links.contacts')}
                 </Link>
               </li>
             </ul>
@@ -62,22 +117,22 @@ export function Footer() {
 
           {/* Column 2: Categories */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-neutral-500">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-neutral-400">
               {t('column.categoriesTitle')}
             </h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="/search?categoryId=clw1catnewcarsfixedid01234"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  href={newCarsHref}
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.newCars')}
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/search?categoryId=jyox2e5d7rdl5wvhgnyeind6"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  href={usedCarsHref}
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.usedCars')}
                 </Link>
@@ -85,15 +140,15 @@ export function Footer() {
               <li>
                 <Link
                   href="/parts"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.parts')}
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/search?categoryId=dkmmr78huj9g98fvqux82pbk"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  href="/dismantlers"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.dismantling')}
                 </Link>
@@ -103,14 +158,14 @@ export function Footer() {
 
           {/* Column 3: Cities */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-neutral-500">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-neutral-400">
               {t('column.citiesTitle')}
             </h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
                   href="/search?regionIso=RU-DA"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   Махачкала
                 </Link>
@@ -118,7 +173,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/search?regionIso=RU-DA"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   Каспийск
                 </Link>
@@ -126,7 +181,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/search?regionIso=RU-DA"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   Дербент
                 </Link>
@@ -134,7 +189,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/search?regionIso=RU-DA"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   Хасавюрт
                 </Link>
@@ -142,7 +197,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/search?regionIso=RU-DA"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   Буйнакск
                 </Link>
@@ -152,27 +207,27 @@ export function Footer() {
 
           {/* Column 4: Contacts */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-neutral-500">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-neutral-400">
               {t('column.contactsTitle')}
             </h3>
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-2 text-neutral-600">
-                <Mail className="h-4 w-4 shrink-0 text-brand-red-500" aria-hidden />
+                <Mail className="h-4 w-4 shrink-0 text-theme-blue-600" aria-hidden />
                 <a
                   href="mailto:avto05@3k.su"
-                  className="transition-colors hover:text-brand-red-500"
+                  className="transition-colors hover:text-theme-blue-700"
                 >
                   avto05@3k.su
                 </a>
               </li>
               <li className="flex items-center gap-2 text-neutral-600">
-                <Phone className="h-4 w-4 shrink-0 text-brand-red-500" aria-hidden />
-                <a href="tel:+78722000000" className="transition-colors hover:text-brand-red-500">
+                <Phone className="h-4 w-4 shrink-0 text-theme-blue-600" aria-hidden />
+                <a href="tel:+78722000000" className="transition-colors hover:text-theme-blue-700">
                   +7 (8722) 00-00-00
                 </a>
               </li>
               <li className="flex items-start gap-2 text-neutral-600">
-                <MapPin className="h-4 w-4 shrink-0 text-brand-red-500" aria-hidden />
+                <MapPin className="h-4 w-4 shrink-0 text-theme-blue-600" aria-hidden />
                 <span>
                   г. Махачкала
                   <br />
@@ -185,7 +240,7 @@ export function Footer() {
                 href="https://vk.com/avto05"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-neutral-500 transition-colors hover:text-brand-red-500"
+                className="text-neutral-500 transition-colors hover:text-theme-blue-700"
                 aria-label="VK"
               >
                 <VkIcon className="h-5 w-5" />
@@ -194,7 +249,7 @@ export function Footer() {
                 href="https://t.me/avto05"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-neutral-500 transition-colors hover:text-brand-red-500"
+                className="text-neutral-500 transition-colors hover:text-theme-blue-700"
                 aria-label="Telegram"
               >
                 <TelegramIcon className="h-5 w-5" />
@@ -211,7 +266,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/legal/cookies"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.cookies')}
                 </Link>
@@ -219,7 +274,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/contacts"
-                  className="text-neutral-600 transition-colors hover:text-brand-red-500"
+                  className="text-neutral-600 transition-colors hover:text-theme-blue-700"
                 >
                   {t('links.contacts')}
                 </Link>

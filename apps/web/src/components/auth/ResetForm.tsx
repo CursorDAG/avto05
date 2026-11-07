@@ -94,17 +94,23 @@ export function ResetForm({ token }: { token: string | null }) {
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
           <input type="hidden" {...register('token')} />
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-700">{t('newPassword')}</span>
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="reset-password" className="text-neutral-700">
+              {t('newPassword')}
+            </label>
             <PasswordInput
+              id="reset-password"
               autoComplete="new-password"
               invalid={!!errors.newPassword}
               {...register('newPassword')}
             />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-700">{t('confirmPassword')}</span>
+          </div>
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="reset-password-confirm" className="text-neutral-700">
+              {t('confirmPassword')}
+            </label>
             <PasswordInput
+              id="reset-password-confirm"
               autoComplete="new-password"
               invalid={!!errors.confirmPassword}
               {...register('confirmPassword')}
@@ -112,7 +118,7 @@ export function ResetForm({ token }: { token: string | null }) {
             {errors.confirmPassword?.message === 'mismatch' ? (
               <span className="text-xs text-danger">{t('passwordsMismatch')}</span>
             ) : null}
-          </label>
+          </div>
           {serverError ? (
             <p role="alert" className="rounded-sm bg-danger/10 p-2 text-sm text-danger">
               {serverError}

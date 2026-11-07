@@ -1,0 +1,20 @@
+
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(path.join(here, '..', 'apps', 'web', 'package.json'));
+const { chromium } = require('@playwright/test');
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await page.goto('file:///' + here.replace(/\\/g, '/') + '/index.html', { waitUntil: 'load' });
+await page.evaluate(() => document.fonts && document.fonts.ready);
+await page.waitForTimeout(700);
+await page.screenshot({ path: path.join(here, 'shots', 'gallery-1440.png'), fullPage: true });
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await mobile.goto('file:///' + here.replace(/\\/g, '/') + '/index.html', { waitUntil: 'load' });
+await mobile.evaluate(() => document.fonts && document.fonts.ready);
+await mobile.waitForTimeout(700);
+await mobile.screenshot({ path: path.join(here, 'shots', 'gallery-390.png'), fullPage: true });
+console.log('gallery shots done');
+await browser.close();

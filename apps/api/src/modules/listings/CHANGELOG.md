@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+### [contract-change 2026-10-31] Независимые продвижения (ListingPromotion)
+
+- Убрано единственное поле `Listing.promotionType/promotedUntil` — вместо него
+  таблица `ListingPromotion` (`listingId + type + until`, уникальность по
+  `(listingId, type)`). «Срочно» и «ТОП» теперь могут быть активны
+  одновременно; применение одного типа не отменяет другой, повторное
+  применение того же типа продлевает срок. Миграция
+  `20261031224000_listing_promotions` переносит legacy-значения и дропает
+  колонки.
+- `ListingDto`/`ListingListItem` отдают `promotions: Array<{type, until}>`
+  (только активные, сорт по весу). Все выборки листингов подтягивают
+  `promotions: true`.
+- `POST /listings/:id/apply-credit` использует общий `mergePromotions` из
+  `@avto05/validators`: бонусный кредит списывается только за свой тип и
+  больше не перезаписывает чужое продвижение.
+- Payload `listing.promotion-changed` — `{ listingId, promotions[], reason, action? }`.
+
 ### Q1 — Upgrade `GET /listings/:id/similar` до weighted content-based scoring
 
 Non-breaking улучшение C5 (алгоритм + опциональные поля ответа). Публичный
@@ -19,7 +36,7 @@ Non-breaking улучшение C5 (алгоритм + опциональные 
   - price ratio [0.8..1.2] → +30, [0.6..1.4] → +15 (bins взаимоисключающие),
   - same region → +15,
   - self или не-`PUBLISHED` кандидат → -1000.
-  Табличные unit-тесты — `__tests__/similar.scoring.spec.ts` (13 кейсов).
+    Табличные unit-тесты — `__tests__/similar.scoring.spec.ts` (13 кейсов).
 - `similar.service.ts` переписан:
   - Выборка Prisma `findMany` по `categoryId + brandId + status=PUBLISHED + deletedAt null + id != seedId`, `take 50`, `orderBy publishedAt desc` — пул кандидатов.
   - In-memory scoring + сортировка по `compareByScoreDesc` с детерминированным тай-брейком по id, затем `slice(0, limit)`.
@@ -38,6 +55,7 @@ Non-breaking улучшение C5 (алгоритм + опциональные 
 ### Контракт
 
 Non-breaking:
+
 - `items`, `page` сохранены,
 - `score` на item — **optional** (клиенты без schema-check игнорируют),
 - `cached`, `generatedAt` — **optional**.
@@ -47,7 +65,6 @@ Non-breaking:
 — optional с default `12`, прежние вызовы без query продолжают работать).
 
 ### C5 — `GET /listings/:id/similar`
-
 
 - `similar.service.ts` — три каскадных шага деградации поиска:
   1. `brandId + modelId + year±2 + regionId`,
@@ -118,7 +135,6 @@ worker: `LISTING_PHOTO_DHASH_DUP_THRESHOLD`, `LISTING_EXPIRY_DAYS`.
   публичный read настраиваются через `PutBucketCors` / Terraform или
   через CDN-edge (S3 origin закрыт).
 
-
 - Новый модуль `apps/api/src/modules/storage/` со `S3Service` (AWS SDK v3,
   совместим с MinIO, `forcePathStyle=true` по умолчанию).
 - `ListingPhotosController` — `POST /listings/:id/photos/upload-url`,
@@ -133,7 +149,7 @@ worker: `LISTING_PHOTO_DHASH_DUP_THRESHOLD`, `LISTING_EXPIRY_DAYS`.
   - проверка `fileKey` начинается с `listings/{listingId}/photos/`
     (защита от cross-listing подмены),
   - запись `ListingPhoto` (placeholder url=originalKey, dimensions=0)
-    + аудит-запись + enqueue job в очередь `listing.image`.
+    - аудит-запись + enqueue job в очередь `listing.image`.
 - Reorder: транзакционный `update` с проверкой, что все `orderedIds`
   принадлежат этому listing и покрывают весь набор фото.
 - Лимит 30 фото на объявление; превышение — `409 Conflict`.

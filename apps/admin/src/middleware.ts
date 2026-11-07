@@ -80,14 +80,14 @@ function refreshOnce(
 
 export async function middleware(request: NextRequest) {
   const cookieName = serverEnv().ADMIN_SESSION_COOKIE;
-  const session = decodeSession(request.cookies.get(cookieName)?.value);
+  const session = await decodeSession(request.cookies.get(cookieName)?.value);
   if (!session || session.accessTokenExpiresAt - Date.now() > REFRESH_LEEWAY_MS) {
     return NextResponse.next();
   }
 
   const next = await refreshOnce(session, request.headers.get('x-forwarded-for'));
   if (next) {
-    const value = encodeSession(next);
+    const value = await encodeSession(next);
     request.cookies.set(cookieName, value);
     const response = NextResponse.next({ request: { headers: request.headers } });
     response.cookies.set(cookieName, value, sessionCookieOptions());

@@ -51,13 +51,17 @@ services:
     volumes:
       - meili-data:/meili_data
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:7700/health']
+      # busybox wget резолвит localhost в ::1, а Meili слушает только IPv4 —
+      # с localhost проверка не проходит никогда (та же правка, что в prod.yml).
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:7700/health']
       interval: 5s
       timeout: 3s
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    # MinIO снял образы с Docker Hub и закрыл анонимный pull в quay.io (401),
+    # поэтому берём те же релизы из зеркала OpenEBS — тег фиксирован, не latest.
+    image: openebs/minio:RELEASE.2024-12-18T13-15-44Z
     container_name: avto05-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -77,7 +81,7 @@ services:
       retries: 10
 
   minio-init:
-    image: minio/mc:latest
+    image: openebs/mc:RELEASE.2024-11-21T17-21-54Z
     container_name: avto05-minio-init
     depends_on:
       minio:

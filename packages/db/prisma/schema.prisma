@@ -109,6 +109,13 @@ enum PromotionType {
   HIGHLIGHT
   TOP
   PREMIUM
+  // [contract-change 2026-10-29] Платное «Срочно»: таймер на карточке.
+  URGENT
+}
+
+enum PromotionCreditSource {
+  SIGNUP_BONUS
+  ADMIN_GRANT
 }
 
 enum PtsType {
@@ -224,6 +231,13 @@ model User {
   region          String?
   city            String?
   lastSeenAt      DateTime?
+  // [mfa] TOTP-секрет шифруется (AES-256-GCM, ключ — MFA_SECRET_KEY).
+  // mfaEnabledAt = null при незавершённой настройке; recovery-коды хранятся
+  // только хешами (sha256), mfaLastStep защищает от повторного использования кода.
+  mfaSecretEnc      String?
+  mfaEnabledAt      DateTime?
+  mfaRecoveryHashes String[]  @default([])
+  mfaLastStep       Int?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   deletedAt       DateTime?
@@ -253,6 +267,8 @@ model User {
   adminActions           AdminAction[]
   adminConfigUpdates     AdminConfig[]
   listingViews           ListingView[]
+  promotionCredits       PromotionCredit[]       @relation("UserPromotionCredits")
+  grantedPromotionCredits PromotionCredit[]      @relation("GrantedPromotionCredits")
 }
 
 model RefreshToken {
@@ -541,6 +557,10 @@ model Listing {
   cityName   String
   lat        Float?
   lng        Float?
+  // [contract-change 2026-10-31] Адрес/ориентир объявления — свободный текст.
+  // Нужен, чтобы карта показывала реальное место, а не центр региона: у
+  // большинства объявлений нет координат (геокодер не подключён).
+  address    String?
 
   attributes Json
 
@@ -559,8 +579,9 @@ model Listing {
   fraudScore    Float?
   duplicateOfId String?
 
-  promotionType PromotionType?
-  promotedUntil DateTime?
+  // [contract-change 2026-10-31] Независимые продвижения объявления:
+  // «Срочно» и «ТОП» могут действовать одновременно, у каждого свой срок.
+  promotions ListingPromotion[]
 
   // [track-W11] Parts foundation — аддитивные поля.
   kind             ListingKind      @default(VEHICLE)
@@ -599,10 +620,33 @@ model Listing {
   @@index([regionId, status])
   @@index([authorId, status])
   @@index([cityId, status])
-  @@index([promotionType, promotedUntil])
   @@index([kind, status, publishedAt])
   @@index([partNumber])
   @@index([kind, partCategorySlug, status])
+  @@index([vin])
+  // [perf] Сортировки публичной выдачи: без них Postgres сортирует всё в памяти.
+  @@index([status, price])
+  @@index([status, mileage])
+  @@index([status, year])
+}
+
+// [contract-change 2026-10-31] Активные продвижения объявления.
+// Раньше Listing хранил одну «ступень» (promotionType/promotedUntil), поэтому
+// «Срочно» и «ТОП» не могли действовать одновременно. Теперь каждое
+// продвижение — отдельная запись со своим сроком: набор типов не ограничен,
+// повторное применение того же типа продлевает until (остаток + длительность).
+model ListingPromotion {
+  id        String        @id @default(cuid(2))
+  listingId String
+  type      PromotionType
+  until     DateTime
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, type])
+  @@index([type, until])
+  @@index([until])
 }
 
 model ListingPhoto {
@@ -833,6 +877,24 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status])
+}
+
+model PromotionCredit {
+  id          String                 @id @default(cuid(2))
+  userId      String
+  type        PromotionType
+  quantity    Int                    @default(1)
+  source      PromotionCreditSource  @default(ADMIN_GRANT)
+  note        String?
+  expiresAt   DateTime?
+  createdById String?
+  createdAt   DateTime               @default(now())
+
+  user      User  @relation("UserPromotionCredits", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("GrantedPromotionCredits", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([userId, type, expiresAt])
+  @@index([createdAt])
 }
 
 model PaymentEvent {

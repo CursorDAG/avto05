@@ -97,15 +97,18 @@ export function RegisterForm() {
             <span className="text-neutral-700">{t('name')}</span>
             <Input autoComplete="name" invalid={!!errors.name} {...register('name')} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-700">{t('password')}</span>
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="register-password" className="text-neutral-700">
+              {t('password')}
+            </label>
             <PasswordInput
+              id="register-password"
               autoComplete="new-password"
               invalid={!!errors.password}
               {...register('password')}
             />
             <span className="text-xs text-neutral-500">{t('passwordHint')}</span>
-          </label>
+          </div>
           <CaptchaWidget
             apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
             resetKey={captchaResetKey}

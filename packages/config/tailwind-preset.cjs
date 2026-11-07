@@ -5,6 +5,22 @@
  * Правило проекта: arbitrary values (`bg-[#abc]`) запрещены — используйте только эти токены.
  */
 
+// [brand] Акцент живёт в CSS-переменных, а не в хексах: палитра переключается
+// атрибутом data-brand на <html> (см. globals.css приложений и preview в layout).
+// brand.accent — новое имя, brand.red оставлен алиасом: в коде ~230 старых классов.
+const brandAccent = {
+  50: 'rgb(var(--brand-50) / <alpha-value>)',
+  100: 'rgb(var(--brand-100) / <alpha-value>)',
+  200: 'rgb(var(--brand-200) / <alpha-value>)',
+  300: 'rgb(var(--brand-300) / <alpha-value>)',
+  400: 'rgb(var(--brand-400) / <alpha-value>)',
+  500: 'rgb(var(--brand-500) / <alpha-value>)',
+  600: 'rgb(var(--brand-600) / <alpha-value>)',
+  700: 'rgb(var(--brand-700) / <alpha-value>)',
+  800: 'rgb(var(--brand-800) / <alpha-value>)',
+  900: 'rgb(var(--brand-900) / <alpha-value>)',
+};
+
 /** @type {import('tailwindcss').Config} */
 const preset = {
   content: [],
@@ -24,16 +40,8 @@ const preset = {
       black: '#000000',
 
       brand: {
-        red: {
-          50: '#FFF1F2',
-          100: '#FFE0E3',
-          200: '#FFC2C8',
-          400: '#F36571',
-          500: '#E11D2B',
-          600: '#C8121F',
-          700: '#A30D18',
-          900: '#4F0710',
-        },
+        accent: brandAccent,
+        red: brandAccent,
         silver: {
           50: '#F7F8FA',
           100: '#EDEFF3',
@@ -48,18 +56,60 @@ const preset = {
         },
       },
 
+      // Альтернативная тема (цвета из нового логотипа)
+      theme: {
+        blue: {
+          50: '#E6F3FB',
+          100: '#CCE7F7',
+          200: '#99CFEF',
+          300: '#66B7E7',
+          400: '#339FDF',
+          500: '#0B6AB7', // основной синий из логотипа
+          600: '#095591',
+          700: '#07406C',
+          800: '#052A48',
+          900: '#021524',
+        },
+        red: {
+          50: '#FCE7E9',
+          100: '#F9CFD3',
+          200: '#F39FA7',
+          300: '#ED6F7B',
+          400: '#E73F4F',
+          500: '#C8102E', // основной красный из логотипа
+          600: '#A00D25',
+          700: '#780A1C',
+          800: '#500712',
+          900: '#280309',
+        },
+        green: {
+          50: '#E6F5EC',
+          100: '#CCEBD9',
+          200: '#99D7B3',
+          300: '#66C38D',
+          400: '#33AF67',
+          500: '#00843D', // основной зелёный из логотипа
+          600: '#006A31',
+          700: '#004F25',
+          800: '#003518',
+          900: '#001A0C',
+        },
+      },
+
+      // Нейтрали тоже в переменных: тёплая «бумажная» шкала в новой теме,
+      // холодная slate — в классической (?brand=classic).
       neutral: {
         0: '#FFFFFF',
-        50: '#F8FAFC',
-        100: '#F1F5F9',
-        200: '#E2E8F0',
-        300: '#CBD5E1',
-        400: '#94A3B8',
-        500: '#64748B',
-        600: '#475569',
-        700: '#334155',
-        800: '#1E293B',
-        900: '#0F172A',
+        50: 'rgb(var(--neutral-50) / <alpha-value>)',
+        100: 'rgb(var(--neutral-100) / <alpha-value>)',
+        200: 'rgb(var(--neutral-200) / <alpha-value>)',
+        300: 'rgb(var(--neutral-300) / <alpha-value>)',
+        400: 'rgb(var(--neutral-400) / <alpha-value>)',
+        500: 'rgb(var(--neutral-500) / <alpha-value>)',
+        600: 'rgb(var(--neutral-600) / <alpha-value>)',
+        700: 'rgb(var(--neutral-700) / <alpha-value>)',
+        800: 'rgb(var(--neutral-800) / <alpha-value>)',
+        900: 'rgb(var(--neutral-900) / <alpha-value>)',
       },
 
       // Шкалы взяты из Tailwind emerald/amber/red/blue, чтобы замена классов дефолтной палитры
@@ -122,6 +172,9 @@ const preset = {
     // Сверх 4px-сетки — только шаги с устойчивым назначением: 0.5/1.5/2.5 — отступы пилюль,
     // бейджей и чипов и узкие gap у иконок; 9 — высота компактных контролов (инпуты админки,
     // круглые icon-кнопки); 72 — ширина колонки фильтров/сайдбара и max-h выпадающих списков.
+    // [contract-change 2026-10-30] Добавлены стандартные шаги, которые код уже
+    // использовал, но они молча не применялись (логотип 28px, кнопки 44px,
+    // полосы 56px, QR 112–192px). Без них Tailwind выкидывал классы целиком.
     spacing: {
       0: '0px',
       0.5: '2px',
@@ -130,17 +183,29 @@ const preset = {
       2: '8px',
       2.5: '10px',
       3: '12px',
+      3.5: '14px',
       4: '16px',
       5: '20px',
       6: '24px',
+      5.5: '22px', // иконки категорий, +40% к прежним 16px
+      7: '28px',
       8: '32px',
+      8.5: '34px', // иконки категорий, +40% к прежним 24px
       9: '36px',
       10: '40px',
+      11: '44px',
       12: '48px',
+      14: '56px',
       16: '64px',
       20: '80px',
       24: '96px',
+      28: '112px',
+      32: '128px',
+      40: '160px',
+      44: '176px',
+      48: '192px',
       72: '288px',
+      80: '320px',
       px: '1px',
     },
 
@@ -153,13 +218,14 @@ const preset = {
       full: '9999px',
     },
 
+    // Тени тёплые в новой теме (--shadow-rgb) и холодные в классической.
     boxShadow: {
       none: 'none',
-      xs: '0 1px 2px rgba(15,23,42,0.04)',
-      sm: '0 2px 4px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04)',
-      md: '0 6px 16px rgba(15,23,42,0.08)',
-      lg: '0 12px 32px rgba(15,23,42,0.10)',
-      red: '0 8px 24px rgba(225,29,43,0.25)',
+      xs: '0 1px 2px rgb(var(--shadow-rgb) / 0.04)',
+      sm: '0 2px 4px rgb(var(--shadow-rgb) / 0.06), 0 1px 2px rgb(var(--shadow-rgb) / 0.04)',
+      md: '0 6px 16px rgb(var(--shadow-rgb) / 0.08)',
+      lg: '0 12px 32px rgb(var(--shadow-rgb) / 0.10)',
+      red: '0 8px 24px rgb(var(--brand-500) / 0.25)',
     },
 
     fontFamily: {
@@ -197,6 +263,15 @@ const preset = {
     extend: {
       backgroundImage: {
         'silver-gradient': 'linear-gradient(135deg, #EDEFF3 0%, #C0C5CC 50%, #8E96A2 100%)',
+        // Градиенты темы: значения в CSS-переменных, чтобы классический режим
+        // возвращал плоские поверхности (?brand=classic).
+        'brand-gradient': 'var(--brand-gradient)',
+        'brand-gradient-hover': 'var(--brand-gradient-hover)',
+        'accent-scarlet': 'var(--accent-scarlet)',
+        'accent-emerald': 'var(--accent-emerald)',
+        'accent-sky': 'var(--accent-sky)',
+        'accent-lime': 'var(--accent-lime)',
+        'hero-sky': 'var(--hero-sky)',
       },
       transitionDuration: {
         micro: '120ms',
@@ -211,7 +286,7 @@ const preset = {
         content: '1280px',
       },
       ringColor: {
-        focus: '#E11D2B',
+        focus: 'rgb(var(--brand-500))',
       },
       ringOffsetWidth: {
         focus: '2px',

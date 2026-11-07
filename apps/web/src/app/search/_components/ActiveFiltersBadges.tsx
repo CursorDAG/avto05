@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import type { SearchFilters } from '../_lib/filters';
 
+import { formatVolume } from '@/lib/format-engine';
+
 interface ActiveFiltersBadgesProps {
   filters: SearchFilters;
   regions: RegionDto[];
@@ -92,6 +94,25 @@ export function ActiveFiltersBadges({
       key: 'mileage',
       label: `${t('mileage')}: ${a || '…'}–${b || '…'} км`,
       onClear: () => clear({ mileageFrom: undefined, mileageTo: undefined }),
+    });
+  }
+  if (filters.engineVolumeFrom !== undefined || filters.engineVolumeTo !== undefined) {
+    const a =
+      filters.engineVolumeFrom !== undefined ? formatVolume(filters.engineVolumeFrom) : '';
+    const b = filters.engineVolumeTo !== undefined ? formatVolume(filters.engineVolumeTo) : '';
+    chips.push({
+      key: 'engine-volume',
+      label: `${t('engineVolume')}: ${a || '…'}–${b || '…'} л`,
+      onClear: () => clear({ engineVolumeFrom: undefined, engineVolumeTo: undefined }),
+    });
+  }
+  if (filters.enginePowerFrom !== undefined || filters.enginePowerTo !== undefined) {
+    const a = filters.enginePowerFrom !== undefined ? formatNumber(filters.enginePowerFrom) : '';
+    const b = filters.enginePowerTo !== undefined ? formatNumber(filters.enginePowerTo) : '';
+    chips.push({
+      key: 'engine-power',
+      label: `${t('enginePower')}: ${a || '…'}–${b || '…'} л.с.`,
+      onClear: () => clear({ enginePowerFrom: undefined, enginePowerTo: undefined }),
     });
   }
   for (const v of filters.bodyType ?? []) {

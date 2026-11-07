@@ -1,4 +1,5 @@
 import { type PrismaClient, type Tariff } from '@avto05/db';
+import type { ListingPromotionChangedPayload } from '@avto05/types';
 import type { TariffFeatures } from '@avto05/validators';
 import { Inject, Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
@@ -11,12 +12,7 @@ import { BILLING_QUEUES } from './billing.constants.js';
 
 type Features = z.infer<typeof TariffFeatures>;
 
-interface PromotionChangedPayload {
-  listingId: string;
-  promotionType: 'BOOST' | 'HIGHLIGHT' | 'TOP' | 'PREMIUM' | null;
-  promotedUntil: string | null;
-  reason: 'PAID' | 'EXPIRED' | 'REFUNDED';
-}
+type PromotionChangedPayload = ListingPromotionChangedPayload;
 
 interface PaymentAppliedPayload {
   orderId: string;
@@ -45,24 +41,22 @@ export class BillingEventsService {
   }
 
   async enqueuePaymentApplied(orderId: string): Promise<void> {
-    await this.paymentApplied.add(
-      'apply',
-      { orderId },
-      { jobId: `apply-${orderId}` },
-    );
+    await this.paymentApplied.add('apply', { orderId }, { jobId: `apply-${orderId}` });
   }
 
   async emitPromotionChanged(payload: PromotionChangedPayload): Promise<void> {
+    // BullMQ запрещает ':' в кастомном jobId (это разделитель имени очереди),
+    // а ISO-строка until содержит двоеточия — поэтому в ключ идёт epoch-ms.
+    const snapshot = payload.promotions
+      .map((promotion) => `${promotion.type}-${Date.parse(promotion.until)}`)
+      .join('_');
     await this.listingPromotionChanged.add('changed', payload, {
-      jobId: `promo-${payload.listingId}-${payload.promotedUntil ?? 'null'}`,
+      jobId: `promo-${payload.listingId}-${payload.reason}-${snapshot || 'none'}`,
     });
   }
 
   async onShutdown(): Promise<void> {
-    await Promise.all([
-      this.paymentApplied.close(),
-      this.listingPromotionChanged.close(),
-    ]);
+    await Promise.all([this.paymentApplied.close(), this.listingPromotionChanged.close()]);
   }
 }
 

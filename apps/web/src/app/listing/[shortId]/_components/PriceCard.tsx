@@ -1,10 +1,12 @@
 'use client';
 
-import { Copy, Heart, Loader2, MessageCircle, Phone, Share2 } from 'lucide-react';
+import { Copy, Loader2, MessageCircle, Phone, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { HeartIcon } from '@/components/favorites/HeartIcon';
 import { listingsApi, type ContactRevealResult } from '@/lib/api/listings';
+import { getFavorites, subscribeFavorites, toggleFavorite } from '@/lib/favorites';
 
 interface PriceCardProps {
   listingShortId: string;
@@ -43,6 +45,12 @@ export function PriceCard({
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [favorite, setFavorite] = useState(false);
   const [shareToast, setShareToast] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setFavorite(getFavorites().includes(listingShortId));
+    sync();
+    return subscribeFavorites(sync);
+  }, [listingShortId]);
 
   async function onShare(): Promise<void> {
     try {
@@ -91,7 +99,7 @@ export function PriceCard({
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
       <p className="text-3xl font-bold text-neutral-900 tnum">{formatPrice(price, currency)}</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -140,7 +148,7 @@ export function PriceCard({
             onClick={onReveal}
             disabled={revealing}
             aria-busy={revealing}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-red-500 px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+            className="btn-shine inline-flex items-center justify-center gap-2 rounded-md bg-brand-red-500 px-4 py-3 text-base font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-red-600 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {revealing ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
@@ -168,15 +176,15 @@ export function PriceCard({
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setFavorite((f) => !f)}
+            onClick={() => toggleFavorite(listingShortId)}
             aria-pressed={favorite}
             className={`inline-flex flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 ${
               favorite
-                ? 'border-brand-red-500 bg-brand-red-50 text-brand-red-700'
+                ? 'border-brand-accent-500 bg-brand-accent-50 text-brand-accent-700'
                 : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'
             }`}
           >
-            <Heart className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} aria-hidden />
+            <HeartIcon filled={favorite} className="h-4 w-4" />
             {favorite ? t('favoriteAdded') : t('favorite')}
           </button>
 

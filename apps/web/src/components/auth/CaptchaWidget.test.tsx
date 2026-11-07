@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 const API = 'http://localhost:4000/v1';
 const fetchMock = vi.mocked(globalThis.fetch);
+const READY_HINT = 'Перетащите фрагмент на картинке или потяните ползунок вправо';
 
 function jsonResponse(status: number, body: unknown): Promise<Response> {
   return Promise.resolve(
@@ -32,6 +33,28 @@ async function renderReady(): Promise<{ widget: HTMLElement; slider: HTMLElement
   return { widget, slider: screen.getByRole('slider', { name: /положение фрагмента/i }), onToken };
 }
 
+function stageOf(widget: HTMLElement): HTMLElement {
+  const stage = widget.querySelector<HTMLElement>('[data-testid="captcha-stage"]');
+  if (!stage) throw new Error('captcha_stage_not_found');
+  return stage;
+}
+
+function mockStageWidth(stage: HTMLElement, width = 320): void {
+  vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, 160));
+}
+
+type DragEventType = 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel';
+
+// jsdom не реализует PointerEvent, поэтому координаты и pointerId кладём в MouseEvent:
+// React синтезирует pointer-событие по типу нативного события.
+function firePointer(target: HTMLElement, type: DragEventType, clientX: number): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 });
+  Object.defineProperty(event, 'pointerId', { value: 1 });
+  Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+  Object.defineProperty(event, 'isPrimary', { value: true });
+  fireEvent(target, event);
+}
+
 beforeEach(() => {
   fetchMock.mockClear();
 });
@@ -47,7 +70,10 @@ describe('CaptchaWidget', () => {
     expect(slider).toHaveAttribute('aria-disabled', 'false');
     expect(widget.querySelector('[data-target]')).toBeNull();
     expect(widget.innerHTML).not.toMatch(/target/i);
-    expect(screen.getByText('Потяните ползунок вправо')).toBeInTheDocument();
+    expect(screen.getByText(READY_HINT)).toBeInTheDocument();
+    expect(widget.querySelector('.captcha-widget__hint')).toHaveTextContent(
+      'Перетащите фрагмент на картинке или сдвиньте ползунок',
+    );
   });
 
   it('Enter отправляет позицию на проверку и передаёт одноразовый токен форме', async () => {
@@ -147,5 +173,81 @@ describe('CaptchaWidget', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(onToken).not.toHaveBeenCalledWith('stale-token');
     expect(widget).toHaveAttribute('data-state', 'ready');
+  });
+
+  it('перетаскивание фрагмента по картинке двигает его и отправляет verify', async () => {
+    const { widget } = await renderReady();
+    const stage = stageOf(widget);
+    mockStageWidth(stage);
+    firePointer(stage, 'pointerdown', 100);
+    expect(stage).toHaveAttribute('data-dragging', 'true');
+    firePointer(stage, 'pointermove', 160);
+    firePointer(stage, 'pointermove', 231);
+    firePointer(stage, 'pointerup', 231);
+    // Повторный pointerup не должен запустить вторую проверку.
+    firePointer(stage, 'pointerup', 231);
+    await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
+    expect(verifyBodies()).toEqual([{ id: 'test-challenge-id-0001', x: 131 }]);
+    expect(stage).not.toHaveAttribute('data-dragging', 'true');
+  });
+
+  it('не отправляет verify, если drag не сдвинул фрагмент', async () => {
+    const { widget } = await renderReady();
+    const stage = stageOf(widget);
+    mockStageWidth(stage);
+    firePointer(stage, 'pointerdown', 100);
+    firePointer(stage, 'pointerup', 100);
+    expect(verifyBodies()).toHaveLength(0);
+    expect(widget).toHaveAttribute('data-state', 'ready');
+    expect(screen.getByText(READY_HINT)).toBeInTheDocument();
+  });
+
+  it('drag не выводит фрагмент за правую границу картинки', async () => {
+    const { widget } = await renderReady();
+    const stage = stageOf(widget);
+    mockStageWidth(stage);
+    firePointer(stage, 'pointerdown', 50);
+    firePointer(stage, 'pointermove', 5000);
+    firePointer(stage, 'pointerup', 5000);
+    await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
+    expect(verifyBodies()).toEqual([{ id: 'test-challenge-id-0001', x: 248 }]);
+  });
+
+  it('drag продолжает позицию ползунка и пересчитывает смещение по ширине сцены', async () => {
+    const { widget, slider } = await renderReady();
+    const stage = stageOf(widget);
+    mockStageWidth(stage, 640);
+    fireEvent.change(slider, { target: { value: '100' } });
+    firePointer(stage, 'pointerdown', 300);
+    firePointer(stage, 'pointermove', 400);
+    firePointer(stage, 'pointerup', 400);
+    await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
+    expect(verifyBodies()).toEqual([{ id: 'test-challenge-id-0001', x: 150 }]);
+  });
+
+  it('игнорирует drag, пока другая проверка уже выполняется', async () => {
+    const { widget, slider } = await renderReady();
+    let release: (value: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    fireEvent.change(slider, { target: { value: '40' } });
+    fireEvent.keyDown(slider, { key: 'Enter' });
+    await waitFor(() => expect(widget).toHaveAttribute('data-state', 'checking'));
+    const stage = stageOf(widget);
+    mockStageWidth(stage);
+    firePointer(stage, 'pointerdown', 10);
+    firePointer(stage, 'pointermove', 150);
+    firePointer(stage, 'pointerup', 150);
+    expect(verifyBodies()).toHaveLength(1);
+    release(
+      new Response(JSON.stringify({ token: 'test-captcha-token', expiresIn: 300 }), {
+        status: 200,
+      }),
+    );
+    await waitFor(() => expect(widget).toHaveAttribute('data-state', 'valid'));
   });
 });

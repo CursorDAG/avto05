@@ -48,11 +48,15 @@ function hsl(h: number, s: number, l: number): string {
   return `hsl(${h}, ${s}%, ${l}%)`;
 }
 
+// Сцена — в брендовых тонах (синий логотипа, горный зелёный, бирюза): раньше
+// hue был случайным по всему кругу, и капча выбивалась из палитры сайта.
+const BRAND_HUES = [205, 196, 186, 154, 142] as const;
+
 function sceneSvg(): string {
-  const hue = randomInt(0, 360);
+  const hue = (BRAND_HUES[randomInt(0, BRAND_HUES.length)]! + randomInt(-12, 13) + 360) % 360;
   const shapes: string[] = [];
   for (let i = 0; i < 16; i++) {
-    const h = (hue + randomInt(-70, 71) + 360) % 360;
+    const h = (hue + randomInt(-35, 36) + 360) % 360;
     const fill = hsl(h, randomInt(35, 75), randomInt(35, 72));
     const opacity = (randomInt(30, 80) / 100).toFixed(2);
     const x = randomInt(-20, PUZZLE_WIDTH + 20);
@@ -77,7 +81,7 @@ function sceneSvg(): string {
     }
   }
   for (let i = 0; i < 5; i++) {
-    const stroke = hsl((hue + randomInt(0, 360)) % 360, 40, randomInt(25, 85));
+    const stroke = hsl((hue + randomInt(-55, 56) + 360) % 360, 40, randomInt(25, 85));
     const y0 = randomInt(0, PUZZLE_HEIGHT);
     const y1 = randomInt(0, PUZZLE_HEIGHT);
     shapes.push(
@@ -91,7 +95,7 @@ function sceneSvg(): string {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PUZZLE_WIDTH}" height="${PUZZLE_HEIGHT}" viewBox="0 0 ${PUZZLE_WIDTH} ${PUZZLE_HEIGHT}">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="${hsl(hue, 55, 62)}"/><stop offset="1" stop-color="${hsl((hue + randomInt(60, 160)) % 360, 50, 45)}"/>
+<stop offset="0" stop-color="${hsl(hue, 55, 62)}"/><stop offset="1" stop-color="${hsl((hue + randomInt(20, 70)) % 360, 50, 45)}"/>
 </linearGradient></defs>
 <rect width="${PUZZLE_WIDTH}" height="${PUZZLE_HEIGHT}" fill="url(#g)"/>
 ${shapes.join('\n')}

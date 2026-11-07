@@ -69,9 +69,12 @@ export const CategoryTreeResponse = z
 
 export const CategoryTreeQuery = z
   .object({
-    includeInactive: z.coerce.boolean().optional().openapi({
-      description: "Включить категории с isActive=false. Только для админов.",
-    }),
+    // z.coerce.boolean() превращает строку "false" в true — используем явный union.
+    includeInactive: z
+      .union([z.boolean(), z.enum(["true", "false"])])
+      .transform((v) => v === true || v === "true")
+      .optional()
+      .openapi({ description: "Включить категории с isActive=false. Только для админов." }),
   })
   .openapi("CategoryTreeQuery");
 

@@ -1,4 +1,4 @@
-import type { ReviewDto } from '@avto05/types';
+import type { PromotionType, ReviewDto } from '@avto05/types';
 
 import { publicEnv } from '../env';
 
@@ -121,7 +121,7 @@ export interface SellerListingsServerResponse {
     regionName: string;
     status: string;
     publishedAt: string | null;
-    promotionType: string | null;
+    promotions: Array<{ type: PromotionType; until: string }>;
     cover: { id: string; url: string; thumbUrl: string } | null;
   }>;
   page: { nextCursor: string | null; limit: number };
@@ -132,9 +132,7 @@ export async function fetchSellerListingsServer(
   limit = 12,
   revalidate = 60,
 ): Promise<SellerListingsServerResponse> {
-  const url = `${getServerApiBase()}/users/${encodeURIComponent(
-    userId,
-  )}/listings?limit=${limit}`;
+  const url = `${getServerApiBase()}/users/${encodeURIComponent(userId)}/listings?limit=${limit}`;
   try {
     const res = await fetch(url, {
       headers: { 'x-client': 'web-ssr' },

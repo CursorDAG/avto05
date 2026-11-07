@@ -166,7 +166,7 @@ export default async function UserProfilePage(props: {
   const hasMoreParts = partsListings.items.length >= LISTINGS_PREVIEW_LIMIT;
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-xs lg:flex-row">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start lg:flex-1">
           {profile.avatarUrl ? (
@@ -251,7 +251,7 @@ export default async function UserProfilePage(props: {
           emptyText="О продавце пока нет отзывов."
         />
       </section>
-    </main>
+    </div>
   );
 }
 

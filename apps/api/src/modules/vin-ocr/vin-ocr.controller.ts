@@ -8,10 +8,10 @@ import {
   Req,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 
 import { Public } from '../../common/auth/public.decorator.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 
 import { VinOcrService } from './vin-ocr.service.js';
 
@@ -19,7 +19,7 @@ export const VIN_OCR_MAX_BYTES = 10 * 1024 * 1024;
 
 @Controller('vin')
 @Public()
-@Throttle({ default: { limit: 30, ttl: 60_000 } })
+@RateLimit('vinOcr')
 export class VinOcrController {
   constructor(@Inject(VinOcrService) private readonly service: VinOcrService) {}
 

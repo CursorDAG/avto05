@@ -4,7 +4,15 @@ test.describe('PWA offline shell', () => {
   test('SW регистрируется и precache содержит app shell', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
+    // ServiceWorkerRegister намеренно не регистрирует SW в dev-сборке
+    // (NODE_ENV !== 'production' → return): иначе HMR ломается кэшем. E2E идёт
+    // против next dev, поэтому регистрируем sw.js сами — проверяем precache
+    // app shell, а не факт автозагрузки в проде.
     await page.evaluate(async () => {
+      const existing = await navigator.serviceWorker.getRegistration('/');
+      if (!existing) {
+        await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      }
       await navigator.serviceWorker.ready;
     });
 

@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function UserNotFound() {
   return (
-    <main className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
       <h1 className="text-2xl font-semibold text-neutral-900">Продавец не найден</h1>
       <p className="text-neutral-600">
         Возможно, профиль был удалён или ссылка неверна.
@@ -13,6 +13,6 @@ export default function UserNotFound() {
       >
         На главную
       </Link>
-    </main>
+    </div>
   );
 }

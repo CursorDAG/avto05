@@ -22,17 +22,26 @@ class MailerProcessorRunner implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.queues.registerInlineProcessor(QUEUES.mail, async (job) => {
-      const message = job.data as MailMessage;
-      try {
-        await this.adapter.send(message);
-      } catch (err) {
-        this.logger.error(
-          `mail send failed adapter=${this.adapter.id} job=${job.id ?? '?'} error=${(err as Error).message}`,
-        );
-        throw err;
-      }
-    });
+    // Очередь mail обрабатывает только API: apps/worker её не подписан. В
+    // production WORKER_INLINE=0, поэтому без force письма верификации и
+    // сброса пароля копились в Redis и никогда не отправлялись.
+    this.queues.registerInlineProcessor(
+      QUEUES.mail,
+      async (job) => {
+        const message = job.data as MailMessage;
+        try {
+          await this.adapter.send(message);
+        } catch (err) {
+          this.logger.error(
+            `mail send failed adapter=${this.adapter.id} job=${job.id ?? '?'} error=${(err as Error).message}`,
+          );
+          throw err;
+        }
+      },
+      undefined,
+      { force: true },
+    );
+    this.logger.log(`mail processor active adapter=${this.adapter.id}`);
   }
 }
 
@@ -43,9 +52,7 @@ class MailerProcessorRunner implements OnModuleInit {
       provide: MAILER_ADAPTER,
       inject: [ENV],
       useFactory: (env: AppEnv): MailerAdapter =>
-        env.UNISENDER_GO_API_KEY
-          ? new UniSenderGoMailerAdapter(env)
-          : new SmtpMailerAdapter(env),
+        env.UNISENDER_GO_API_KEY ? new UniSenderGoMailerAdapter(env) : new SmtpMailerAdapter(env),
     },
     MailerService,
     MailerProcessorRunner,

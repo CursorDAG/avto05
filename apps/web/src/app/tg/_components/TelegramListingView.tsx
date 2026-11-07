@@ -110,7 +110,6 @@ export function TelegramListingView({ shortId }: Props) {
             sizes="100vw"
             className="object-cover"
             priority
-            unoptimized
           />
         ) : (
           <div

@@ -1,12 +1,5 @@
 import { QUEUES } from '@avto05/types';
-import {
-  Global,
-  Inject,
-  Injectable,
-  Logger,
-  Module,
-  type OnModuleDestroy,
-} from '@nestjs/common';
+import { Global, Inject, Injectable, Logger, Module, type OnModuleDestroy } from '@nestjs/common';
 import { Queue, Worker, type Processor, type WorkerOptions } from 'bullmq';
 import { Redis } from 'ioredis';
 
@@ -93,14 +86,16 @@ export class QueueRegistry implements OnModuleDestroy {
 
   /**
    * Регистрирует inline-processor под флагом WORKER_INLINE=1.
-   * Когда трек C поднимет apps/worker, флаг сбрасывается и эти вызовы становятся no-op.
+   * force=true нужен для очередей, у которых нет потребителя в apps/worker:
+   * без него в production (WORKER_INLINE=0) jobs навсегда остаются в Redis.
    */
   registerInlineProcessor(
     name: QueueName,
     processor: Processor,
     options?: Partial<WorkerOptions>,
+    flags?: { force?: boolean },
   ): void {
-    if (!this.env.WORKER_INLINE) {
+    if (!this.env.WORKER_INLINE && !flags?.force) {
       this.logger.log(`skip inline worker for "${name}" (WORKER_INLINE=0)`);
       return;
     }

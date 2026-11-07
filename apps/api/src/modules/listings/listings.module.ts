@@ -19,6 +19,7 @@ import { ListingPhotosController } from './photos.controller.js';
 import { ListingPhotosService } from './photos.service.js';
 import { SearchIndexEventsService } from './search-index-events.service.js';
 import { ListingSimilarService } from './similar.service.js';
+import { SmartSearchService } from './smart-search.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, StorageModule, VerificationModule],
@@ -36,6 +37,7 @@ import { ListingSimilarService } from './similar.service.js';
     InlineWorkerHost,
     SearchIndexEventsService,
     MeiliSearchService,
+    SmartSearchService,
     RequireVerifiedEmailGuard,
   ],
   exports: [ListingsService, ListingHistoryService, SearchIndexEventsService],

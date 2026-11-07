@@ -16,7 +16,7 @@ export function DescriptionBlock({ description }: DescriptionBlockProps) {
   const visible = !long || expanded ? description : `${description.slice(0, COLLAPSE_THRESHOLD)}…`;
 
   return (
-    <section aria-labelledby="description-title" className="rounded-lg border border-neutral-200 bg-white p-5">
+    <section aria-labelledby="description-title" className="rounded-xl border border-neutral-200 bg-white p-5">
       <h2 id="description-title" className="mb-3 text-lg font-semibold text-neutral-900">
         {t('title')}
       </h2>

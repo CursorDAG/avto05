@@ -53,8 +53,7 @@ const basePublishedListing = {
   viewsCount: 0,
   favoritesCount: 0,
   contactsCount: 0,
-  promotionType: null,
-  promotedUntil: null,
+  promotions: [],
   deletedAt: null,
   createdAt: NOW,
   updatedAt: NOW,
@@ -73,9 +72,7 @@ function buildService(opts: BuildOpts = {}) {
     .mockResolvedValue(opts.listing === undefined ? basePublishedListing : opts.listing);
   const listingUpdate = vi.fn().mockResolvedValue({});
   const dealerProfileFindUnique = vi.fn().mockResolvedValue(opts.dealer ?? null);
-  const verifiedPhoneFindFirst = vi
-    .fn()
-    .mockResolvedValue(opts.verifiedPhone ?? null);
+  const verifiedPhoneFindFirst = vi.fn().mockResolvedValue(opts.verifiedPhone ?? null);
 
   const prisma = {
     listing: { findFirst: listingFindFirst, update: listingUpdate },
@@ -96,7 +93,14 @@ function buildService(opts: BuildOpts = {}) {
     emitListingChanged: noop,
   } as unknown as ConstructorParameters<typeof ListingsService>[4];
   const meili = { enabled: false } as unknown as ConstructorParameters<typeof ListingsService>[5];
-  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<typeof ListingsService>[6];
+  const config = { get: vi.fn().mockResolvedValue(false) } as unknown as ConstructorParameters<
+    typeof ListingsService
+  >[6];
+  const redis = {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue('OK'),
+    incr: vi.fn().mockResolvedValue(1),
+  } as unknown as ConstructorParameters<typeof ListingsService>[7];
 
   const service = new ListingsService(
     prisma,
@@ -106,6 +110,7 @@ function buildService(opts: BuildOpts = {}) {
     searchIndex,
     meili,
     config,
+    redis,
   );
 
   return { service, listingUpdate, dealerProfileFindUnique, verifiedPhoneFindFirst };

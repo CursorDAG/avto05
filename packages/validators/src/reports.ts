@@ -32,6 +32,15 @@ export const ReportDto = z
 
 export const ReportListResponse = PageOf(ReportDto).openapi("ReportListResponse");
 
+export const AdminReportListQuery = z
+  .object({
+    status: ReportStatus.optional(),
+    targetType: ReportTargetType.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    offset: z.coerce.number().int().min(0).default(0),
+  })
+  .openapi("AdminReportListQuery");
+
 export const ResolveReportRequest = z
   .object({
     resolution: z.string().min(1).max(512),

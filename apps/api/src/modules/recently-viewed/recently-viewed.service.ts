@@ -1,11 +1,9 @@
+import { activePromotions, type PromotionType } from '@avto05/validators';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 
 import { REDIS } from '../../common/redis/redis.module.js';
-import {
-  mapPhoto,
-  type ListingPhotoDto,
-} from '../listings/listings.mapper.js';
+import { mapPhoto, type ListingPhotoDto } from '../listings/listings.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export const RECENTLY_VIEWED_MAX_STORED = 100;
@@ -22,7 +20,9 @@ export interface RecentlyViewedListItem {
   price: string;
   currency: string;
   status: string;
-  promotionType: string | null;
+  // [contract-change 2026-10-31] Только активные на момент ответа продвижения;
+  // «Срочно» и «ТОП» могут быть в списке одновременно.
+  promotions: Array<{ type: PromotionType; until: string }>;
   primaryPhoto: ListingPhotoDto | null;
   viewedAt: string;
 }
@@ -73,7 +73,7 @@ export class RecentlyViewedService {
     const ids = pairs.map((p) => p.id);
     const listings = await this.prisma.listing.findMany({
       where: { id: { in: ids }, deletedAt: null },
-      include: { photos: true },
+      include: { photos: true, promotions: true },
     });
     const byId = new Map(listings.map((l) => [l.id, l]));
 
@@ -81,9 +81,7 @@ export class RecentlyViewedService {
     for (const { id, viewedAt } of pairs) {
       const listing = byId.get(id);
       if (!listing) continue;
-      const photos = [...listing.photos].sort(
-        (a, b) => a.sortOrder - b.sortOrder,
-      );
+      const photos = [...listing.photos].sort((a, b) => a.sortOrder - b.sortOrder);
       const cover = photos[0] ?? null;
       items.push({
         id: listing.id,
@@ -92,7 +90,10 @@ export class RecentlyViewedService {
         price: listing.price.toFixed(2),
         currency: listing.currency,
         status: listing.status,
-        promotionType: listing.promotionType ?? null,
+        promotions: activePromotions(listing.promotions).map(({ type, until }) => ({
+          type,
+          until: until.toISOString(),
+        })),
         primaryPhoto: cover ? mapPhoto(cover) : null,
         viewedAt: new Date(viewedAt).toISOString(),
       });

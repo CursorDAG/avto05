@@ -14,7 +14,7 @@ export default function SearchLoading() {
               ))}
             </div>
           </aside>
-          <main className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1">
             <div className="mb-4 h-8 w-2/3 lg:w-1/3 animate-pulse rounded-sm bg-neutral-200" />
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -31,7 +31,7 @@ export default function SearchLoading() {
                 </div>
               ))}
             </div>
-          </main>
+          </div>
         </div>
       </div>
     </div>

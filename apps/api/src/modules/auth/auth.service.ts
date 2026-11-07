@@ -87,8 +87,25 @@ export class AuthService {
     await this.rateLimiter.assert('register', ctx.ip, email);
     await this.captcha.assertValid(body.captchaToken);
 
-    const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
+      // Повторная регистрация неподтверждённого адреса — это фактически
+      // «пришлите письмо ещё раз». Без повторной отправки пользователь,
+      // чьё первое письмо потерялось, навсегда оставался в PENDING_EMAIL.
+      if (existing.status === UserStatus.PENDING_EMAIL && !existing.emailVerifiedAt) {
+        const recent = await this.prisma.otpAttempt.findFirst({
+          where: {
+            userId: existing.id,
+            purpose: OtpPurpose.EMAIL_VERIFICATION,
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { createdAt: true },
+        });
+        const tooSoon = recent && Date.now() - recent.createdAt.getTime() < 5 * 60 * 1000;
+        if (!tooSoon) {
+          await this.sendEmailVerification(existing);
+        }
+      }
       return { userId: randomUUID(), emailVerificationRequired: true };
     }
 
@@ -103,6 +120,31 @@ export class AuthService {
         status: UserStatus.PENDING_EMAIL,
       },
     });
+
+    // [promo-credits] Приветственный пакет: 2 «Срочно» + 1 «ТОП».
+    // Не блокируем регистрацию, если начисление не удалось.
+    try {
+      await this.prisma.promotionCredit.createMany({
+        data: [
+          {
+            userId: user.id,
+            type: 'URGENT',
+            quantity: 2,
+            source: 'SIGNUP_BONUS',
+            note: 'Приветственный бонус',
+          },
+          {
+            userId: user.id,
+            type: 'TOP',
+            quantity: 1,
+            source: 'SIGNUP_BONUS',
+            note: 'Приветственный бонус',
+          },
+        ],
+      });
+    } catch (err) {
+      this.logger.warn(`signup credits failed userId=${user.id}: ${(err as Error).message}`);
+    }
 
     void this.mx.enqueue(email, user.id).catch((err) => {
       this.logger.warn(`mx-check enqueue failed userId=${user.id}: ${(err as Error).message}`);
@@ -228,6 +270,21 @@ export class AuthService {
     await this.sendEmailVerification(user);
   }
 
+  async resendMyEmailVerification(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.emailVerifiedAt || user.status === UserStatus.DELETED) return;
+    const recent = await this.prisma.otpAttempt.findFirst({
+      where: {
+        userId: user.id,
+        purpose: OtpPurpose.EMAIL_VERIFICATION,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    if (recent && Date.now() - recent.createdAt.getTime() < 2 * 60 * 1000) return;
+    await this.sendEmailVerification(user);
+  }
+
   async forgotPassword(body: z.infer<typeof PasswordForgotRequest>, ip: string): Promise<void> {
     const email = normalizeEmail(body.email);
     await this.rateLimiter.assert('forgot', ip, email);
@@ -253,7 +310,9 @@ export class AuthService {
       select: { id: true },
     });
 
-    const url = `${this.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/auth/reset?token=${token}`;
+    // Страница сброса живёт на /reset (apps/web/src/app/(auth)/reset), а не
+    // /auth/reset: со старым префиксом письмо вело на 404.
+    const url = `${this.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/reset?token=${token}`;
     await this.mailer.sendPasswordReset({
       to: email,
       name: user.name,

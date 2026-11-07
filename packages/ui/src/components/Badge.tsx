@@ -12,10 +12,10 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        top: 'bg-brand-red-500 text-white',
+        top: 'bg-gradient-to-r from-danger-50 to-danger-100 text-danger-800 border border-danger-200',
         premium: 'bg-silver-gradient text-brand-black-900 border border-brand-silver-300',
         verified: 'bg-success/10 text-success border border-success/30',
-        new: 'bg-info/10 text-info border border-info/30',
+        new: 'bg-gradient-to-r from-success-50 to-theme-green-100 text-success-800 border border-success-200',
         dealer: 'bg-brand-black-900 text-white',
         neutral: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
       },

@@ -5,36 +5,109 @@
 /* shadcn/ui CSS-переменные. Источник правды — packages/ui/src/styles/globals.css. */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    /* Тёплая база — как на сайте (см. DESIGN_SYSTEM.md). */
+    --background: 205 100% 99%;
+    --foreground: 209 33% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 209 33% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 209 33% 14%;
 
-    --primary: 355 76% 50%;
+    --primary: 200 84% 34%; /* #0E6E9F — синий из логотипа */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 11% 78%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 210 22% 80%;
+    --secondary-foreground: 209 33% 14%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 206 70% 98%;
+    --muted-foreground: 210 17% 42%;
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 208 57% 95%;
+    --accent-foreground: 209 33% 14%;
 
     --destructive: 0 73% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 355 76% 50%;
+    --border: 209 50% 93%;
+    --input: 209 50% 93%;
+    --ring: 200 84% 34%;
 
     --radius: 10px;
+    /* [brand] Акцент из логотипа (rgb-каналы для rgb(var(--brand-N) / alpha)). */
+    --brand-50: 239 247 252;
+    --brand-100: 214 234 245;
+    --brand-200: 174 213 235;
+    --brand-300: 123 185 218;
+    --brand-400: 62 151 196;
+    --brand-500: 14 110 159; /* #0E6E9F */
+    --brand-600: 10 85 125;
+    --brand-700: 7 63 94;
+    --brand-800: 5 46 69;
+    --brand-900: 3 30 46;
+
+    --neutral-50: 250 253 255;
+    --neutral-100: 245 250 254;
+    --neutral-200: 226 237 247;
+    --neutral-300: 205 220 234;
+    --neutral-400: 159 177 195;
+    --neutral-500: 115 134 154;
+    --neutral-600: 86 105 125;
+    --neutral-700: 62 80 98;
+    --neutral-800: 42 57 71;
+    --neutral-900: 23 35 46;
+    --shadow-rgb: 30 50 70;
+
+    --brand-gradient: linear-gradient(135deg, #0e6e9f 0%, #0b7a74 100%);
+    --brand-gradient-hover: linear-gradient(135deg, #0a557d 0%, #08635f 100%);
+    --accent-scarlet: linear-gradient(135deg, #e11d2b 0%, #ff3d6e 55%, #ff9ab8 100%);
+    --accent-emerald: linear-gradient(135deg, #0a5d3a 0%, #1f8a4a 55%, #2e9e5b 100%);
+    --accent-sky: linear-gradient(135deg, #58b6e8 0%, #c9e9ff 100%);
+    --accent-lime: linear-gradient(135deg, #b9f0ae 0%, #7fd98c 55%, #4cc76f 100%);
   }
+
+  /* [brand-preview] Прежняя красная палитра (?brand=classic → data-brand="classic"). */
+  html[data-brand='classic'] {
+    --brand-50: 255 241 242;
+    --brand-100: 255 224 227;
+    --brand-200: 255 194 200;
+    --brand-300: 252 165 172;
+    --brand-400: 243 101 113;
+    --brand-500: 225 29 43;
+    --brand-600: 200 18 31;
+    --brand-700: 163 13 24;
+    --brand-800: 106 10 18;
+    --brand-900: 79 7 16;
+    --primary: 355 76% 50%;
+    --ring: 355 76% 50%;
+
+    --neutral-50: 248 250 252;
+    --neutral-100: 241 245 249;
+    --neutral-200: 226 232 240;
+    --neutral-300: 203 213 225;
+    --neutral-400: 148 163 184;
+    --neutral-500: 100 116 139;
+    --neutral-600: 71 85 105;
+    --neutral-700: 51 65 85;
+    --neutral-800: 30 41 59;
+    --neutral-900: 15 23 42;
+    --shadow-rgb: 15 23 42;
+
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+
+    --brand-gradient: linear-gradient(0deg, #e11d2b, #e11d2b);
+    --brand-gradient-hover: linear-gradient(0deg, #c8121f, #c8121f);
+  }
+
 
   * {
     border-color: hsl(var(--border));
@@ -132,6 +205,18 @@
     aspect-ratio: 2 / 1;
     border-radius: 8px;
     background: hsl(var(--muted));
+    /* Сцену тянем пальцем — прокрутка страницы не должна перехватывать жест. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .captcha-widget__stage[data-state='ready'],
+  .captcha-widget__stage[data-state='ready'] .captcha-widget__piece {
+    cursor: grab;
+  }
+  .captcha-widget__stage[data-dragging='true'],
+  .captcha-widget__stage[data-dragging='true'] .captcha-widget__piece {
+    cursor: grabbing;
   }
   .captcha-widget__stage[data-state='loading'] {
     animation: captcha-widget-pulse 1.2s ease-in-out infinite;
@@ -148,7 +233,8 @@
     max-width: none;
     height: 100%;
     filter: drop-shadow(0 2px 5px rgb(0 0 0 / 35%));
-    pointer-events: none;
+    /* Клики и драг по фрагменту обрабатывает сцена. */
+    touch-action: none;
     user-select: none;
   }
   .captcha-widget__piece[data-state='invalid'] {
@@ -263,10 +349,58 @@
   }
 }
 
+/* Кнопочный блик и перелив градиента — те же, что на сайте. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 25%, rgb(255 255 255 / 0.35) 50%, transparent 75%);
+  transform: translateX(-130%);
+  transition: transform 650ms ease;
+}
+
+.btn-shine:hover::after {
+  transform: translateX(130%);
+}
+
+.gradient-animated {
+  background-size: 200% 200%;
+  animation: gradient-shift 7s ease-in-out infinite;
+}
+
+@keyframes gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-animated {
+    animation: none;
+  }
+
+  .btn-shine::after {
+    display: none;
+  }
+}
+
+
 @layer utilities {
   .admin-shell-grid {
     display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
+    /* 260px: «Проверка объявлений» + бейдж очереди не влезали в 240px. */
+    grid-template-columns: 260px minmax(0, 1fr);
     min-height: 100dvh;
   }
 

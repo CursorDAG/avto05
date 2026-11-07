@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   splash: {
     image: "./assets/splash.png",
     resizeMode: "contain",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#034378",
   },
   assetBundlePatterns: ["**/*"],
   ios: {
@@ -24,7 +24,7 @@ const config: ExpoConfig = {
     package: "ru.avto05.mobile",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#FFFFFF",
+      backgroundColor: "#034378",
     },
     intentFilters: [
       {

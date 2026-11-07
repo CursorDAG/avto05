@@ -2,6 +2,7 @@ import type { ListingDto } from '@avto05/types';
 import { useTranslations } from 'next-intl';
 
 import { BodyTypeIcon } from '@/components/icons/BodyTypeIcon';
+import { formatVolume } from '@/lib/format-engine';
 
 interface SpecsTableProps {
   listing: ListingDto;
@@ -53,6 +54,9 @@ export function SpecsTable({ listing }: SpecsTableProps) {
     listing.year !== null
       ? { label: t('year'), value: String(listing.year) }
       : null,
+    listing.generationName
+      ? { label: t('generation'), value: listing.generationName }
+      : null,
     listing.mileage !== null
       ? { label: t('mileage'), value: t('mileageUnit', { value: formatNumber(listing.mileage) }) }
       : null,
@@ -75,7 +79,7 @@ export function SpecsTable({ listing }: SpecsTableProps) {
     listing.engineVolume !== undefined && listing.engineVolume !== null
       ? {
           label: t('engineVolume'),
-          value: t('engineVolumeUnit', { value: listing.engineVolume.toFixed(1) }),
+          value: t('engineVolumeUnit', { value: formatVolume(listing.engineVolume) }),
         }
       : null,
     listing.enginePower !== undefined && listing.enginePower !== null
@@ -128,7 +132,7 @@ export function SpecsTable({ listing }: SpecsTableProps) {
   const visible = rows.filter((r): r is { label: string; value: React.ReactNode } => r !== null);
   if (visible.length === 0) {
     return (
-      <section aria-labelledby="specs-title" className="rounded-lg border border-neutral-200 bg-white p-5">
+      <section aria-labelledby="specs-title" className="rounded-xl border border-neutral-200 bg-white p-5">
         <h2 id="specs-title" className="text-lg font-semibold text-neutral-900">
           {t('title')}
         </h2>
@@ -138,7 +142,7 @@ export function SpecsTable({ listing }: SpecsTableProps) {
   }
 
   return (
-    <section aria-labelledby="specs-title" className="rounded-lg border border-neutral-200 bg-white p-5">
+    <section aria-labelledby="specs-title" className="rounded-xl border border-neutral-200 bg-white p-5">
       <h2 id="specs-title" className="mb-3 text-lg font-semibold text-neutral-900">
         {t('title')}
       </h2>

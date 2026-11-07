@@ -15,6 +15,8 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { CaptchaService } from './captcha.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
+import { MfaController } from './mfa/mfa.controller.js';
+import { MfaService } from './mfa/mfa.service.js';
 import { MxCheckService } from './mx-check.service.js';
 import { PasswordService } from './password.service.js';
 import { RefreshTokenService } from './refresh-token.service.js';
@@ -39,12 +41,13 @@ import { TokenHasher } from './token-hasher.service.js';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MfaController],
   providers: [
     AuthService,
     AuthRateLimiterService,
     PasswordService,
     TokenHasher,
+    MfaService,
     CaptchaService,
     MxCheckService,
     RefreshTokenService,
@@ -59,6 +62,7 @@ import { TokenHasher } from './token-hasher.service.js';
     AuthRateLimiterService,
     PasswordService,
     TokenHasher,
+    MfaService,
     RefreshTokenService,
   ],
 })

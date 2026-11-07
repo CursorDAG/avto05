@@ -1,0 +1,859 @@
+/* Точный перенос стилей макета design-lab/04-showcase.html на главную.
+   Модуль, чтобы не подгонять значения под шкалу Tailwind. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 2.2vw, 40px);
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 44px;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 30px;
+  padding: 52px 48px 58px;
+  color: #fff;
+  background:
+    radial-gradient(700px 340px at 78% 12%, rgb(63 151 196 / 0.38) 0%, rgb(63 151 196 / 0) 60%),
+    linear-gradient(135deg, #062b41 0%, #083f5c 62%, #0a5375 100%);
+  box-shadow: 0 1px 2px rgb(16 42 64 / 0.05), 0 18px 40px -22px rgb(16 42 64 / 0.35);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M0 160 L40 120 L80 160 L120 120 L160 160' fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Регион-«номер»: код 05 рядом с названием вместо пилюли с зелёной точкой --- */
+.plate {
+  display: inline-flex;
+  align-items: stretch;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 9px;
+  background: rgb(3 26 40 / 0.45);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 12px 24px -18px rgb(0 0 0 / 0.9);
+  backdrop-filter: blur(8px);
+}
+
+.plateCode {
+  display: grid;
+  min-width: 34px;
+  place-items: center;
+  border-right: 1px solid rgb(255 255 255 / 0.2);
+  background: linear-gradient(180deg, #1d6f9e 0%, #0a4260 100%);
+  padding: 0 8px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #f2fbff;
+}
+
+.plateText {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 13px 0 11px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #bdd9ea;
+}
+
+.h1Accent {
+  font-style: normal;
+  color: #8fd3f4;
+}
+
+.h1 {
+  margin: 20px 0 14px;
+  font-size: clamp(34px, 3.8vw, 52px);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.h1 em {
+  font-style: normal;
+  color: #8fd3f4;
+}
+
+.sub {
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #c9deeb;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 26px;
+}
+
+.statValue {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  font-size: 11.5px;
+  color: #9fbccf;
+}
+
+/* --- Hero-веер: карты лежат друг на друге, как в руке --- */
+.fan {
+  position: relative;
+  width: 100%;
+  max-width: 700px;
+  aspect-ratio: 1.45 / 1;
+  justify-self: end;
+}
+
+.fanCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  width: 40%;
+  aspect-ratio: 0.8;
+  transform: translate(-50%, -50%) translateX(var(--fx, 0%)) translateY(var(--fy, 0%))
+    rotate(var(--fr, 0deg));
+  transition:
+    transform 0.4s cubic-bezier(0.22, 0.72, 0.24, 1),
+    box-shadow 0.3s ease;
+  color: #0f1b26;
+  text-decoration: none;
+}
+
+/* Наведение поднимает карту над веером — она выезжает вверх и слегка выпрямляется */
+.fanCard[data-active='true'] {
+  transform: translate(-50%, -50%) translateX(var(--fx, 0%))
+    translateY(calc(var(--fy, 0%) - 13%)) rotate(calc(var(--fr, 0deg) * 0.25)) scale(1.03);
+  z-index: 40;
+}
+
+.fanFace {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  padding: 7px;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 30px 50px -30px rgb(0 0 0 / 0.7),
+    0 3px 8px rgb(0 0 0 / 0.22);
+  transition: box-shadow 0.3s ease;
+}
+
+.fanCard[data-active='true'] .fanFace {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 44px 66px -32px rgb(0 0 0 / 0.8),
+    0 4px 10px rgb(0 0 0 / 0.24);
+}
+
+.fanFace::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgb(15 27 38 / 0.09);
+  border-radius: 13px;
+  pointer-events: none;
+}
+
+.fanMedia {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #eef3f7;
+}
+
+.fanBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  transform: scale(0.86);
+  transform-origin: top left;
+}
+
+.fanBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 10px 5px 3px;
+  transition: padding 0.34s cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+
+/* Подпись не заезжает под соседнюю карту: текст усекается по её краю.
+   Когда карту вынули из веера — отступ уходит и подпись раскрывается целиком. */
+.fanCard[data-slot='left'] .fanBody,
+.fanCard[data-slot='center'] .fanBody {
+  padding-right: 26%;
+}
+
+.fanCard[data-active='true'] .fanBody {
+  padding-right: 5px;
+}
+
+.fanTitle {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap: balance;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fanMeta {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #6b7f92;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fanPrice {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Угловой знак масти — как у игральной карты, повторяет промо-статус */
+.fanSuit {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: rgb(15 27 38 / 0.22);
+  transform: rotate(180deg);
+}
+
+.fanFace[data-suit='urgent'] .fanSuit {
+  color: rgb(197 32 22 / 0.62);
+}
+
+.fanFace[data-suit='top'] .fanSuit {
+  color: rgb(160 118 0 / 0.62);
+}
+
+.searchWrap {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  margin: -26px auto 0;
+  padding: 0 24px;
+}
+
+
+.searchCard {
+  border: 1px solid #e1ebf3;
+  border-radius: 18px;
+  background: #fff;
+  padding: 12px 16px 14px;
+  box-shadow: 0 24px 50px -30px rgb(16 42 64 / 0.5);
+}
+
+.smartRow {
+  position: relative;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #eef4f9;
+  padding: 2px 2px 10px;
+}
+
+.search {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1.1fr 1.3fr auto;
+  gap: 4px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 12px;
+  padding: 9px 14px;
+  transition: background 0.16s;
+}
+
+.field:hover {
+  background: #f6fafd;
+}
+
+.label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7c8fa1;
+}
+
+.control {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #0f1b26;
+  outline: none;
+}
+
+.control::placeholder {
+  color: #9fb1c3;
+}
+
+.searchBtn {
+  display: inline-flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: #0e6e9f;
+  padding: 0 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  transition: background 0.16s;
+}
+
+.searchBtn:hover {
+  background: #0a557d;
+}
+
+.section {
+  padding: 44px 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.h2 {
+  font-size: clamp(21px, 2.2vw, 27px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #0f1b26;
+}
+
+.sectionSub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #7c8fa1;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #073f5e;
+  white-space: nowrap;
+}
+
+.cats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #e1ebf3;
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px;
+  text-decoration: none;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+
+.cat:hover {
+  transform: translateY(-2px);
+  border-color: #c9dae8;
+  box-shadow: 0 14px 30px -18px rgb(16 42 64 / 0.4);
+}
+
+.catIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eaf4fa;
+  color: #0e6e9f;
+}
+
+.catTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f1b26;
+}
+
+.catCount {
+  font-size: 11.5px;
+  color: #7c8fa1;
+}
+
+@media (max-width: 1100px) {
+  .cats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .search {
+    grid-template-columns: 1fr 1fr;
+  }
+  .searchBtn {
+    grid-column: 1 / -1;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 36px 28px 42px;
+  }
+  .fan {
+    max-width: 620px;
+    margin: 6px auto 0;
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fanCard,
+  .fanBody {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding: 28px 22px 34px;
+  }
+  /* По макету веер на мобильном скрыт: hero остаётся текстом + поиском. */
+  .fan {
+    display: none;
+  }
+}
+
+
+
+/* --- Блоки под витриной: отступы и размеры как в макете --- */
+.brandsSection { padding: 10px 0 6px; }
+.trustSection { padding: 10px 0 44px; }
+.ctaSection { padding: 6px 0 44px; }
+
+.brandsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #7c8fa1;
+}
+.brandsHead a { font-size: 12.5px; font-weight: 600; color: #073f5e; }
+.brandsHead a:hover { color: #0e6e9f; }
+.brandsRow {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.brandCell {
+  display: grid;
+  height: 58px;
+  place-items: center;
+  border-radius: 12px;
+  transition: background 0.16s;
+}
+.brandCell:hover { background: #f5fafd; }
+.brandLogo {
+  height: 44px;
+  width: auto;
+  max-width: 80%;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.66;
+  transition:
+    filter 0.2s,
+    opacity 0.2s;
+}
+.brandCell:hover .brandLogo { filter: none; opacity: 1; }
+
+.trustLead {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #0f1b26;
+}
+.trustLeadSub { margin-top: 8px; font-size: 13px; color: #7c8fa1; }
+.trustItemTitle { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: #0f1b26; }
+.trustItemText { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: #7c8fa1; }
+
+@media (min-width: 1500px) {
+  .h1 {
+    font-size: 60px;
+  }
+  .hero {
+    padding: 60px 56px 66px;
+  }
+  .fan {
+    max-width: 720px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .brandsRow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .brandCell { height: 48px; }
+  .brandLogo { height: 30px; }
+}
+@media (max-width: 680px) {
+  .brandsSection { padding: 6px 0 4px; }
+  .trustSection { padding: 8px 0 28px; }
+  .ctaSection { padding: 4px 0 28px; }
+  .brandCell { height: 44px; }
+  .brandLogo { height: 24px; }
+  .trustLead { font-size: 18px; }
+}
+
+/* --- Карточка витрины: 1:1 по макету --- */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e1ebf3;
+  border-radius: 18px;
+  background: #fff;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 40px -26px rgb(16 42 64 / 0.45);
+}
+.cardMedia {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #edf2f6;
+}
+.cardMedia img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s;
+}
+.card:hover .cardMedia img {
+  transform: scale(1.035);
+}
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 15px 15px;
+}
+.cardPrice {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: #0f1b26;
+}
+.cardTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 2.7em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #0f1b26;
+}
+.cardEngine {
+  margin-top: 2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #54697c;
+}
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #54697c;
+}
+.cardMeta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  border-top: 1px solid #e1ebf3;
+  padding-top: 10px;
+  font-size: 12px;
+  color: #7c8fa1;
+}
+.cardFoot span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cardBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+}
+
+
+.cardTop {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(160deg, #fff4c9 0%, #e4c25e 22%, #a67c00 46%, #f8e8b4 64%, #c9a227 82%, #8c6d1f 100%)
+      border-box;
+}
+.cardUrgent {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(150deg, #ffd08a 0%, #ff7a18 26%, #d92b1e 56%, #ffb347 80%, #ff5a1f 100%)
+      border-box;
+}
+.cardUrgent:hover {
+  box-shadow:
+    0 24px 46px -22px rgb(217 43 30 / 0.6),
+    0 0 30px -8px rgb(255 122 24 / 0.35);
+}
+
+/* --- Цвета иконок категорий как в макете --- */
+.iconBlue { background: #eaf4fa; color: #0e6e9f; }
+.iconOrange { background: #fdf1e7; color: #b4651f; }
+.iconGreen { background: #e7f4ec; color: #17804b; }
+.iconPurple { background: #f0eefb; color: #5b4bb5; }
+.iconRed { background: #fdecee; color: #b32b3a; }
+.iconGray { background: #eaf1f4; color: #3c5a6b; }
+
+/* --- Панели --- */
+.panel {
+  border: 1px solid #e1ebf3;
+  border-radius: 18px;
+  background: #fff;
+  padding: 18px 24px 20px;
+}
+.trustPanel {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr 1fr;
+  gap: 22px;
+  border: 1px solid #e1ebf3;
+  border-radius: 24px;
+  background: #fff;
+  padding: 28px 30px;
+  box-shadow: 0 20px 40px -34px rgb(16 42 64 / 0.5);
+}
+.trustTag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #0e6e9f;
+}
+.ctaBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  border: 1px solid #e1ebf3;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #eaf4fa 0%, #f6fbfe 60%, #e6f2fa 100%);
+  padding: 34px 36px;
+}
+.ctaTitle {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #0f1b26;
+}
+.ctaText {
+  margin-top: 6px;
+  max-width: 52ch;
+  font-size: 13.5px;
+  color: #54697c;
+}
+.ctaBtn {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #0e6e9f;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  transition: background 0.16s;
+}
+.ctaBtn:hover { background: #0a557d; }
+
+@media (max-width: 900px) {
+  .trustPanel { grid-template-columns: 1fr 1fr; }
+  .ctaBand { padding: 22px 20px; }
+  .ctaTitle { font-size: 20px; }
+}
+@media (max-width: 680px) {
+  .trustPanel { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
+  .ctaBand { padding: 20px; border-radius: 18px; }
+  .ctaBtn { width: 100%; }
+  .panel { padding: 14px; }
+  .cardPrice { font-size: 17px; }
+  .cardTitle { font-size: 13px; }
+  .cardMeta { font-size: 11px; gap: 8px; }
+  .cardFoot { font-size: 11px; }
+}
+
+.mobileSearchActions { display: none; }
+
+@media (max-width: 1023px) {
+  .heroSection { order: 1; }
+  .showcaseSection { order: 2; }
+  .categoriesSection { order: 3; }
+  .brandsSectionWrap { order: 4; }
+  .trustSectionWrap { display: none; }
+  .ctaSectionWrap { order: 5; }
+
+  /* На мобильном убираем большую презентацию: сразу поиск и объявления. */
+  .hero { display: none; }
+  .searchWrap { margin-top: 0; padding-top: 16px; }
+  .heroSection > div { padding-top: 0; }
+  .showcaseSection .section { padding-top: 20px; }
+
+  /* Оставляем компактную строку поиска, а фильтры уводим на /search. */
+  .searchCard { padding: 10px 12px 12px; }
+  .smartRow { margin-bottom: 0; border-bottom: 0; padding-bottom: 4px; }
+  .search { display: none; }
+  .mobileSearchActions { display: flex; justify-content: flex-end; margin-top: 4px; }
+  .mobileFiltersLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: #eef6fb;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0e6e9f;
+  }
+  .mobileFiltersLink:hover { background: #e2f0f8; }
+}
+
+@media (max-width: 680px) {
+  .shell {
+    padding: 0 16px;
+  }
+  .hero {
+    border-radius: 22px;
+    padding: 26px 20px 34px;
+  }
+  .h1 {
+    font-size: 34px;
+  }
+  .searchWrap {
+    margin-top: -18px;
+    padding: 0;
+  }
+  .search {
+    grid-template-columns: 1fr;
+    border-radius: 14px;
+    padding: 8px;
+  }
+  .cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cat {
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .section {
+    padding: 30px 0;
+  }
+}

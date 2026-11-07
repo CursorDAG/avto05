@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avto05 — концепт 02 «Редакционный»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFFFFF; --ink:#101820; --ink-2:#3C4A57; --muted:#6B7A88; --hair:#E4E9ED; --hair-2:#C9D4DC;
+    --brand:#0E6E9F; --brand-ink:#073F5E; --tint:#F4F8FB;
+    --green:#1A7C48; --red:#E11D2B;
+    --display: clamp(44px, 7.6vw, 104px);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  *{margin:0;padding:0}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  button,input,select{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  ul{list-style:none}
+  .wrap{max-width:1300px;margin:0 auto;padding:0 44px}
+  .icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .icon-sm{width:14px;height:14px}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+  .kicker{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .kicker::before{content:"";width:26px;height:1px;background:var(--brand)}
+
+  /* header */
+  .top{border-bottom:1px solid var(--hair);position:sticky;top:0;z-index:40;background:rgb(255 255 255 / .92);backdrop-filter:blur(10px)}
+  .top-in{display:flex;align-items:center;gap:40px;height:84px}
+  .logo img{height:30px;width:auto}
+  .nav{display:flex;gap:30px;margin-left:12px}
+  .nav a{font-size:13.5px;font-weight:500;color:var(--ink-2);padding:4px 0;position:relative}
+  .nav a::after{content:"";position:absolute;left:0;right:100%;bottom:0;height:1px;background:var(--brand);transition:right .2s}
+  .nav a:hover::after{right:0}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:22px}
+  .place{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+  .place .icon{width:15px;height:15px;color:var(--brand)}
+  .login{font-size:13.5px;font-weight:500;color:var(--ink-2)}
+  .login:hover{color:var(--brand)}
+  .cta{font-size:13px;font-weight:600;letter-spacing:.01em;color:#fff;background:var(--ink);padding:12px 18px;transition:background .2s}
+  .cta:hover{background:var(--brand-ink)}
+
+  /* hero */
+  .hero{padding:74px 0 0;border-bottom:1px solid var(--hair)}
+  .hero-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:end}
+  .hero-title{grid-column:1/9}
+  h1{font-size:var(--display);line-height:.9;letter-spacing:-.05em;font-weight:750;margin:18px 0 0}
+  h1 span{display:block;font-size:15px;line-height:1.55;letter-spacing:0;font-weight:500;color:var(--muted);margin-top:24px;max-width:26ch}
+  h1 em{font-style:normal;color:var(--brand)}
+  .hero-aside{grid-column:9/13;padding-bottom:10px}
+  .hero-aside p{font-size:15px;line-height:1.65;color:var(--ink-2);max-width:34ch}
+  .hero-aside .stats{display:flex;gap:28px;margin-top:26px}
+  .stats b{display:block;font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+  .stats span{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+
+  .search{margin-top:54px;border-top:1px solid var(--ink);display:grid;grid-template-columns:1.2fr 1.2fr 1.2fr 1.4fr auto;align-items:stretch}
+  .sf{padding:16px 18px 15px;border-right:1px solid var(--hair);display:flex;flex-direction:column;gap:3px;min-width:0;transition:background .18s}
+  .sf:hover{background:var(--tint)}
+  .sf:first-child{padding-left:0}
+  .sf>span{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .sf select,.sf input{border:0;background:transparent;font-size:15px;font-weight:500;width:100%;min-width:0;padding:0;height:24px}
+  .sf select{appearance:none;cursor:pointer;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236B7A88' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 2px center no-repeat;padding-right:16px}
+  .sf input::placeholder{color:#9AA9B5}
+  .sf-range{display:flex;align-items:center;gap:6px}
+  .sf-range input{width:48%}
+  .sf-range i{width:8px;height:1px;background:var(--hair-2)}
+  .go{padding:0 26px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;transition:background .18s}
+  .go:hover{background:var(--brand-ink)}
+  .go .icon{width:18px;height:18px}
+  .hints{display:flex;gap:22px;align-items:center;padding:12px 0 0;font-size:12.5px;color:var(--muted);border-top:1px solid var(--hair);margin-top:12px;flex-wrap:wrap}
+  .hints b{font-weight:600;color:var(--ink-2)}
+  .hints a:hover{color:var(--brand)}
+
+  /* index */
+  .index{padding-block:34px 40px;border-bottom:1px solid var(--hair)}
+  .index-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+  .ix{padding:6px 18px 6px 0;border-right:1px solid var(--hair);transition:.18s}
+  .ix:last-child{border-right:0}
+  .ix:hover{color:var(--brand)}
+  .ix b{display:block;font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:500}
+  .ix span{display:block;font-size:16px;font-weight:600;margin-top:6px;letter-spacing:-.01em}
+  .ix em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  /* listings */
+  .section{padding-block:56px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--ink);margin-bottom:26px}
+  .sec-head h2{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.035em;font-weight:700;line-height:1.05}
+  .sec-head .count{font-size:12px;color:var(--muted);margin-left:12px;font-weight:500;letter-spacing:.02em}
+  .sec-head a{font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;padding-bottom:3px;border-bottom:1px solid var(--ink);white-space:nowrap}
+  .sec-head a:hover{color:var(--brand);border-color:var(--brand)}
+  .sec-head a .icon{width:15px;height:15px}
+
+  .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 26px}
+  .item{display:flex;flex-direction:column;gap:0}
+  .item-photo{position:relative;aspect-ratio:4/3;background:#EEF2F5;overflow:hidden;display:block}
+  .item-photo img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+  .item:hover .item-photo img{transform:scale(1.035)}
+  .item-tag{position:absolute;top:12px;left:12px;background:#fff;color:var(--ink);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:5px 8px}
+  .item-tag.ok{background:var(--green);color:#fff}
+  .fav{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;background:rgb(255 255 255 / .92);display:grid;place-items:center;color:var(--ink-2);opacity:0;transform:translateY(-4px);transition:.2s}
+  .item:hover .fav,.fav:focus-visible{opacity:1;transform:none}
+  .fav:hover{color:var(--red)}
+  .fav .icon{width:17px;height:17px}
+  .item-info{padding-top:14px;display:flex;flex-direction:column;gap:2px}
+  .item-price{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .item-title{font-size:16px;font-weight:500;letter-spacing:-.005em;line-height:1.35;margin-top:2px}
+  .item:hover .item-title{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+  .item-meta{display:flex;gap:10px 12px;font-size:12.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--hair);flex-wrap:wrap}
+  .item-meta span{display:inline-flex;align-items:center;gap:4px}
+  .item-meta .icon{width:13px;height:13px;color:var(--hair-2)}
+
+  .more-row{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:18px;border-top:1px solid var(--hair)}
+  .more-link{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+  .more-link:hover{color:var(--brand)}
+  .more-link .icon{width:16px;height:16px}
+  .pager{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+  .pager b{color:var(--ink)}
+
+  /* manifesto */
+  .manifesto{background:var(--tint);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:64px 0}
+  .man-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:34px}
+  .man-lead h2{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.03em;line-height:1.1;font-weight:700}
+  .man-lead p{font-size:14px;color:var(--ink-2);margin-top:14px;max-width:30ch}
+  .man{display:flex;flex-direction:column;gap:8px}
+  .man b{font-size:40px;font-weight:700;letter-spacing:-.05em;color:var(--brand);line-height:1}
+  .man h3{font-size:14px;font-weight:600}
+  .man p{font-size:13px;color:var(--muted);line-height:1.55}
+
+  /* brands */
+  .brands{padding-block:44px;border-bottom:1px solid var(--hair)}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:22px}
+  .brand-row img{height:26px;width:auto;object-fit:contain;filter:grayscale(1);opacity:.55;transition:.2s}
+  .brand-row a:hover img{filter:none;opacity:1}
+
+  /* footer */
+  footer{padding:56px 0 30px}
+  .f-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr) 1.2fr;gap:30px}
+  .f-about img{height:28px}
+  .f-about p{font-size:13px;color:var(--muted);max-width:32ch;margin-top:14px;line-height:1.6}
+  .f-col h3{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;font-weight:600}
+  .f-col a{display:block;font-size:13.5px;color:var(--ink-2);padding:4px 0}
+  .f-col a:hover{color:var(--brand)}
+  .f-bottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--hair);margin-top:44px;padding-top:18px;font-size:12px;color:var(--muted)}
+  .f-bottom nav{display:flex;gap:20px;flex-wrap:wrap}
+
+  .tabbar{display:none}
+
+  @media (max-width:1080px){
+    .wrap{padding:0 28px}
+    .hero-title{grid-column:1/9}
+    .hero-aside{grid-column:9/13}
+    .index-grid{grid-template-columns:repeat(3,1fr);row-gap:18px}
+    .ix:nth-child(3n){border-right:0}
+    .man-grid{grid-template-columns:1fr 1fr;row-gap:30px}
+    .man-lead{grid-column:1/-1}
+    .search{grid-template-columns:1fr 1fr}
+    .sf:nth-child(2){border-right:0}
+    .sf::after{display:none}
+    .go{grid-column:1/-1;justify-content:center;height:52px;margin-top:8px}
+    .f-grid{grid-template-columns:1.4fr 1fr 1fr}
+    .f-about{grid-column:1/-1}
+  }
+  @media (max-width:860px){
+    .nav,.place,.login{display:none}
+    .top-in{height:68px}
+    .hero{padding:44px 0 0}
+    .hero-grid{grid-template-columns:1fr}
+    .hero-title,.hero-aside{grid-column:1/-1}
+    .hero-aside{margin-top:26px;display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap;padding:0}
+    .hero-aside p{max-width:44ch}
+    .hero-aside .stats{margin-top:0;gap:22px}
+    .stats b{font-size:22px}
+    .search{margin-top:34px}
+    .items{grid-template-columns:1fr 1fr;gap:28px 18px}
+    .sec-head h2{font-size:24px}
+    .brands{padding-block:32px}
+    .brand-row{gap:18px}
+    .brand-row img{height:22px}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 18px}
+    .top-in{height:60px}
+    .logo img{height:25px}
+    .cta{padding:10px 13px;font-size:12px}
+    .hero{padding:32px 0 0}
+    h1{font-size:clamp(38px,11.5vw,58px);letter-spacing:-.045em}
+    .kicker{font-size:10px;letter-spacing:.14em}
+    .kicker::before{width:18px}
+    .hero-aside p{font-size:14px}
+    .hero-aside .stats{gap:18px;width:100%;justify-content:space-between}
+    .stats b{font-size:20px}
+    .stats span{font-size:10.5px}
+    .search{grid-template-columns:1fr;margin-top:28px}
+    .sf{border-right:0;border-bottom:1px solid var(--hair);padding:9px 0}
+    .sf:first-child{padding-left:0}
+    .sf>span{font-size:10px}
+    .sf select,.sf input{font-size:14px;height:22px
+    }
+    .go{height:46px}
+    .hints{gap:14px;font-size:12px;padding-top:10px}
+    .index{padding-block:22px 26px}
+    .index-grid{grid-template-columns:1fr 1fr;row-gap:14px}
+    .ix{padding-right:10px}
+    .ix:nth-child(2n){border-right:0}
+    .ix span{font-size:14.5px;margin-top:3px}
+    .section{padding-block:36px}
+    .sec-head{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:18px}
+    .sec-head .count{display:none}
+    .items{grid-template-columns:1fr 1fr;gap:24px 12px}
+    .item-photo{aspect-ratio:1/1}
+    .item-price{font-size:17px}
+    .item-title{font-size:13px}
+    .item-meta{font-size:11px;gap:8px;margin-top:6px;padding-top:6px}
+    
+    .fav{opacity:1;transform:none;width:28px;height:28px;right:8px;top:8px}
+    .item-tag{font-size:9.5px;padding:4px 6px;top:8px;left:8px}
+    .man-grid{grid-template-columns:1fr 1fr;gap:24px 18px}
+    .man b{font-size:30px}
+    .man p{font-size:12px}
+    .manifesto{padding:40px 0}
+    .brand-row{margin-top:14px;gap:14px}
+    .brand-row img{height:18px}
+    .f-grid{grid-template-columns:1fr 1fr;gap:24px}
+    .f-about{grid-column:1/-1}
+    footer{padding-bottom:24px}
+    .f-bottom{font-size:11px}
+    .pager{display:none}
+    .more-row{align-items:center}
+    .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgb(255 255 255 / .96);backdrop-filter:blur(12px);border-top:1px solid var(--hair);padding:6px 4px 8px}
+    .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted)}
+    .tabbar a.is-active{color:var(--brand)}
+    .tabbar .icon{width:21px;height:21px}
+    body{padding-bottom:62px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.3a5 5 0 1 1 7.5 6.3z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="15" r="1.6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#"><img src="assets/logo.png" alt="Avto05.ru"></a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#">Купить авто</a><a href="#">Продать</a><a href="#">Запчасти</a><a href="#">Разборки</a><a href="#">Журнал</a>
+    </nav>
+    <div class="top-right">
+      <span class="place"><svg class="icon"><use href="#i-pin"/></svg>Махачкала</span>
+      <a class="login" href="#">Войти</a>
+      <a class="cta" href="#">Разместить объявление</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-title">
+          <p class="kicker">Дагестан · Северный Кавказ</p>
+          <h1>Авто без<br><em>сюрпризов</em><span>18 400 проверенных объявлений</span></h1>
+        </div>
+        <aside class="hero-aside">
+          <p>Мы показываем машины так, как их стоит показывать: живые фотографии, честный пробег и продавец, которого можно найти.</p>
+          <div class="stats">
+            <div><b>1 250</b><span>продавцов проверено</span></div>
+            <div><b>98%</b><span>объявлений с фото</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <form class="search" role="search">
+        <label class="sf"><span>Марка</span><select><option>Любая марка</option><option>LADA</option><option>Toyota</option><option>BMW</option></select></label>
+        <label class="sf"><span>Модель</span><select disabled><option>Сначала марка</option></select></label>
+        <label class="sf"><span>Город</span><select><option>Весь Дагестан</option><option>Махачкала</option><option>Каспийск</option><option>Дербент</option></select></label>
+        <div class="sf"><span>Цена, ₽</span><div class="sf-range"><input inputmode="numeric" placeholder="от 300 000" aria-label="Цена от"><i></i><input inputmode="numeric" placeholder="до 3 000 000" aria-label="Цена до"></div></div>
+        <button class="go" type="submit"><svg class="icon"><use href="#i-search"/></svg>Найти</button>
+      </form>
+      <div class="wrap hints" style="padding-left:0;padding-right:0">
+        <b>Сейчас ищут:</b>
+        <a href="#">Toyota Camry</a><a href="#">LADA Niva</a><a href="#">Haval Jolion</a><a href="#">до 1 000 000 ₽</a><a href="#">в кредит</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap index">
+    <div class="index-grid">
+      <a class="ix" href="#"><b>01</b><span>Автомобили</span><em>15 870 объявлений</em></a>
+      <a class="ix" href="#"><b>02</b><span>Новые авто</span><em>2 130 объявлений</em></a>
+      <a class="ix" href="#"><b>03</b><span>Запчасти</span><em>2 140 объявлений</em></a>
+      <a class="ix" href="#"><b>04</b><span>Разборки</span><em>250 объявлений</em></a>
+      <a class="ix" href="#"><b>05</b><span>Услуги</span><em>380 объявлений</em></a>
+      <a class="ix" href="#"><b>06</b><span>Мото</span><em>90 объявлений</em></a>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="sec-head">
+      <h2>Свежие объявления<span class="count">18 400</span></h2>
+      <a href="#">Смотреть все <svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+
+    <div class="items">
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/niva.webp" alt="LADA Niva Legend 2022"><span class="item-tag">Срочно</span><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">750 000 ₽</div>
+          <h3 class="item-title">LADA Niva Legend, 2022</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2022</span><span><svg class="icon"><use href="#i-gauge"/></svg>22 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Владикавказ</span></div>
+        </div>
+      </article>
+
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/jolion.webp" alt="Haval Jolion 2023"><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">1 990 000 ₽</div>
+          <h3 class="item-title">Haval Jolion, 2023</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2023</span><span><svg class="icon"><use href="#i-gauge"/></svg>18 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Ставрополь</span></div>
+        </div>
+      </article>
+
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/e-class.webp" alt="Mercedes-Benz E-Class 2019"><span class="item-tag ok">Проверено</span><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">3 100 000 ₽</div>
+          <h3 class="item-title">Mercedes-Benz E-Class, 2019</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2019</span><span><svg class="icon"><use href="#i-gauge"/></svg>80 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Нальчик</span></div>
+        </div>
+      </article>
+
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/x5.webp" alt="BMW X5 2017"><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">3 450 000 ₽</div>
+          <h3 class="item-title">BMW X5, 2017</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2017</span><span><svg class="icon"><use href="#i-gauge"/></svg>130 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Грозный</span></div>
+        </div>
+      </article>
+
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/creta.webp" alt="Hyundai Creta 2020"><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">1 650 000 ₽</div>
+          <h3 class="item-title">Hyundai Creta, 2020</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2020</span><span><svg class="icon"><use href="#i-gauge"/></svg>60 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Хасавюрт</span></div>
+        </div>
+      </article>
+
+      <article class="item">
+        <a class="item-photo" href="#"><img src="assets/cars/rio.webp" alt="Kia Rio 2019"><button class="fav" aria-label="В избранное"><svg class="icon"><use href="#i-heart"/></svg></button></a>
+        <div class="item-info">
+          <div class="item-price">980 000 ₽</div>
+          <h3 class="item-title">Kia Rio, 2019</h3>
+          <div class="item-meta"><span><svg class="icon"><use href="#i-calendar"/></svg>2019</span><span><svg class="icon"><use href="#i-gauge"/></svg>72 000 км</span><span><svg class="icon"><use href="#i-pin"/></svg>Дербент</span></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="more-row">
+      <a class="more-link" href="#">Показать ещё 24 объявления <svg class="icon"><use href="#i-arrow"/></svg></a>
+      <div class="pager"><span>Страница</span><b>1</b><span>из 42</span></div>
+    </div>
+  </section>
+
+  <section class="manifesto">
+    <div class="wrap man-grid">
+      <div class="man-lead">
+        <h2>Почему здесь<br>спокойно покупают</h2>
+        <p>Три вещи, которые мы делаем вместо обещаний «самой большой базы».</p>
+      </div>
+      <div class="man"><b>01</b><h3>Проверяем продавца</h3><p>Телефон, документы и историю аккаунта. Если что-то не сходится — объявление не выйдет в ленту.</p></div>
+      <div class="man"><b>02</b><h3>Показываем машину</h3><p>Минимум четыре фото, VIN и реальный пробег. Без стоковых картинок и чужих фотографий.</p></div>
+      <div class="man"><b>03</b><h3>Держим цену в рынке</h3><p>Подсказываем адекватную цену по региону, чтобы продажа не висела месяцами.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap brands">
+    <p class="kicker">Марки, которые ищут чаще всего</p>
+    <div class="brand-row">
+      <a href="#"><img src="assets/brands/lada.png" alt="LADA"></a>
+      <a href="#"><img src="assets/brands/changan.png" alt="Changan"></a>
+      <a href="#"><img src="assets/brands/toyota.png" alt="Toyota"></a>
+      <a href="#"><img src="assets/brands/geely.png" alt="Geely"></a>
+      <a href="#"><img src="assets/brands/lexus.png" alt="Lexus"></a>
+      <a href="#"><img src="assets/brands/hyundai.png" alt="Hyundai"></a>
+      <a href="#"><img src="assets/brands/kia.png" alt="Kia"></a>
+      <a href="#"><img src="assets/brands/bmw.png" alt="BMW"></a>
+      <a href="#"><img src="assets/brands/mercedes.png" alt="Mercedes-Benz"></a>
+      <a href="#"><img src="assets/brands/audi.png" alt="Audi"></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-grid">
+      <div class="f-about">
+        <img src="assets/logo.png" alt="Avto05.ru">
+        <p>Доска объявлений об автомобилях и запчастях. Дагестан и Северный Кавказ. С 2024 года.</p>
+      </div>
+      <div class="f-col"><h3>Покупателям</h3><a href="#">Как купить</a><a href="#">Проверка авто</a><a href="#">Кредит</a><a href="#">Страхование</a></div>
+      <div class="f-col"><h3>Продавцам</h3><a href="#">Как продать</a><a href="#">Тарифы</a><a href="#">Продвижение</a><a href="#">Правила</a></div>
+      <div class="f-col"><h3>Компания</h3><a href="#">О проекте</a><a href="#">Журнал</a><a href="#">Вакансии</a><a href="#">Контакты</a></div>
+      <div class="f-col"><h3>Связь</h3><a href="mailto:avto05@3k.su">avto05@3k.su</a><a href="tel:+78722000000">+7 (872) 200-00-00</a><a href="#">Махачкала, ул. Расула Гамзатова, 15</a></div>
+    </div>
+    <div class="f-bottom">
+      <span>© 2024–2026 Avto05.ru</span>
+      <nav><a href="#">Политика конфиденциальности</a><a href="#">Условия</a><a href="#">Cookies</a></nav>
+    </div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Мобильная навигация">
+  <a class="is-active" href="#"><svg class="icon"><use href="#i-home"/></svg>Главная</a>
+  <a href="#"><svg class="icon"><use href="#i-search"/></svg>Поиск</a>
+  <a href="#"><svg class="icon"><use href="#i-heart"/></svg>Избранное</a>
+  <a href="#"><svg class="icon"><use href="#i-chat"/></svg>Сообщения</a>
+  <a href="#"><svg class="icon"><use href="#i-user"/></svg>Профиль</a>
+</nav>
+</body>
+</html>

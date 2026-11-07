@@ -35,6 +35,8 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN=
 ARG NEXT_PUBLIC_POSTHOG_KEY=
 ARG NEXT_PUBLIC_POSTHOG_HOST=https://eu.posthog.com
+# Внутренний адрес MinIO для rewrite /media/*. В браузер не попадает.
+ARG MEDIA_INTERNAL_URL=http://localhost:9000/avto05-media
 # Без явной проверки env.ts молча подставит localhost-дефолты, и браузер
 # в проде пойдёт на http://localhost:4000.
 RUN test -n "$NEXT_PUBLIC_API_URL" && test -n "$NEXT_PUBLIC_WS_URL" && test -n "$NEXT_PUBLIC_SITE_URL" \
@@ -44,7 +46,8 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${NEXT_PUBLIC_PLAUSIBLE_DOMAIN} \
     NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY} \
-    NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
+    NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST} \
+    MEDIA_INTERNAL_URL=${MEDIA_INTERNAL_URL}
 RUN pnpm --filter @avto05/web build
 
 FROM node:${NODE_VERSION} AS runner

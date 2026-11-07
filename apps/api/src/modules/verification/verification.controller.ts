@@ -6,7 +6,7 @@ import {
   PhoneStartRequest,
   PhoneStartResponse,
 } from '@avto05/validators';
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards, UsePipes } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards, UsePipes } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
@@ -20,6 +20,13 @@ import { VerificationService } from './verification.service.js';
 @UseGuards(JwtAuthGuard)
 export class VerificationController {
   constructor(private readonly service: VerificationService) {}
+
+  @Get('phone/status')
+  async status(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ verified: boolean }> {
+    return { verified: await this.service.hasVerifiedPhone(user.id) };
+  }
 
   @Post('phone/start')
   @HttpCode(HttpStatus.OK)

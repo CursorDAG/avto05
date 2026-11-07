@@ -36,6 +36,7 @@ import { PartsModule } from './modules/parts/parts.module.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { RecentlyViewedModule } from './modules/recently-viewed/recently-viewed.module.js';
 import { ReportModule } from './modules/report/report.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -105,6 +106,7 @@ import { VinOcrModule } from './modules/vin-ocr/vin-ocr.module.js';
     VinOcrModule,
     PartsModule,
     ReportModule,
+    ReportsModule,
     GibddModule,
     VehicleModule,
     AnalyticsModule,

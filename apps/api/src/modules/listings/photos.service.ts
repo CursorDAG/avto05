@@ -29,7 +29,6 @@ import { S3Service } from '../storage/s3.service.js';
 
 import { ListingHistoryService } from './history.service.js';
 import { mapPhoto, type ListingPhotoDto } from './listings.mapper.js';
-import { isShortId } from './short-id.js';
 
 type ConfirmPhotoInput = z.infer<typeof ConfirmPhotoRequestSchema>;
 type ReorderPhotosInput = z.infer<typeof ReorderPhotosRequestSchema>;
@@ -104,6 +103,48 @@ export class ListingPhotosService {
       key: fileKey,
       contentType: input.contentType,
       contentLength: input.contentLength,
+    });
+  }
+
+  // Прямая загрузка через API (multipart). Нужна форме объявления: браузер
+  // не может ходить на внутренний minio:9000 по presigned URL.
+  async upload(
+    user: AuthenticatedUser,
+    listingIdOrShortId: string,
+    input: { buffer: Buffer; contentType: string },
+  ): Promise<{ id: string }> {
+    const ext = ALLOWED_MIME.get(input.contentType.toLowerCase());
+    if (!ext) {
+      throw new BadRequestException(
+        `Unsupported content-type: ${input.contentType}. Allowed: ${[...ALLOWED_MIME.keys()].join(', ')}`,
+      );
+    }
+    if (input.buffer.length <= 0 || input.buffer.length > this.env.LISTING_PHOTO_MAX_BYTES) {
+      throw new BadRequestException(
+        `Photo size must be between 1 and ${this.env.LISTING_PHOTO_MAX_BYTES} bytes.`,
+      );
+    }
+
+    const listing = await this.findOwnedListingOrThrow(user, listingIdOrShortId);
+    const photoCount = await this.prisma.listingPhoto.count({
+      where: { listingId: listing.id },
+    });
+    if (photoCount >= MAX_PHOTOS_PER_LISTING) {
+      throw new ConflictException(
+        `Listing already has the maximum of ${MAX_PHOTOS_PER_LISTING} photos.`,
+      );
+    }
+
+    const fileKey = `listings/${listing.id}/photos/${ulid().toLowerCase()}.${ext}`;
+    await this.s3.putObject({
+      key: fileKey,
+      body: input.buffer,
+      contentType: input.contentType.toLowerCase(),
+    });
+
+    return this.confirm(user, listing.id, {
+      fileKey,
+      sortOrder: photoCount,
     });
   }
 
@@ -243,8 +284,7 @@ export class ListingPhotosService {
           title: 'Photo set mismatch',
           status: HttpStatus.UNPROCESSABLE_ENTITY,
           code: 'listing.photo.mismatch',
-          detail:
-            'orderedIds must contain every photo id of this listing exactly once.',
+          detail: 'orderedIds must contain every photo id of this listing exactly once.',
           unknownPhotoIds: unknownInRequest,
           missingPhotoIds: missingFromRequest,
           duplicates: hasDuplicates,
@@ -309,9 +349,9 @@ export class ListingPhotosService {
     user: AuthenticatedUser,
     idOrShortId: string,
   ): Promise<{ id: string }> {
-    const where: Prisma.ListingWhereInput = isShortId(idOrShortId)
-      ? { OR: [{ id: idOrShortId }, { shortId: idOrShortId }] }
-      : { id: idOrShortId };
+    const where: Prisma.ListingWhereInput = {
+      OR: [{ id: idOrShortId }, { shortId: idOrShortId }],
+    };
 
     const listing = await this.prisma.listing.findFirst({
       where,

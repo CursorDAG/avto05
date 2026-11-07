@@ -3,11 +3,7 @@
 // [track-W13] Многошаговая форма подачи объявления о запчасти/шинах. Подача
 // kind=PART|WHEEL диспетчеризуется в апи через POST /v1/listings (см. W12).
 // Валидация: partListingCreateSchema + wheelTireSchema из @avto05/validators.
-import type {
-  BrandDto,
-  CategoryNodeDto,
-  RegionDto,
-} from '@avto05/types';
+import type { BrandDto, CategoryNodeDto, RegionDto } from '@avto05/types';
 import {
   Button,
   Card,
@@ -18,17 +14,14 @@ import {
   Input,
   cn,
 } from '@avto05/ui';
-import {
-  normalizePartNumber,
-  partListingCreateSchema,
-  wheelTireSchema,
-} from '@avto05/validators';
+import { normalizePartNumber, partListingCreateSchema, wheelTireSchema } from '@avto05/validators';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CityCombobox } from './CityCombobox';
+import { PhotoUploader } from './PhotoUploader';
 
 import {
   AttributesForm,
@@ -42,6 +35,7 @@ import { ApiError } from '@/lib/api/client';
 import { listingsApi } from '@/lib/api/listings';
 import { extractPartsRoot, partsApi } from '@/lib/api/parts';
 import { getAccessToken } from '@/lib/api/token-store';
+import { readCityCookie } from '@/lib/city';
 
 const DEFAULT_REGION_ISO = 'RU-DA';
 
@@ -78,6 +72,7 @@ export interface CreatePartListingFormProps {
 export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListingFormProps) {
   const t = useTranslations('parts.form');
   const tListing = useTranslations('listing.create');
+  const tPhotos = useTranslations('listing.create.photos');
   const tCommon = useTranslations('auth.common');
   const router = useRouter();
 
@@ -103,13 +98,17 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
 
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const token = getAccessToken();
     if (!token) {
-      router.replace(`/login?next=${encodeURIComponent(`/listing/new?kind=${initialKind.toLowerCase()}`)}`);
+      router.replace(
+        `/login?next=${encodeURIComponent(`/listing/new?kind=${initialKind.toLowerCase()}`)}`,
+      );
       return;
     }
     setAuthChecked(true);
@@ -118,7 +117,11 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
   useEffect(() => {
     if (!authChecked) return;
     let cancelled = false;
-    Promise.all([partsApi.categoryTree(), catalogApi.brands(), catalogApi.regions()])
+    Promise.all([
+      partsApi.categoryTree(),
+      catalogApi.brands(readCityCookie().regionIso),
+      catalogApi.regions(),
+    ])
       .then(([tree, brs, regs]) => {
         if (cancelled) return;
         setPartsRoot(extractPartsRoot(tree.items));
@@ -148,7 +151,11 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
   // Если выбрали категорию шин/дисков, автоматически переключаем kind=WHEEL.
   useEffect(() => {
     if (isWheelCategory && state.kind !== 'WHEEL') {
-      setState((s) => ({ ...s, kind: 'WHEEL', attributes: { ...s.attributes, wheel: s.attributes.wheel ?? {} } }));
+      setState((s) => ({
+        ...s,
+        kind: 'WHEEL',
+        attributes: { ...s.attributes, wheel: s.attributes.wheel ?? {} },
+      }));
     }
   }, [isWheelCategory, state.kind]);
 
@@ -194,6 +201,7 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
       if (!state.price || Number(state.price) <= 0) errors.price = tListing('field.price');
       if (!state.regionId) errors.regionId = tListing('field.regionId');
       if (!state.cityId) errors.cityId = tListing('field.cityId');
+      if (photos.length === 0) errors.photos = tPhotos('required');
     }
     setStepErrors(errors);
     return Object.keys(errors).length === 0;
@@ -222,7 +230,12 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
     }
 
     const attrs = state.attributes;
-    const baseAttributes: Record<string, unknown> = {};
+    const baseAttributes: Record<string, unknown> = {
+      condition: attrs.partCondition,
+    };
+    if (attrs.partOriginality) baseAttributes.originality = attrs.partOriginality;
+    if (attrs.partNumber) baseAttributes.partNumber = normalizePartNumber(attrs.partNumber);
+    if (attrs.partBrand) baseAttributes.partBrand = attrs.partBrand;
     if (state.kind === 'WHEEL' && attrs.wheel) {
       Object.assign(baseAttributes, attrs.wheel);
     }
@@ -273,16 +286,25 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
     }
 
     setSubmitting(true);
+    setPhotoError(null);
     try {
       // payload совместим с базовым CreateListingRequest (с ослабленной типизацией).
       const created = await listingsApi.create(payload as never);
-      router.push(created.shortId ? `/listing/${created.shortId}` : '/me');
+      for (const file of photos) {
+        await listingsApi.uploadPhoto(created.id, file);
+      }
+      const submitted = await listingsApi.submit(created.id);
+      if (submitted.requiresPhoneVerification) {
+        router.push(`/verify-phone?next=${encodeURIComponent('/me/listings')}`);
+        return;
+      }
+      router.push('/me/listings?published=' + encodeURIComponent(created.shortId));
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.problem.detail ?? err.problem.title);
       } else {
-        setServerError(tCommon('errorGeneric'));
+        setServerError(tListing('errors.savedDraft'));
       }
     } finally {
       setSubmitting(false);
@@ -326,7 +348,9 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
 
           {step === 2 ? (
             <section className="flex flex-col gap-4">
-              <h2 className="text-base font-semibold text-neutral-900">{t('steps.compatibility')}</h2>
+              <h2 className="text-base font-semibold text-neutral-900">
+                {t('steps.compatibility')}
+              </h2>
               <CompatibilityPicker
                 brands={brands}
                 value={state.compatibility}
@@ -352,14 +376,21 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
           {step === 4 ? (
             <section className="flex flex-col gap-4">
               <h2 className="text-base font-semibold text-neutral-900">{t('steps.details')}</h2>
-              <DetailsStep
-                state={state}
-                regions={regions}
-                onChange={update}
-                errors={stepErrors}
-              />
+              <DetailsStep state={state} regions={regions} onChange={update} errors={stepErrors} />
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold text-neutral-900">{tListing('section.photos')}</h3>
+                <PhotoUploader
+                  files={photos}
+                  onChange={setPhotos}
+                  error={photoError ?? stepErrors.photos}
+                  max={10}
+                />
+              </div>
               <p className="rounded-md bg-neutral-50 p-3 text-sm text-neutral-600">
-                {tListing('photosNote')}
+                {tListing('promotionHint')}{' '}
+                <Link href="/me/bonuses" className="font-medium text-theme-blue-700 hover:underline">
+                  {tListing('promotion.all')}
+                </Link>
               </p>
             </section>
           ) : null}
@@ -373,7 +404,11 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
           <div className="flex items-center justify-between gap-3">
             {step === 1 ? (
               onCancel ? (
-                <button type="button" onClick={onCancel} className="text-sm text-neutral-600 hover:underline">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="text-sm text-neutral-600 hover:underline"
+                >
                   {tCommon('back')}
                 </button>
               ) : (

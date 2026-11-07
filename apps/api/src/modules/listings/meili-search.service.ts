@@ -6,6 +6,7 @@
 // Конфигурация через MEILI_HOST / MEILI_MASTER_KEY. Если не заданы,
 // enabled=false и вызывающий код должен уйти на Prisma fallback.
 
+import { toSearchQuery } from '@avto05/validators';
 import { Injectable } from '@nestjs/common';
 
 export const LISTINGS_INDEX = 'listings';
@@ -45,7 +46,9 @@ export class MeiliSearchService {
       throw new Error('Meilisearch is not configured');
     }
     const body: Record<string, unknown> = {
-      q: params.q ?? '',
+      // [smart-search] Запрос приводим к той же латинской форме, что и
+      // индексируемое поле searchText: «веста» → «vesta» → находит «LADA Vesta».
+      q: params.q ? toSearchQuery(params.q) : '',
       limit: params.limit,
       offset: params.offset,
       attributesToRetrieve: ['id'],

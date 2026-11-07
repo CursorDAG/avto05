@@ -1,20 +1,24 @@
 // [track-D-phase3] Search reindex processor — реальная интеграция с Meilisearch.
 //
 // Подписан на BullMQ-очередь `listing.promotion-changed`, которую эмитят:
-// 1) payment-applied процессор после применения промо-тарифа (трек J, контракт
-//    `{ listingId, promotionType, promotedUntil, reason }`);
+// 1) payment-applied процессор после применения оплаченного тарифа (payload:
+//    `{ listingId, promotions: [{ type, until }], reason: 'PAID' }`);
 // 2) [phase-4] listings.service (API, трек C) на CRUD-события листинга
 //    (payload с `reason: 'CRUD'` и `action: 'upsert' | 'delete'`).
 //
 // Обрабатывает payload:
 // 1. Если `action === 'delete'` → вызывает Meili.index('listings').deleteDocument(id).
-// 2. Иначе (upsert / legacy без action) — перечитывает Listing из БД,
-//    маппит в ListingDocument и вызывает updateDocuments([doc]).
+// 2. Иначе (upsert / legacy без action) — перечитывает Listing из БД вместе с
+//    relation `promotions`, маппит в ListingDocument и вызывает updateDocuments([doc]).
 //
-// Поведение promotionType=null или promotedUntil в прошлом (upsert-ветка):
-// документ остаётся в индексе с promotionRank=0 (см. computePromotionRank).
+// Поведение без активных промо (upsert-ветка): документ остаётся в индексе с
+// promotionRank=0 и пустым promotionTypes (см. buildListingDocument).
+//
+// [contract-change 2026-10-31] Продвижения независимы и приходят relation'ом
+// `promotions`; legacy-полей promotionType/promotedUntil в Listing больше нет.
 
 import type { PrismaClient } from '@avto05/db';
+import type { ListingPromotionChangedPayload } from '@avto05/types';
 import { Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
@@ -24,14 +28,8 @@ import { type MeiliClient } from '../search/meili-client.js';
 
 export const QUEUE_PROMOTION_CHANGED = 'listing.promotion-changed';
 
-export interface PromotionChangedPayload {
-  listingId: string;
-  promotionType: 'BOOST' | 'HIGHLIGHT' | 'TOP' | 'PREMIUM' | null;
-  promotedUntil: string | null;
-  reason: 'PAID' | 'EXPIRED' | 'REFUNDED' | 'CRUD';
-  // [phase-4] default 'upsert' для обратной совместимости с payment-applied.
-  action?: 'upsert' | 'delete';
-}
+// Payload — единый контракт из @avto05/types (его же используют API-издатели).
+export type PromotionChangedPayload = ListingPromotionChangedPayload;
 
 interface ProcessorDeps {
   redis: Redis;
@@ -65,9 +63,15 @@ const LISTING_SELECT = {
   fuelType: true,
   transmission: true,
   drive: true,
-  promotionType: true,
+  // [contract-change 2026-10-31] Независимые продвижения — отдельные строки
+  // ListingPromotion; документ берёт из них активные типы и max rank.
+  promotions: {
+    select: {
+      type: true,
+      until: true,
+    },
+  },
   vehicleAccounting: true,
-  promotedUntil: true,
   createdAt: true,
   // [track-W12] Parts API fields + compatibility aggregation.
   kind: true,
@@ -133,9 +137,8 @@ export async function handlePromotionChanged(
     {
       listingId: listing.id,
       shortId: listing.shortId,
-      promotionType: doc.promotionType,
+      promotionTypes: doc.promotionTypes,
       promotionRank: doc.promotionRank,
-      promotedUntil: doc.promotedUntil,
       payloadReason: payload.reason,
       meiliTaskUid: enqueued.taskUid,
     },

@@ -63,11 +63,23 @@ export class S3Service {
     };
   }
 
+  // Прямая серверная загрузка: presigned PUT из контейнера подписывается на
+  // внутренний minio:9000 и браузеру недоступен. Для формы объявления фото
+  // идут через API, а не напрямую в S3.
+  async putObject(input: { key: string; body: Buffer; contentType: string }): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: input.key,
+        Body: input.body,
+        ContentType: input.contentType,
+      }),
+    );
+  }
+
   async head(key: string): Promise<HeadObjectCommandOutput | null> {
     try {
-      return await this.client.send(
-        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      return await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
     } catch (err) {
       if (this.isNotFound(err)) return null;
       throw err;
@@ -75,9 +87,7 @@ export class S3Service {
   }
 
   async delete(key: string): Promise<void> {
-    await this.client.send(
-      new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
-    );
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   publicUrl(key: string): string {

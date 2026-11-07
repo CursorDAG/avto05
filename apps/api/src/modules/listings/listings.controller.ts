@@ -3,10 +3,12 @@ import {
   ListingFilters,
   ListingSimilarQuery,
   PaginationQuery,
+  SmartSearchQuery,
   UpdateListingRequest,
   partListingCreateSchema,
 } from '@avto05/validators';
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -20,7 +22,6 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 
 import { OptionalJwtAuthGuard } from '../../common/auth/optional-jwt.guard.js';
@@ -33,10 +34,12 @@ import {
 } from '../../common/decorators/current-user.decorator.js';
 import { ZodValidationException } from '../../common/exceptions/zod-validation.exception.js';
 import { zodPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 
 import type { ListingDto, ListingListItem } from './listings.mapper.js';
 import { ListingsService } from './listings.service.js';
 import { ListingSimilarService } from './similar.service.js';
+import { SmartSearchService } from './smart-search.service.js';
 
 const PaginationParamsPipe = zodPipe(PaginationQuery);
 const SimilarQueryPipe = zodPipe(ListingSimilarQuery);
@@ -68,11 +71,15 @@ export class ListingsController {
   constructor(
     private readonly listings: ListingsService,
     private readonly similar: ListingSimilarService,
+    private readonly smart: SmartSearchService,
   ) {}
 
   @Public()
   @Get()
-  async list(@Query() rawQuery: unknown): Promise<{
+  async list(
+    @Query() rawQuery: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<{
     items: ListingListItem[];
     page: { nextCursor: string | null; limit: number };
   }> {
@@ -81,7 +88,38 @@ export class ListingsController {
     if (!parsed.success) {
       throw new ZodValidationException(parsed.error);
     }
+    // Короткий edge-кэш: одинаковые выдачи разных пользователей не долбят API.
+    reply.header('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=30');
     return this.listings.listPublic(parsed.data);
+  }
+
+  // [smart-search] Каскадный поиск: «приора 2012» → «махачкала приора 2012».
+  // Объявлен ДО :id, иначе «smart» перехватится как идентификатор.
+  @Public()
+  @Get('smart')
+  async smartSearch(@Query() rawQuery: unknown): Promise<{
+    intent: unknown;
+    match: string;
+    nearbyCities: Array<{ id: string; name: string; distanceKm: number }>;
+    items: ListingListItem[];
+  }> {
+    const parsed = SmartSearchQuery.safeParse(rawQuery);
+    if (!parsed.success) throw new ZodValidationException(parsed.error);
+    return this.smart.search(parsed.data.q, parsed.data.limit);
+  }
+
+  @Post(':id/apply-credit')
+  @HttpCode(HttpStatus.OK)
+  @RateLimit('billing')
+  async applyCredit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: { type?: string },
+  ): Promise<ListingDto> {
+    if (body?.type !== 'TOP' && body?.type !== 'URGENT') {
+      throw new BadRequestException('type должен быть TOP или URGENT');
+    }
+    return this.listings.applyPromotionCredit(user, id, body.type);
   }
 
   @Public()
@@ -96,7 +134,7 @@ export class ListingsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 30, ttl: 24 * 60 * 60 * 1000 } })
+  @RateLimit('listingCreate')
   async create(@CurrentUser() user: AuthenticatedUser, @Body() body: unknown): Promise<ListingDto> {
     // [track-W12] Дискриминатор kind: PART|WHEEL → partListingCreateSchema +
     // PartsService путь. По умолчанию (отсутствие kind или kind=VEHICLE) —
@@ -124,7 +162,7 @@ export class ListingsController {
 
   @Post(':id/submit')
   @UseGuards(RequireVerifiedEmailGuard, RequireVerifiedPhoneGuard)
-  @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
+  @RateLimit('listingSubmit')
   async submit(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.listings.submit(user, id);
   }
@@ -187,7 +225,7 @@ export class ListingsController {
   @Public()
   @Post(':id/contact-reveal')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
+  @RateLimit('listingContactReveal')
   async revealContact(@Param('id') id: string) {
     return this.listings.revealContact(id);
   }

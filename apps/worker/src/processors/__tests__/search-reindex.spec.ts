@@ -1,6 +1,9 @@
 // [track-D-phase3] Тест handlePromotionChanged: подменяет MeiliClient и
-// проверяет три ветки — empty listingId, не найден, реальный reindex с
-// корректным promotionRank и mapping'ом полей.
+// проверяет ветки — empty listingId, не найден, reindex с корректными
+// promotionTypes/promotionRank из relation promotions.
+//
+// [contract-change 2026-10-31] Продвижения независимы: «Срочно» и «ТОП»
+// могут быть активны одновременно, rank = максимум весов активных типов.
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +12,9 @@ import {
   handlePromotionChanged,
   type PromotionChangedPayload,
 } from '../search-reindex.processor.js';
+
+const FUTURE = new Date('2099-06-01T00:00:00Z');
+const PAST = new Date('2020-01-01T00:00:00Z');
 
 function makeLogger() {
   return {
@@ -52,21 +58,30 @@ const baseListing = {
   fuelType: 'PETROL',
   transmission: 'AUTOMATIC',
   drive: 'AWD',
-  promotionType: 'TOP' as const,
-  promotedUntil: new Date('2099-06-01T00:00:00Z'),
+  promotions: [{ type: 'TOP' as const, until: FUTURE }],
+  vehicleAccounting: 'RU',
   createdAt: new Date('2026-04-15T12:00:00Z'),
 };
+
+function jobPayload(overrides: Partial<PromotionChangedPayload> = {}): PromotionChangedPayload {
+  return {
+    listingId: 'l1',
+    promotions: [],
+    reason: 'PAID',
+    ...overrides,
+  };
+}
 
 describe('handlePromotionChanged', () => {
   it('пустой listingId → skipped без обращения к prisma и Meili', async () => {
     const prisma = { listing: { findUnique: vi.fn() } } as never;
     const updateDocuments = vi.fn();
-    const result = await handlePromotionChanged(prisma, makeMeili(updateDocuments), makeLogger(), {
-      listingId: '',
-      promotionType: 'BOOST',
-      promotedUntil: null,
-      reason: 'PAID',
-    } as PromotionChangedPayload);
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({ listingId: '' }),
+    );
     expect(result).toEqual({ skipped: 'empty-listing-id' });
     expect(
       (prisma as { listing: { findUnique: ReturnType<typeof vi.fn> } }).listing.findUnique,
@@ -78,82 +93,111 @@ describe('handlePromotionChanged', () => {
     const findUnique = vi.fn().mockResolvedValue(null);
     const updateDocuments = vi.fn();
     const prisma = { listing: { findUnique } } as never;
-    const result = await handlePromotionChanged(prisma, makeMeili(updateDocuments), makeLogger(), {
-      listingId: 'absent-id',
-      promotionType: null,
-      promotedUntil: null,
-      reason: 'EXPIRED',
-    });
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({ listingId: 'absent-id', reason: 'EXPIRED' }),
+    );
     expect(result).toEqual({ skipped: 'listing-not-found' });
     expect(findUnique).toHaveBeenCalledOnce();
     expect(updateDocuments).not.toHaveBeenCalled();
   });
 
-  it('валидный listing с активным TOP → reindexed, promotionRank=3', async () => {
+  it('активный TOP → reindexed, promotionTypes=[TOP], promotionRank=3', async () => {
     const findUnique = vi.fn().mockResolvedValue(baseListing);
     const updateDocuments = vi.fn().mockResolvedValue({ taskUid: 42 });
     const prisma = { listing: { findUnique } } as never;
-    const result = await handlePromotionChanged(prisma, makeMeili(updateDocuments), makeLogger(), {
-      listingId: 'l1',
-      promotionType: 'TOP',
-      promotedUntil: '2099-06-01T00:00:00.000Z',
-      reason: 'PAID',
-    });
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({
+        promotions: [{ type: 'TOP', until: FUTURE.toISOString() }],
+      }),
+    );
     expect(result).toEqual({ reindexed: 'l1', taskUid: 42 });
     expect(updateDocuments).toHaveBeenCalledOnce();
     const [docs] = updateDocuments.mock.calls[0]!;
     expect(docs).toHaveLength(1);
     expect(docs[0]).toMatchObject({
       id: 'l1',
-      promotionType: 'TOP',
+      promotionTypes: ['TOP'],
       promotionRank: 3,
       brand: { name: 'BMW' },
       model: { name: 'X5' },
       priceAmount: 2500000,
       driveType: 'AWD',
     });
+    // Legacy-полей в документе больше нет.
+    expect(docs[0]).not.toHaveProperty('promotionType');
+    expect(docs[0]).not.toHaveProperty('promotedUntil');
   });
 
-  it('promo истёк → promotionRank=0', async () => {
+  it('URGENT и TOP одновременно → promotionRank=5, оба типа в документе', async () => {
+    const listing = {
+      ...baseListing,
+      promotions: [
+        { type: 'TOP' as const, until: FUTURE },
+        { type: 'URGENT' as const, until: FUTURE },
+      ],
+    };
+    const findUnique = vi.fn().mockResolvedValue(listing);
+    const updateDocuments = vi.fn().mockResolvedValue({ taskUid: 43 });
+    const prisma = { listing: { findUnique } } as never;
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({
+        promotions: [
+          { type: 'TOP', until: FUTURE.toISOString() },
+          { type: 'URGENT', until: FUTURE.toISOString() },
+        ],
+      }),
+    );
+    expect(result).toEqual({ reindexed: 'l1', taskUid: 43 });
+    const [docs] = updateDocuments.mock.calls[0]!;
+    // Сортировка по весу: URGENT (5) раньше TOP (3).
+    expect(docs[0].promotionTypes).toEqual(['URGENT', 'TOP']);
+    expect(docs[0].promotionRank).toBe(5);
+  });
+
+  it('истёкшее промо → promotionTypes=[], promotionRank=0', async () => {
     const expired = {
       ...baseListing,
-      promotionType: 'PREMIUM' as const,
-      promotedUntil: new Date('2020-01-01T00:00:00Z'),
+      promotions: [{ type: 'PREMIUM' as const, until: PAST }],
     };
     const findUnique = vi.fn().mockResolvedValue(expired);
     const updateDocuments = vi.fn().mockResolvedValue({ taskUid: 7 });
     const prisma = { listing: { findUnique } } as never;
-    const result = await handlePromotionChanged(prisma, makeMeili(updateDocuments), makeLogger(), {
-      listingId: 'l1',
-      promotionType: 'PREMIUM',
-      promotedUntil: '2020-01-01T00:00:00.000Z',
-      reason: 'EXPIRED',
-    });
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({ reason: 'EXPIRED' }),
+    );
     expect(result).toEqual({ reindexed: 'l1', taskUid: 7 });
     const [docs] = updateDocuments.mock.calls[0]!;
     expect(docs[0].promotionRank).toBe(0);
-    expect(docs[0].promotionType).toBe('PREMIUM');
+    expect(docs[0].promotionTypes).toEqual([]);
   });
 
-  it('promotionType=null → promotionRank=0, документ остаётся', async () => {
-    const cleared = {
-      ...baseListing,
-      promotionType: null,
-      promotedUntil: null,
-    };
+  it('нет активных промо → promotionRank=0, документ остаётся', async () => {
+    const cleared = { ...baseListing, promotions: [] };
     const findUnique = vi.fn().mockResolvedValue(cleared);
     const updateDocuments = vi.fn().mockResolvedValue({ taskUid: 11 });
     const prisma = { listing: { findUnique } } as never;
-    const result = await handlePromotionChanged(prisma, makeMeili(updateDocuments), makeLogger(), {
-      listingId: 'l1',
-      promotionType: null,
-      promotedUntil: null,
-      reason: 'REFUNDED',
-    });
+    const result = await handlePromotionChanged(
+      prisma,
+      makeMeili(updateDocuments),
+      makeLogger(),
+      jobPayload({ reason: 'REFUNDED' }),
+    );
     expect(result).toEqual({ reindexed: 'l1', taskUid: 11 });
     const [docs] = updateDocuments.mock.calls[0]!;
     expect(docs[0].promotionRank).toBe(0);
-    expect(docs[0].promotionType).toBeNull();
+    expect(docs[0].promotionTypes).toEqual([]);
   });
 
   it('action=delete → deleteDocument, БД не читается, updateDocuments не дёргается', async () => {
@@ -165,13 +209,7 @@ describe('handlePromotionChanged', () => {
       prisma,
       makeMeili(updateDocuments, deleteDocument),
       makeLogger(),
-      {
-        listingId: 'l-del',
-        promotionType: null,
-        promotedUntil: null,
-        reason: 'CRUD',
-        action: 'delete',
-      },
+      jobPayload({ listingId: 'l-del', reason: 'CRUD', action: 'delete' }),
     );
     expect(result).toEqual({ deleted: 'l-del', taskUid: 99 });
     expect(deleteDocument).toHaveBeenCalledWith('l-del');
@@ -188,13 +226,7 @@ describe('handlePromotionChanged', () => {
       prisma,
       makeMeili(updateDocuments, deleteDocument),
       makeLogger(),
-      {
-        listingId: 'l1',
-        promotionType: null,
-        promotedUntil: null,
-        reason: 'CRUD',
-        action: 'upsert',
-      },
+      jobPayload({ reason: 'CRUD', action: 'upsert' }),
     );
     expect(result).toEqual({ reindexed: 'l1', taskUid: 5 });
     expect(updateDocuments).toHaveBeenCalledOnce();

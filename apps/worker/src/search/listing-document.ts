@@ -3,7 +3,12 @@
 // Расширение scope (новые фильтры/сортировки) — отдельный PR с маркером
 // [contract-change], потому что меняет ranking и ломает существующие запросы.
 
-import { computePromotionRank, type PromotionTypeValue } from './listing-index.js';
+import {
+  activePromotions,
+  buildSearchText,
+  promotionRank,
+  type PromotionType,
+} from '@avto05/validators';
 
 export interface ListingForIndex {
   id: string;
@@ -24,9 +29,10 @@ export interface ListingForIndex {
   fuelType: string | null;
   transmission: string | null;
   drive: string | null;
-  promotionType: PromotionTypeValue;
+  // [contract-change 2026-10-31] Независимые продвижения: «Срочно» и «ТОП»
+  // могут быть активны одновременно, у каждой записи свой срок.
+  promotions: Array<{ type: PromotionType; until: Date }>;
   vehicleAccounting: string;
-  promotedUntil: Date | null;
   createdAt: Date;
   // [track-W12] Parts API.
   kind: 'VEHICLE' | 'PART' | 'WHEEL' | 'PART_REQUEST';
@@ -43,6 +49,9 @@ export interface ListingDocument {
   shortId: string;
   title: string;
   description: string;
+  // [smart-search] Нормализованный + транслитерированный текст для поиска.
+  // Позволяет находить «LADA Vesta» по запросу «веста».
+  searchText: string;
   status: string;
   brandId: string | null;
   brand: { name: string | null };
@@ -56,8 +65,9 @@ export interface ListingDocument {
   fuelType: string | null;
   transmission: string | null;
   driveType: string | null;
-  promotionType: PromotionTypeValue;
-  promotedUntil: string | null;
+  // Типы активных на момент индексации продвижений (для facet-фильтров).
+  promotionTypes: string[];
+  // Вес самого сильного активного продвижения; 0 — продвижения нет.
   promotionRank: number;
   createdAt: number;
   // [track-W12] Parts API.
@@ -88,18 +98,28 @@ export function buildListingDocument(
     new Set(compat.map((c) => c.brandId).filter((v): v is string => !!v)),
   );
   const compatibleModelIds = Array.from(
-    new Set(
-      compat
-        .map((c) => c.modelId)
-        .filter((v): v is string => typeof v === 'string'),
-    ),
+    new Set(compat.map((c) => c.modelId).filter((v): v is string => typeof v === 'string')),
   );
+  // Истёкшие записи в документ не попадают: устаревший промо-бейдж в выдаче
+  // хуже, чем его отсутствие (документ переиндексируется по событию).
+  const active = activePromotions(listing.promotions, now);
 
   return {
     id: listing.id,
     shortId: listing.shortId,
     title: listing.title,
     description: listing.description,
+    searchText: buildSearchText([
+      listing.brandName,
+      listing.modelName,
+      listing.title,
+      // Год отдельным полем, а не только внутри заголовка: объявление с
+      // названием без года всё равно должно находиться по «2019».
+      listing.year !== null ? String(listing.year) : null,
+      listing.description,
+      listing.partBrand,
+      listing.partNumber,
+    ]),
     status: listing.status,
     brandId: listing.brandId,
     brand: { name: listing.brandName },
@@ -113,9 +133,8 @@ export function buildListingDocument(
     fuelType: listing.fuelType,
     transmission: listing.transmission,
     driveType: listing.drive,
-    promotionType: listing.promotionType,
-    promotedUntil: listing.promotedUntil ? listing.promotedUntil.toISOString() : null,
-    promotionRank: computePromotionRank(listing.promotionType, listing.promotedUntil, now),
+    promotionTypes: active.map((promotion) => promotion.type),
+    promotionRank: promotionRank(listing.promotions, now),
     createdAt: listing.createdAt.getTime(),
     kind: listing.kind,
     partCategorySlug: listing.partCategorySlug,

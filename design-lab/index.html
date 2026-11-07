@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avto05.ru — дизайн-лаборатория</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F8FB; --surface:#fff; --line:#E1EBF3; --line-2:#CDDCE8;
+    --text:#0F1B26; --muted:#54697C; --muted-2:#7C8FA1;
+    --brand:#0E6E9F; --brand-dark:#0A557D; --ink:#052E45;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 0 10px}
+  .top img{height:30px}
+  .top span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+  .hero{padding:22px 0 34px;border-bottom:1px solid var(--line)}
+  h1{font-size:clamp(34px,4.4vw,54px);letter-spacing:-.04em;line-height:1.03;font-weight:750;max-width:18ch}
+  h1 em{font-style:normal;color:var(--brand)}
+  .lead{max-width:62ch;color:var(--muted);font-size:16px;margin-top:16px}
+  .meta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:34px 0}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:.2s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 24px 50px -30px rgb(16 42 64 / .45);border-color:var(--line-2)}
+  .shot{position:relative;display:block;background:#E9F2F8;border-bottom:1px solid var(--line);overflow:hidden}
+  .shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top center;transition:transform .5s}
+  .card:hover .shot img{transform:scale(1.015)}
+  .num{position:absolute;top:12px;left:12px;background:#fff;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.06em;padding:5px 8px;color:var(--ink);box-shadow:0 6px 16px -10px rgb(0 0 0 / .4)}
+  .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .body h2{font-size:20px;letter-spacing:-.025em;font-weight:700}
+  .body p{font-size:13.5px;color:var(--muted);line-height:1.55}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .tag{font-size:11px;color:var(--brand-dark);background:#EFF7FC;border-radius:6px;padding:4px 7px}
+  .links{display:flex;gap:14px;margin-top:auto;padding-top:14px;font-size:13px;font-weight:600}
+  .links a{display:inline-flex;align-items:center;gap:6px;color:var(--brand-dark)}
+  .links a:hover{color:var(--brand)}
+  .links a.muted{color:var(--muted-2);font-weight:500}
+  .links svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .table-wrap{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:10px 0 34px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);font-weight:600;background:#FAFCFE}
+  td b{font-weight:600}
+  tr:last-child td{border-bottom:0}
+
+  .note{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:34px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .note h3{font-size:14px;margin-bottom:6px}
+  .note p{font-size:13px;color:var(--muted);max-width:52ch}
+  .note code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#F3F7FA;padding:2px 5px;border-radius:4px}
+
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:12.5px;color:var(--muted-2);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  @media (max-width:820px){
+    .grid{grid-template-columns:1fr;gap:18px}
+    .note{grid-template-columns:1fr;gap:14px}
+    h1{font-size:34px}
+    .lead{font-size:14.5px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:0 16px}
+    .top img{height:24px}
+    .top span{display:none}
+    .body{padding:16px}
+    table{font-size:12px}
+    th,td{padding:10px}
+    .table-wrap{overflow-x:auto}
+    table{min-width:560px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="#"><img src="assets/logo.png" alt="Avto05.ru"></a>
+    <span>Дизайн-лаборатория · 4 направления</span>
+  </div>
+
+  <section class="hero">
+    <h1>Четыре взгляда на <em>Avto05</em></h1>
+    <p class="lead">Изолированные макеты главной страницы. Один и тот же контент, одна палитра из дизайн-системы проекта — четыре разных характера. Ничего из этого не подключено к приложению и не меняет текущий сайт.</p>
+    <div class="meta-row">
+      <span class="pill">Токены: docs/DESIGN_SYSTEM.md</span>
+      <span class="pill">Inter + системный fallback</span>
+      <span class="pill">390 / 768 / 1440 / 1920</span>
+      <span class="pill">JS только для искр</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <article class="card">
+      <a class="shot" href="01-calm.html"><span class="num">01</span><img src="shots/preview-01-calm.png" alt="Концепт 01 — Спокойный бренд"></a>
+      <div class="body">
+        <h2>Спокойный бренд</h2>
+        <p>Эволюция текущего сайта: та же светлая логика, но собранная сетка, крупнее типографика, аккуратная карточка и живой герой с фото-картой автомобиля.</p>
+        <div class="tags"><span class="tag">низкий риск</span><span class="tag">4 колонки</span><span class="tag">мягкие тени</span></div>
+        <div class="links"><a href="01-calm.html">Открыть макет
+          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+          <a class="muted" href="shots/01-calm-390.png">Мобильный скриншот</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="02-editorial.html"><span class="num">02</span><img src="shots/preview-02-editorial.png" alt="Концепт 02 — Редакционный"></a>
+      <div class="body">
+        <h2>Редакционный</h2>
+        <p>Журнальная подача: огромный заголовок, тонкие линии вместо теней, номера секций, текст как равноправный элемент дизайна. Самый «премиальный» из четырёх без единого тёмного блока.</p>
+        <div class="tags"><span class="tag">максимум воздуха</span><span class="tag">без теней</span><span class="tag">3 колонки</span></div>
+        <div class="links"><a href="02-editorial.html">Открыть макет
+          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+          <a class="muted" href="shots/02-editorial-390.png">Мобильный скриншот</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="03-dense.html"><span class="num">03</span><img src="shots/preview-03-dense.png" alt="Концепт 03 — Плотный маркетплейс"></a>
+      <div class="body">
+        <h2>Плотный маркетплейс</h2>
+        <p>Рабочая лошадка в духе Авто.ру: фильтры слева, выдача в три колонки, сортировки и пагинация. Меньше декора, больше объявлений на экране — для тех, кто пришёл выбирать.</p>
+        <div class="tags"><span class="tag">высокая плотность</span><span class="tag">фильтры</span><span class="tag">8px сетка</span></div>
+        <div class="links"><a href="03-dense.html">Открыть макет
+          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+          <a class="muted" href="shots/03-dense-390.png">Мобильный скриншот</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="04-showcase.html"><span class="num">04</span><img src="shots/preview-04-showcase.png" alt="Концепт 04 — Витрина"></a>
+      <div class="body">
+        <h2>Витрина</h2>
+        <p>Более продуктовый характер: плавающая шапка-пилюля, стопка из трёх карточек в герое, «ТОП» в золотой рамке. У «Срочно» в покое тонкая рамка и таймер, а при наведении карточка поднимается над соседями и от неё разлетаются искры поверх соседних карточек.</p>
+        <div class="tags"><span class="tag">акцентный блок</span><span class="tag">крупные карточки</span><span class="tag">18px радиусы</span></div>
+        <div class="links"><a href="04-showcase.html">Открыть макет
+          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+          <a class="muted" href="shots/04-showcase-390.png">Мобильный скриншот</a></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Что сравниваем</th><th>01 Спокойный</th><th>02 Редакционный</th><th>03 Плотный</th><th>04 Витрина</th></tr></thead>
+      <tbody>
+        <tr><td><b>Плотность выдачи</b></td><td>4 карточки в ряд</td><td>3 крупные</td><td>3 компактные + фильтры</td><td>4 крупные</td></tr>
+        <tr><td><b>Первый экран</b></td><td>Заголовок + поиск + фото-карта</td><td>Заголовок + поиск-строка</td><td>Сразу выдача</td><td>Тёмный блок + поиск поверх</td></tr>
+        <tr><td><b>Характер</b></td><td>дружелюбный, ровный</td><td>сдержанный, журнальный</td><td>утилитарный</td><td>витринный, «продуктовый»</td></tr>
+        <tr><td><b>Риск внедрения</b></td><td>низкий</td><td>средний (нужна типографика)</td><td>низкий (есть паттерны)</td><td>средний (нужен контент)</td></tr>
+        <tr><td><b>Кому подойдёт</b></td><td>обновить текущий сайт без ломки</td><td>если важен бренд и воздух</td><td>если важна конверсия в просмотры</td><td>если нужен «продукт», а не доска</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <div>
+      <h3>Что здесь настоящее</h3>
+      <p>Палитра, радиусы и тени взяты из docs/DESIGN_SYSTEM.md и packages/config/tailwind-preset.cjs. Логотип, марки и фото машин — ассеты проекта (apps/web/public). Тексты и цифры — из текущей главной.</p>
+    </div>
+    <div>
+      <h3>Что здесь условно</h3>
+      <p>Фотографии — это seed-иллюстрации проекта, а не реальные снимки объявлений. С живыми фото все четыре макета будут выглядеть иначе — и, скорее всего, лучше. Скриншоты не подменяют проверку на реальных данных.</p>
+    </div>
+  </div>
+
+  <footer>
+    <span>design-lab · не подключено к приложению</span>
+    <span>Пересъёмка: node design-lab/screenshot.mjs</span>
+  </footer>
+</div>
+</body>
+</html>

@@ -16,7 +16,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import type { z } from 'zod';
 
 import { OptionalJwtAuthGuard } from '../../common/auth/optional-jwt.guard.js';
@@ -27,6 +26,7 @@ import {
 } from '../../common/decorators/current-user.decorator.js';
 import { NotFound } from '../../common/exceptions/http-problem.js';
 import { zodPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 import { ENV } from '../../config/config.module.js';
 import type { AppEnv } from '../../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -122,7 +122,7 @@ export class ReviewsController {
 
   @Post(':id/reviews')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
+  @RateLimit('reviewCreate')
   async create(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') targetUserId: string,
@@ -138,7 +138,7 @@ export class ReviewActionsController {
 
   @Post(':id/reply')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
+  @RateLimit('reviewReply')
   async reply(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') reviewId: string,

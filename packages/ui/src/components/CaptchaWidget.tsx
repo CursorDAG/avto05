@@ -9,6 +9,7 @@ import {
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 
 export interface CaptchaWidgetProps {
@@ -33,8 +34,17 @@ interface Pass {
   expiresIn: number;
 }
 
+interface DragState {
+  pointerId: number;
+  // Смещение указателя относительно левого края фрагмента в CSS-пикселях:
+  // сохраняем точку захвата, чтобы фрагмент не «прыгал» под курсор.
+  grabOffset: number;
+  stageLeft: number;
+  stageWidth: number;
+}
+
 type Phase = 'loading' | 'ready' | 'checking' | 'valid' | 'invalid' | 'locked' | 'failed';
-type InputMode = 'pointer' | 'keyboard' | null;
+type InputMode = 'pointer' | 'drag' | 'keyboard' | null;
 
 const INVALID_PAUSE_MS = 900;
 // Экранные дикторы двигают ползунок без событий указателя и клавиатуры, поэтому
@@ -105,8 +115,9 @@ function statusText(phase: Phase, position: number, mode: InputMode, lockLeft: n
     case 'loading':
       return 'Загружаем картинку…';
     case 'ready':
-      if (position === 0) return 'Потяните ползунок вправо';
+      if (position === 0) return 'Перетащите фрагмент на картинке или потяните ползунок вправо';
       if (mode === 'keyboard') return 'Нажмите Enter, чтобы проверить';
+      if (mode === 'drag') return 'Отпустите фрагмент, когда он встанет на место';
       if (mode === 'pointer') return 'Отпустите ползунок, когда фрагмент встанет на место';
       return 'Проверим, когда фрагмент остановится';
     case 'checking':
@@ -122,6 +133,15 @@ function statusText(phase: Phase, position: number, mode: InputMode, lockLeft: n
   }
 }
 
+function positionFromPointer(clientX: number, drag: DragState, challenge: Challenge): number {
+  if (drag.stageWidth <= 0) return 0;
+  const upper = Math.max(0, challenge.width - challenge.pieceWidth);
+  const pieceLeft = clientX - drag.stageLeft - drag.grabOffset;
+  // Округляем до целых: ползунок шагает по 1 px, verify ждёт целый x.
+  const position = (pieceLeft / drag.stageWidth) * challenge.width;
+  return Math.min(upper, Math.max(0, Math.round(position)));
+}
+
 export function CaptchaWidget({
   onToken,
   resetKey = 0,
@@ -134,6 +154,7 @@ export function CaptchaWidget({
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [position, setPosition] = useState(0);
   const [mode, setMode] = useState<InputMode>(null);
+  const [dragging, setDragging] = useState(false);
   const [lockLeft, setLockLeft] = useState(0);
   const [lockTotal, setLockTotal] = useState(0);
   const [passTtl, setPassTtl] = useState(0);
@@ -145,6 +166,7 @@ export function CaptchaWidget({
   const challengeRef = useRef<Challenge | null>(null);
   const positionRef = useRef(0);
   const modeRef = useRef<InputMode>(null);
+  const dragRef = useRef<DragState | null>(null);
   const settleRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -168,9 +190,11 @@ export function CaptchaWidget({
   useEffect(() => {
     const controller = new AbortController();
     challengeRef.current = null;
+    dragRef.current = null;
     positionRef.current = 0;
     setChallenge(null);
     setPosition(0);
+    setDragging(false);
     switchMode(null);
     go('loading');
     onTokenRef.current('');
@@ -288,6 +312,66 @@ export function CaptchaWidget({
     }
   }
 
+  function handleStagePointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
+    const current = challengeRef.current;
+    if (!current || phaseRef.current !== 'ready' || dragRef.current !== null) return;
+    if (event.button !== 0 || event.isPrimary === false) return;
+    const stage = event.currentTarget;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pieceLeft = (positionRef.current / current.width) * rect.width;
+    // Экранный диктор мог запланировать свою проверку — драг её отменяет.
+    window.clearTimeout(settleRef.current);
+    switchMode('drag');
+    dragRef.current = {
+      pointerId: event.pointerId,
+      grabOffset: event.clientX - rect.left - pieceLeft,
+      stageLeft: rect.left,
+      stageWidth: rect.width,
+    };
+    setDragging(true);
+    // Захват держит события указателя на сцене, даже когда курсор ушёл за картинку.
+    // В окружениях без Pointer Capture (например, jsdom) вызов не обязателен.
+    stage.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  }
+
+  function handleStagePointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
+    const drag = dragRef.current;
+    const current = challengeRef.current;
+    if (!drag || !current || drag.pointerId !== event.pointerId) return;
+    if (phaseRef.current !== 'ready') return;
+    const next = positionFromPointer(event.clientX, drag, current);
+    if (next === positionRef.current) return;
+    positionRef.current = next;
+    setPosition(next);
+  }
+
+  function handleStagePointerUp(event: ReactPointerEvent<HTMLDivElement>): void {
+    if (endDrag(event)) void commit();
+  }
+
+  function handleStagePointerCancel(event: ReactPointerEvent<HTMLDivElement>): void {
+    endDrag(event);
+  }
+
+  function handleStageLostPointerCapture(event: ReactPointerEvent<HTMLDivElement>): void {
+    endDrag(event);
+  }
+
+  function endDrag(event: ReactPointerEvent<HTMLDivElement>): boolean {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return false;
+    dragRef.current = null;
+    setDragging(false);
+    try {
+      event.currentTarget.releasePointerCapture?.(drag.pointerId);
+    } catch {
+      // Браузер уже снял захват — повторный release бросает NotFoundError.
+    }
+    return true;
+  }
+
   const maxX = challenge ? challenge.width - challenge.pieceWidth : 100;
   const busy = phase === 'loading' || phase === 'locked' || phase === 'failed';
 
@@ -307,7 +391,8 @@ export function CaptchaWidget({
               Проверка безопасности
             </p>
             <p className="captcha-widget__hint">
-              Сдвиньте ползунок, чтобы фрагмент встал в вырез такой же формы.
+              Перетащите фрагмент на картинке или сдвиньте ползунок, чтобы он встал в вырез такой же
+              формы.
             </p>
           </div>
         </div>
@@ -325,8 +410,15 @@ export function CaptchaWidget({
       <div
         className="captcha-widget__stage"
         data-state={phase}
+        data-testid="captcha-stage"
+        data-dragging={dragging ? 'true' : undefined}
         style={challenge ? { aspectRatio: `${challenge.width} / ${challenge.height}` } : undefined}
         aria-hidden
+        onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
+        onPointerUp={handleStagePointerUp}
+        onPointerCancel={handleStagePointerCancel}
+        onLostPointerCapture={handleStageLostPointerCapture}
       >
         {challenge ? (
           <>

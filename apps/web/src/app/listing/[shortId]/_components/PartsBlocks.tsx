@@ -50,7 +50,7 @@ export async function PartsBlocks({ listing }: PartsBlocksProps) {
   const attrs = (listing.attributes ?? {}) as Record<string, unknown>;
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
+    <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4">
       <div className="flex flex-wrap items-center gap-3">
         {listing.partCondition ? (
           <div className="flex flex-col gap-1">

@@ -8,6 +8,11 @@ function buildService(listing: { status: string; deletedAt?: Date | null } | nul
   const historyCreate = vi.fn().mockResolvedValue(undefined);
   const findMany = vi.fn().mockResolvedValue([]);
   const count = vi.fn().mockResolvedValue(0);
+  const groupBy = vi.fn().mockResolvedValue([
+    { status: 'SUBMITTED', _count: { _all: 2 } },
+    { status: 'NEEDS_HUMAN', _count: { _all: 1 } },
+  ]);
+  const scoreFindMany = vi.fn().mockResolvedValue([]);
   const prisma = {
     listing: {
       findUnique: vi
@@ -16,7 +21,9 @@ function buildService(listing: { status: string; deletedAt?: Date | null } | nul
       update: listingUpdate,
       findMany,
       count,
+      groupBy,
     },
+    listingScore: { findMany: scoreFindMany },
     listingHistory: { create: historyCreate },
   } as unknown as ConstructorParameters<typeof ModerationService>[0];
   const emit = vi.fn().mockResolvedValue(undefined);
@@ -28,6 +35,7 @@ function buildService(listing: { status: string; deletedAt?: Date | null } | nul
     listingUpdate,
     historyCreate,
     findMany,
+    scoreFindMany,
     emit,
   };
 }
@@ -40,6 +48,52 @@ describe('ModerationService — очередь', () => {
 
     const where = findMany.mock.calls[0]![0].where as { status: { in: string[] } };
     expect(where.status.in).toEqual(['SUBMITTED', 'NEEDS_HUMAN']);
+  });
+
+  it('фильтрует по status из query', async () => {
+    const { service, findMany } = buildService(null);
+
+    await service.getQueue({ status: 'NEEDS_HUMAN' });
+
+    const where = findMany.mock.calls[0]![0].where as { status: { in: string[] } };
+    expect(where.status.in).toEqual(['NEEDS_HUMAN']);
+  });
+
+  it('сортирует по убыванию риска (высокий fraudScore — первым)', async () => {
+    const { service, findMany } = buildService(null);
+
+    await service.getQueue({});
+
+    expect(findMany.mock.calls[0]![0].orderBy).toEqual([
+      { fraudScore: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'asc' },
+    ]);
+  });
+
+  it('подмешивает сигналы скоринга и счётчики статусов', async () => {
+    const { service, findMany, scoreFindMany } = buildService(null);
+    findMany.mockResolvedValue([
+      {
+        id: 'listing-1',
+        shortId: 'A1',
+        title: 'Lada',
+        price: 100,
+        status: 'SUBMITTED',
+        kind: 'VEHICLE',
+        fraudScore: 70,
+        createdAt: new Date(),
+        author: { id: 'u1', email: 'u@example.com', role: 'USER', verifiedPhones: [] },
+        photos: [],
+      },
+    ]);
+    scoreFindMany.mockResolvedValue([
+      { listingId: 'listing-1', signals: [{ code: 'DUPLICATE_PHOTO', weight: 35 }] },
+    ]);
+
+    const result = await service.getQueue({});
+
+    expect(result.items[0]!.scoreSignals).toEqual([{ code: 'DUPLICATE_PHOTO', weight: 35 }]);
+    expect(result.counts).toEqual({ SUBMITTED: 2, NEEDS_HUMAN: 1 });
   });
 });
 

@@ -3,12 +3,16 @@
 import type { ReviewDto } from '@avto05/types';
 import { useState } from 'react';
 
+
 import { ReplyForm } from './ReplyForm';
 import { Stars } from './Stars';
+
+import { ReportButton } from '@/components/listing/ReportButton';
 
 interface Props {
   review: ReviewDto;
   viewerCanReply?: boolean;
+  viewerId?: string | null;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -17,7 +21,7 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   year: 'numeric',
 });
 
-export function ReviewCard({ review: initial, viewerCanReply = false }: Props) {
+export function ReviewCard({ review: initial, viewerCanReply = false, viewerId = null }: Props) {
   const [review, setReview] = useState(initial);
   const [editing, setEditing] = useState(false);
 
@@ -56,6 +60,16 @@ export function ReviewCard({ review: initial, viewerCanReply = false }: Props) {
           ) : null}
         </div>
         <div className="mt-2 whitespace-pre-line text-sm text-neutral-700">{review.text}</div>
+
+        {viewerId && viewerId !== review.authorId ? (
+          <div className="mt-2">
+            <ReportButton
+              targetType="REVIEW"
+              targetId={review.id}
+              className="inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-danger-700"
+            />
+          </div>
+        ) : null}
 
         {hasReply && !editing ? (
           <div className="mt-3 ml-8 border-l-4 border-brand-red-200 bg-neutral-50 p-3 pl-4">

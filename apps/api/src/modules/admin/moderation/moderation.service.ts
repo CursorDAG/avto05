@@ -10,12 +10,36 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 interface ModerationQueueQuery {
   limit?: number;
   offset?: number;
+  status?: ListingStatus;
   priorityOnly?: boolean;
+}
+
+interface RawScoreSignal {
+  code?: unknown;
+  weight?: unknown;
+}
+
+// Сигналы антифрода хранятся в ListingScore.signals как JSON; отдаём только
+// код и вес — детали (hamming, matchCount) модератору не нужны.
+function extractSignals(raw: unknown): Array<{ code: string; weight: number }> {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((signal) => {
+    if (!signal || typeof signal !== 'object') return [];
+    const { code, weight } = signal as RawScoreSignal;
+    if (typeof code !== 'string' || typeof weight !== 'number') return [];
+    return [{ code, weight }];
+  });
 }
 
 // При включённой премодерации submit ставит SUBMITTED; NEEDS_HUMAN выставляет
 // антифрод-скоринг. Автоодобряющего воркера нет, поэтому SUBMITTED тоже ждёт человека.
-const QUEUE_STATUSES = [ListingStatus.SUBMITTED, ListingStatus.NEEDS_HUMAN];
+const QUEUE_STATUSES: ListingStatus[] = [ListingStatus.SUBMITTED, ListingStatus.NEEDS_HUMAN];
+
+function clampInt(raw: unknown, fallback: number, min: number, max: number): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(Math.max(Math.trunc(n), min), max);
+}
 
 @Injectable()
 export class ModerationService {
@@ -25,21 +49,29 @@ export class ModerationService {
   ) {}
 
   async getQueue(query: ModerationQueueQuery) {
-    const { limit = 20, offset = 0, priorityOnly = false } = query;
+    // ZodValidationPipe валидирует только body (см. zod-validation.pipe.ts),
+    // поэтому @Query приходит сырыми строками. Без приведения Prisma падает
+    // на take: "100" — /admin/moderation/queue?limit=N отвечал 500.
+    const limit = clampInt(query.limit, 20, 1, 100);
+    const offset = clampInt(query.offset, 0, 0, 100_000);
+    const { priorityOnly = false } = query;
+    const statuses: ListingStatus[] =
+      query.status && QUEUE_STATUSES.includes(query.status) ? [query.status] : [...QUEUE_STATUSES];
 
     const where = {
-      status: { in: QUEUE_STATUSES },
+      status: { in: statuses },
       deletedAt: null,
       ...(priorityOnly && {
         OR: [
-          { fraudScore: { lt: 50 } },
+          // Приоритет — высокий риск: именно такие объявления проверяют первыми.
+          { fraudScore: { gte: 50 } },
           { author: { role: UserRole.DEALER } },
           { price: { gt: 5000000 } },
         ],
       }),
     };
 
-    const [items, total] = await Promise.all([
+    const [items, total, grouped] = await Promise.all([
       this.prisma.listing.findMany({
         where,
         select: {
@@ -67,25 +99,54 @@ export class ModerationService {
             take: 1,
           },
         },
+        // Высокий риск — первым: раньше очередь сортировалась по возрастанию
+        // и самые подозрительные объявления уезжали в конец. Объявления без
+        // скоринга (NULL) — в конце.
         orderBy: [
-          { fraudScore: 'asc' },
+          { fraudScore: { sort: 'desc', nulls: 'last' } },
           { createdAt: 'asc' },
         ],
         take: limit,
         skip: offset,
       }),
       this.prisma.listing.count({ where }),
+      // Счётчики табов «Новые / Антифрод» — по всей очереди, без фильтра поиска.
+      this.prisma.listing.groupBy({
+        by: ['status'],
+        where: { status: { in: [...QUEUE_STATUSES] }, deletedAt: null },
+        _count: { _all: true },
+      }),
     ]);
+
+    // Связи Listing → ListingScore в схеме нет: сигналы тянем отдельным запросом.
+    const scores = items.length
+      ? await this.prisma.listingScore.findMany({
+          where: { listingId: { in: items.map((item) => item.id) } },
+          select: { listingId: true, signals: true },
+        })
+      : [];
+    const signalsByListing = new Map(
+      scores.map((row) => [row.listingId, extractSignals(row.signals)]),
+    );
 
     return {
       items: items.map((item) => ({
-        ...item,
+        id: item.id,
+        shortId: item.shortId,
+        title: item.title,
+        price: item.price,
+        status: item.status,
+        kind: item.kind,
+        fraudScore: item.fraudScore,
+        createdAt: item.createdAt,
+        author: item.author,
         thumbnail: item.photos[0]?.url ?? null,
-        photos: undefined,
+        scoreSignals: signalsByListing.get(item.id) ?? [],
       })),
       total,
       limit,
       offset,
+      counts: Object.fromEntries(grouped.map((row) => [row.status, row._count._all])),
     };
   }
 
@@ -205,6 +266,42 @@ export class ModerationService {
       moderationHistory,
       userListingsCount: userListings,
     };
+  }
+
+  // Снять опубликованное объявление с публикации по жалобе: PUBLISHED → REPORTED.
+  // Отдельный шаг нужен, потому что state machine не разрешает PUBLISHED → REJECTED
+  // напрямую, а скрывать объявление должен только модератор (не сам факт жалобы).
+  async unpublishForReport(listingId: string, reason: string, actorId: string): Promise<void> {
+    const listing = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { status: true, deletedAt: true },
+    });
+    if (!listing || listing.deletedAt) {
+      throw new NotFoundException(`Listing ${listingId} not found`);
+    }
+    if (listing.status !== ListingStatus.PUBLISHED) return;
+
+    if (!canTransition(ListingStatus.PUBLISHED, ListingStatus.REPORTED)) {
+      throw Conflict(`Нельзя скрыть объявление в статусе ${listing.status}.`, {
+        code: 'invalid_status_transition',
+      });
+    }
+
+    await this.prisma.listing.update({
+      where: { id: listingId },
+      data: { status: ListingStatus.REPORTED },
+    });
+    await this.prisma.listingHistory.create({
+      data: {
+        listingId,
+        action: 'STATUS_CHANGE',
+        actorId,
+        fromState: { status: ListingStatus.PUBLISHED },
+        toState: { status: ListingStatus.REPORTED },
+        reason,
+      },
+    });
+    await this.searchIndex.emitListingChanged(listingId, 'delete');
   }
 
   async approve(listingId: string, action: typeof ModerationDecisionRequest._type, moderatorId: string) {

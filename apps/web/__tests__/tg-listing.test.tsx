@@ -4,15 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/image', () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
-    const { src, alt, fill: _fill, sizes: _sizes, priority: _priority, unoptimized: _un, ...rest } =
-      props as {
-        src: string;
-        alt: string;
-        fill?: boolean;
-        sizes?: string;
-        priority?: boolean;
-        unoptimized?: boolean;
-      };
+    const {
+      src,
+      alt,
+      fill: _fill,
+      sizes: _sizes,
+      priority: _priority,
+      unoptimized: _un,
+      ...rest
+    } = props as {
+      src: string;
+      alt: string;
+      fill?: boolean;
+      sizes?: string;
+      priority?: boolean;
+      unoptimized?: boolean;
+    };
     // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     return <img src={src} alt={alt} {...(rest as Record<string, unknown>)} />;
   },
@@ -73,8 +80,7 @@ beforeEach(() => {
     viewsCount: 120,
     favoritesCount: 5,
     contactsCount: 2,
-    promotionType: null,
-    promotedUntil: null,
+    promotions: [],
     photos: [
       {
         id: 'p1',

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { DescriptionBlock } from './_components/DescriptionBlock';
+import { LazyPriceHistory, LazyRecentlyViewed } from './_components/LazyListingSections';
 import { LocationBlock } from './_components/LocationBlock';
 import { MobilePriceBar } from './_components/MobilePriceBar';
 import { PartsBlocks } from './_components/PartsBlocks';
@@ -17,12 +18,37 @@ import { SpecsTable } from './_components/SpecsTable';
 import { CompareButton } from '@/components/compare/CompareButton';
 import { ListingHistoryTracker } from '@/components/listing/ListingHistoryTracker';
 import { ListingViewTracker } from '@/components/listing/ListingViewTracker';
-import { PriceHistorySection } from '@/components/listing/PriceHistorySection';
-import { RecentlyViewed } from '@/components/recently-viewed/RecentlyViewed';
+import { ReportButton } from '@/components/listing/ReportButton';
 import { RecentlyViewedTracker } from '@/components/recently-viewed/RecentlyViewedTracker';
 import { fetchListingByShortIdServer } from '@/lib/api/listings';
 import { publicEnv } from '@/lib/env';
+import { formatVolume } from '@/lib/format-engine';
 import { serializeJsonLd } from '@/lib/json-ld';
+
+// Объявление — публичная страница и ядро SEO: отдаём её из ISR-кэша на 60 секунд,
+// чтобы не рендерить на каждый запрос (раньше ответ шёл с Cache-Control: no-store).
+export const revalidate = 60;
+
+// Без generateStaticParams динамический сегмент рендерится на каждый запрос и
+// revalidate не применяется. Предгенерируем последние объявления, остальные
+// создаются по требованию и кэшируются (dynamicParams по умолчанию true).
+export async function generateStaticParams(): Promise<Array<{ shortId: string }>> {
+  const apiBase = publicEnv.NEXT_PUBLIC_API_URL.replace(/\/$/, '').replace(
+    'http://localhost',
+    'http://127.0.0.1',
+  );
+  try {
+    const res = await fetch(`${apiBase}/listings?limit=100&sort=DATE_DESC`, {
+      headers: { accept: 'application/json' },
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items: Array<{ shortId: string }> };
+    return data.items.map((item) => ({ shortId: item.shortId }));
+  } catch {
+    return [];
+  }
+}
 
 interface ListingPageProps {
   params: Promise<{ shortId: string }>;
@@ -83,37 +109,111 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
       description,
       url: `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')}/listing/${shortId}`,
       type: 'website',
-      ...(cover ? { images: [{ url: cover }] } : {}),
+      images: cover
+        ? [{ url: cover }]
+        : [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Avto05.ru' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title}`,
+      description,
+      images: cover ? [cover] : ['/og-image.png'],
     },
     ...(listing.status !== 'PUBLISHED' ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
+const SITE_URL = publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+
+// schema.org/Google ждут канонические английские значения, а не enum из БД.
+const TRANSMISSION_SCHEMA: Record<string, string> = {
+  MANUAL: 'Manual',
+  AUTOMATIC: 'Automatic',
+  ROBOT: 'Automated Manual',
+  CVT: 'CVT',
+};
+
+const FUEL_SCHEMA: Record<string, string> = {
+  PETROL: 'Gasoline',
+  DIESEL: 'Diesel',
+  HYBRID: 'Hybrid',
+  ELECTRIC: 'Electric',
+  GAS_LPG: 'LPG',
+  GAS_CNG: 'CNG',
+};
+
+function absoluteUrl(path: string): string {
+  return path.startsWith('http') ? path : `${SITE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 function buildJsonLd(listing: ListingDto): Record<string, unknown> {
+  const url = `${SITE_URL}/listing/${listing.shortId}`;
+  const images = listing.photos.map((photo) => absoluteUrl(photo.url));
   const offers: Record<string, unknown> = {
     '@type': 'Offer',
+    url,
     price: Number.parseFloat(listing.price),
     priceCurrency: listing.currency,
     availability: 'https://schema.org/InStock',
+    itemCondition:
+      listing.mileage !== null && listing.mileage > 0
+        ? 'https://schema.org/UsedCondition'
+        : 'https://schema.org/NewCondition',
+    seller: { '@type': 'Organization', name: 'Avto05.ru', url: SITE_URL },
   };
+
   const kind = (listing as unknown as { kind?: string }).kind;
   if (kind === 'PART' || kind === 'WHEEL') {
+    const partNumber = (listing as unknown as { partNumber?: string | null }).partNumber;
+    const partBrand = (listing as unknown as { partBrand?: string | null }).partBrand;
     return {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: listing.title,
       description: listing.description.slice(0, 500),
-      ...(listing.photos[0]?.url ? { image: listing.photos.map((p) => p.url) } : {}),
+      url,
+      ...(partNumber ? { sku: partNumber, mpn: partNumber } : {}),
+      ...(partBrand ? { brand: { '@type': 'Brand', name: partBrand } } : {}),
+      ...(images.length ? { image: images } : {}),
       offers,
     };
   }
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Vehicle',
     name: buildHeading(listing),
     description: listing.description.slice(0, 500),
-    ...(listing.brandName ? { brand: listing.brandName } : {}),
+    url,
+    ...(images.length ? { image: images } : {}),
+    ...(listing.brandName ? { brand: { '@type': 'Brand', name: listing.brandName } } : {}),
     ...(listing.modelName ? { model: listing.modelName } : {}),
+    ...(listing.generationName ? { vehicleConfiguration: listing.generationName } : {}),
+    ...(listing.engineVolume || listing.enginePower
+      ? {
+          vehicleEngine: {
+            '@type': 'EngineSpecification',
+            ...(listing.engineVolume
+              ? {
+                  engineDisplacement: {
+                    '@type': 'QuantitativeValue',
+                    value: listing.engineVolume,
+                    unitCode: 'LTR',
+                  },
+                }
+              : {}),
+            ...(listing.enginePower
+              ? {
+                  enginePower: {
+                    '@type': 'QuantitativeValue',
+                    value: listing.enginePower,
+                    unitText: 'л.с.',
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
     ...(listing.year !== null ? { vehicleModelDate: String(listing.year) } : {}),
     ...(listing.mileage !== null
       ? {
@@ -125,9 +225,10 @@ function buildJsonLd(listing: ListingDto): Record<string, unknown> {
         }
       : {}),
     ...(listing.color ? { color: listing.color } : {}),
-    ...(listing.transmission ? { vehicleTransmission: listing.transmission } : {}),
-    ...(listing.fuelType ? { fuelType: listing.fuelType } : {}),
-    ...(listing.photos[0]?.url ? { image: listing.photos.map((p) => p.url) } : {}),
+    ...(listing.transmission
+      ? { vehicleTransmission: TRANSMISSION_SCHEMA[listing.transmission] ?? 'Automatic' }
+      : {}),
+    ...(listing.fuelType ? { fuelType: FUEL_SCHEMA[listing.fuelType] ?? 'Gasoline' } : {}),
     offers,
   };
 }
@@ -140,8 +241,24 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
   const t = await getTranslations('listing.detail');
   const tStats = await getTranslations('listing.detail.stats');
+  const tSpecs = await getTranslations('listing.detail.specs');
+  const tTrans = await getTranslations('listing.create.enum.transmission');
+  const tFuel = await getTranslations('listing.create.enum.fuelType');
 
   const heading = buildHeading(listing);
+  const specLine = [
+    listing.generationName,
+    listing.engineVolume
+      ? tSpecs('engineVolumeUnit', { value: formatVolume(listing.engineVolume) })
+      : null,
+    listing.enginePower
+      ? tSpecs('enginePowerUnit', { value: String(listing.enginePower) })
+      : null,
+    listing.transmission ? tTrans(listing.transmission) : null,
+    listing.fuelType ? tFuel(listing.fuelType) : null,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join(' · ');
   const isUsed = listing.mileage !== null && listing.mileage > 0;
   const isDraft = listing.status !== 'PUBLISHED';
   const jsonLd = buildJsonLd(listing);
@@ -154,7 +271,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
     : null;
 
   return (
-    <main className="container-content py-6 pb-24 lg:py-10 lg:pb-12">
+    <div className="container-content py-6 pb-24 lg:py-10 lg:pb-12">
       <ListingViewTracker
         listingId={shortId}
         categoryId={listing.categoryId}
@@ -238,7 +355,10 @@ export default async function ListingPage({ params }: ListingPageProps) {
                 {t('draftBadge')}
               </div>
             ) : null}
-            <h1 className="text-2xl font-semibold text-neutral-900 sm:text-3xl">{heading}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-4xl">{heading}</h1>
+            {specLine ? (
+              <p className="mt-1.5 text-sm font-medium text-neutral-700">{specLine}</p>
+            ) : null}
             <p className="mt-1 max-w-2xl text-base text-neutral-600">{listing.title}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
               {publishedAt ? <span>{t('publishedAt', { date: publishedAt })}</span> : null}
@@ -276,10 +396,11 @@ export default async function ListingPage({ params }: ListingPageProps) {
           {/* [track-W13] Parts blocks: condition / originality / partNumber / compatibility / wheel params */}
           <PartsBlocks listing={listing as never} />
           <DescriptionBlock description={listing.description} />
-          <PriceHistorySection listingId={shortId} />
+          <LazyPriceHistory listingId={shortId} />
           <LocationBlock
             cityName={listing.cityName}
             regionName={listing.regionName}
+            address={listing.address ?? null}
             lat={listing.lat ?? null}
             lng={listing.lng ?? null}
           />
@@ -302,13 +423,19 @@ export default async function ListingPage({ params }: ListingPageProps) {
         </aside>
       </div>
 
+      {!isDraft ? (
+        <div className="mt-4 flex justify-end border-t border-neutral-100 pt-3">
+          <ReportButton targetType="LISTING" targetId={listing.id} />
+        </div>
+      ) : null}
+
       <div className="mt-10">
         <SimilarListings listingId={listing.id} />
       </div>
 
-      <RecentlyViewed className="mt-10" />
+      <LazyRecentlyViewed className="mt-10" />
 
       <MobilePriceBar price={listing.price} currency={listing.currency} />
-    </main>
+    </div>
   );
 }

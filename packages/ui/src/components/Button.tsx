@@ -7,7 +7,7 @@ import { cn } from '../lib/cn';
 const buttonVariants = cva(
   [
     'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md',
-    'font-medium transition-colors duration-micro ease-out-quart',
+    'font-medium transition-all duration-200 ease-out-quart',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
     'disabled:pointer-events-none disabled:opacity-50',
     'select-none',
@@ -15,13 +15,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Цвет кнопки задаёт градиент: twMerge съедает отдельный bg-класс,
+        // поэтому в классической палитре градиент = плоский красный.
         primary:
-          'bg-brand-red-500 text-white hover:bg-brand-red-600 active:bg-brand-red-700 shadow-xs hover:shadow-red',
+          'btn-shine bg-brand-gradient text-white hover:-translate-y-0.5 hover:bg-brand-gradient-hover hover:brightness-105 active:translate-y-0 active:brightness-95 shadow-xs hover:shadow-red',
+        lime:
+          'btn-shine gradient-animated bg-accent-lime font-semibold text-theme-green-900 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:brightness-95 shadow-xs hover:shadow-md',
         secondary:
           'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 active:bg-neutral-300 border border-neutral-200',
         ghost: 'bg-transparent text-neutral-900 hover:bg-neutral-100 active:bg-neutral-200',
         danger:
-          'bg-danger text-white hover:bg-brand-red-700 active:bg-brand-red-900 shadow-xs',
+          'bg-danger text-white hover:bg-danger-700 active:bg-danger-900 shadow-xs',
         silver:
           'bg-silver-gradient text-brand-black-900 hover:brightness-105 active:brightness-95 shadow-sm border border-brand-silver-200',
       },

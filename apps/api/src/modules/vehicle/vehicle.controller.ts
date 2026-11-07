@@ -1,14 +1,14 @@
 import { Vin } from '@avto05/validators';
 import { BadRequestException, Controller, Get, Inject, Param } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 
 import { Public } from '../../common/auth/public.decorator.js';
+import { RateLimit } from '../../common/throttle/rate-limit.js';
 
 import { VehicleService } from './vehicle.service.js';
 
 @Controller('vehicle')
 @Public()
-@Throttle({ default: { limit: 10, ttl: 60_000 } })
+@RateLimit('vehicleReport')
 export class VehicleController {
   constructor(@Inject(VehicleService) private readonly service: VehicleService) {}
 

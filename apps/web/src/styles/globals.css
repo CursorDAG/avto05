@@ -10,36 +10,182 @@
  */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    /* Бледно-синяя база: небо и вода, а не бежевая бумага. */
+    --background: 205 100% 99%; /* #FAFDFF — почти белый с синим следом */
+    --foreground: 209 33% 14%; /* #17232E */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 209 33% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 209 33% 14%;
 
-    --primary: 355 76% 50%;
+    --primary: 200 84% 34%; /* #0E6E9F — синий из логотипа */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 11% 78%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 210 22% 80%;
+    --secondary-foreground: 209 33% 14%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 208 57% 95%; /* #EDF4FA */
+    --muted-foreground: 210 17% 42%;
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 208 57% 95%;
+    --accent-foreground: 209 33% 14%;
 
     --destructive: 0 73% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 355 76% 50%;
+    --border: 209 50% 93%; /* #E2EDF7 */
+    --input: 209 50% 93%;
+    --ring: 200 84% 34%;
 
     --radius: 10px;
+
+    /* [brand] Акцент из логотипа: глубокий синий «AVTO» (#064277) и азур горы
+       (#07679B). Значения — RGB-каналы для rgb(var(--brand-N) / alpha).
+       Переключается атрибутом data-brand на <html> (см. html[data-brand='classic']). */
+    --brand-50: 239 247 252;
+    --brand-100: 214 234 245;
+    --brand-200: 174 213 235;
+    --brand-300: 123 185 218;
+    --brand-400: 62 151 196;
+    --brand-500: 14 110 159; /* #0E6E9F */
+    --brand-600: 10 85 125; /* #0A557D */
+    --brand-700: 7 63 94; /* #073F5E */
+    --brand-800: 5 46 69; /* #052E45 */
+    --brand-900: 3 30 46; /* #031E2E */
+
+    /* Прохладная blue-gray нейтраль под бледно-синий фон. */
+    --neutral-50: 250 253 255;
+    --neutral-100: 245 250 254;
+    --neutral-200: 226 237 247;
+    --neutral-300: 205 220 234;
+    --neutral-400: 159 177 195;
+    --neutral-500: 115 134 154;
+    --neutral-600: 86 105 125;
+    --neutral-700: 62 80 98;
+    --neutral-800: 42 57 71;
+    --neutral-900: 23 35 46;
+    --shadow-rgb: 30 50 70;
+
+    /* Тема по умолчанию: акцент из логотипа, зелёный — вторичный */
+    --theme-primary: #0e6e9f;
+    --theme-primary-hover: #0a557d;
+    --theme-primary-light: #eff7fc;
+    --theme-accent: #1a7c48;
+
+    /* Градиенты новой темы: CTA (синий → бирюза) и небо главной. */
+    --brand-gradient: linear-gradient(135deg, #0e6e9f 0%, #0b7a74 100%);
+    --brand-gradient-hover: linear-gradient(135deg, #0a557d 0%, #08635f 100%);
+    --accent-scarlet: linear-gradient(135deg, #e11d2b 0%, #ff3d6e 55%, #ff9ab8 100%);
+    --accent-emerald: linear-gradient(135deg, #0a5d3a 0%, #1f8a4a 55%, #2e9e5b 100%);
+    --accent-sky: linear-gradient(135deg, #58b6e8 0%, #c9e9ff 100%);
+    --accent-lime: linear-gradient(135deg, #b9f0ae 0%, #7fd98c 55%, #4cc76f 100%);
+    --hero-sky: linear-gradient(180deg, #f4faff 0%, rgb(255 255 255 / 0.7) 60%, rgb(255 255 255 / 0) 100%);
+    /* Минимальный градиент на весь экран: белый сверху, почти белый с синим снизу. */
+    --page-gradient: linear-gradient(180deg, #ffffff 0%, #f6fbff 100%);
   }
+
+  /* Альтернативная тема "Горы Кавказа" (цвета логотипа) */
+  html[data-theme='mountains'] {
+    --theme-primary: #0B6AB7;
+    --theme-primary-hover: #095591;
+    --theme-primary-light: #E6F3FB;
+    --theme-accent: #00843D;
+
+    /* Переопределяем базовые shadcn переменные */
+    --primary: 204 93% 38%; /* #0B6AB7 в HSL */
+    --primary-foreground: 0 0% 100%;
+    --ring: 204 93% 38%;
+
+    --accent: 152 100% 26%; /* #00843D в HSL */
+    --accent-foreground: 0 0% 100%;
+
+    --secondary: 204 100% 95%; /* Светло-голубой */
+    --secondary-foreground: 204 93% 38%;
+
+    --muted: 204 30% 96%;
+    --muted-foreground: 204 15% 45%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 27%;
+
+    --border: 204 25% 88%;
+    --input: 204 25% 88%;
+
+    /* Кнопки ошибок/удаления остаются красными */
+    --destructive: 352 93% 49%; /* #C8102E */
+    --destructive-foreground: 0 0% 100%;
+  }
+
+  /* [brand-preview] Прежняя красная палитра: ?brand=classic выставляет
+     data-brand="classic" — весь интерфейс мгновенно возвращается к исходному. */
+  html[data-brand='classic'] {
+    --brand-50: 255 241 242;
+    --brand-100: 255 224 227;
+    --brand-200: 255 194 200;
+    --brand-300: 252 165 172;
+    --brand-400: 243 101 113;
+    --brand-500: 225 29 43;
+    --brand-600: 200 18 31;
+    --brand-700: 163 13 24;
+    --brand-800: 106 10 18;
+    --brand-900: 79 7 16;
+
+    --primary: 355 76% 50%;
+    --ring: 355 76% 50%;
+    --theme-primary: #e11d2b;
+    --theme-primary-hover: #c8121f;
+    --theme-primary-light: #fff1f2;
+
+    /* Холодная slate-нейтраль и белые поверхности — как было до редизайна. */
+    --neutral-50: 248 250 252;
+    --neutral-100: 241 245 249;
+    --neutral-200: 226 232 240;
+    --neutral-300: 203 213 225;
+    --neutral-400: 148 163 184;
+    --neutral-500: 100 116 139;
+    --neutral-600: 71 85 105;
+    --neutral-700: 51 65 85;
+    --neutral-800: 30 41 59;
+    --neutral-900: 15 23 42;
+    --shadow-rgb: 15 23 42;
+
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+
+    --brand-gradient: linear-gradient(0deg, #e11d2b, #e11d2b);
+    --brand-gradient-hover: linear-gradient(0deg, #c8121f, #c8121f);
+    --hero-sky: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+    --page-gradient: none;
+  }
+
+  /* Декоративные элементы новой темы в классической не показываем. */
+  html[data-brand='classic'] .brand-hairline,
+  html[data-brand='classic'] .hero-decor {
+    display: none;
+  }
+
+  /* Карточка поиска в классическом режиме — прежняя непрозрачная с мягкой тенью. */
+  html[data-brand='classic'] .hero-search-card {
+    border-color: rgb(var(--neutral-200));
+    background-color: #ffffff;
+    backdrop-filter: none;
+    box-shadow:
+      0 2px 4px rgb(var(--shadow-rgb) / 0.06),
+      0 1px 2px rgb(var(--shadow-rgb) / 0.04);
+  }
+
 
   * {
     border-color: hsl(var(--border));
@@ -53,6 +199,8 @@
 
   body {
     background-color: hsl(var(--background));
+    background-image: var(--page-gradient);
+    background-attachment: fixed;
     color: hsl(var(--foreground));
     font-feature-settings: 'rlig' 1, 'calt' 1;
     min-height: 100dvh;
@@ -66,19 +214,49 @@
 }
 
 @layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* [2026-10-29] Ширина как в макете design-lab/04-showcase: 1680px. */
   .container-content {
-    max-width: 1280px;
+    max-width: 1680px;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: clamp(20px, 2.2vw, 40px);
+    padding-right: clamp(20px, 2.2vw, 40px);
   }
 
   @media (min-width: 768px) {
     .container-content {
-      padding-left: 24px;
-      padding-right: 24px;
+      padding-left: clamp(20px, 2.2vw, 40px);
+      padding-right: clamp(20px, 2.2vw, 40px);
     }
+  }
+
+  /* Вместо черты — зелёная волна из логотипа, в габаритах прежней черты. */
+  .section-title::before {
+    content: '';
+    display: inline-block;
+    width: 28px;
+    height: 8px;
+    margin-right: 10px;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2028%208'%20fill='none'%3E%3Cpath%20d='M1.5%205.2C5.5%202.4%209.5%202.4%2013.5%204.8C17.5%207.2%2022.5%207.0%2026.5%204.0'%20stroke='%231A7C48'%20stroke-width='1.8'%20stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat center / 100% 100%;
+    vertical-align: middle;
+  }
+
+  html[data-brand='classic'] .section-title::before {
+    display: none;
+  }
+
+  html[data-brand='classic'] .category-icon {
+    display: none;
   }
 }
 
@@ -161,6 +339,18 @@
     aspect-ratio: 2 / 1;
     border-radius: 8px;
     background: hsl(var(--muted));
+    /* Сцену тянем пальцем — прокрутка страницы не должна перехватывать жест. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .captcha-widget__stage[data-state='ready'],
+  .captcha-widget__stage[data-state='ready'] .captcha-widget__piece {
+    cursor: grab;
+  }
+  .captcha-widget__stage[data-dragging='true'],
+  .captcha-widget__stage[data-dragging='true'] .captcha-widget__piece {
+    cursor: grabbing;
   }
   .captcha-widget__stage[data-state='loading'] {
     animation: captcha-widget-pulse 1.2s ease-in-out infinite;
@@ -177,7 +367,8 @@
     max-width: none;
     height: 100%;
     filter: drop-shadow(0 2px 5px rgb(0 0 0 / 35%));
-    pointer-events: none;
+    /* Клики и драг по фрагменту обрабатывает сцена. */
+    touch-action: none;
     user-select: none;
   }
   .captcha-widget__piece[data-state='invalid'] {
@@ -270,6 +461,181 @@
   }
 }
 
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.heart-pop {
+  animation: heart-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+}
+
+@keyframes heart-flame {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 2px) scale(0.55);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(1.05);
+  }
+}
+
+.heart-flame {
+  animation: heart-flame 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 6px rgb(255 77 46 / 0.55));
+  transform-origin: 50% 100%;
+}
+
+@keyframes heart-ring {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+.heart-ring {
+  animation: heart-ring 600ms ease-out forwards;
+}
+
+@keyframes heart-spark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 2px, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--spark-x, 0px), -22px, 0) scale(1);
+  }
+}
+
+.heart-spark {
+  opacity: 0;
+  animation: heart-spark 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.heart-glow {
+  filter: drop-shadow(0 0 3px rgb(255 61 110 / 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop,
+  .heart-spark,
+  .heart-flame,
+  .heart-ring {
+    animation: none;
+  }
+
+  .heart-spark,
+  .heart-flame,
+  .heart-ring {
+    display: none;
+  }
+
+  .heart-glow {
+    filter: none;
+  }
+
+  .gradient-animated,
+  .card-in {
+    animation: none;
+  }
+
+  .btn-shine::after,
+  .card-shine::after {
+    display: none;
+  }
+}
+
+/* Блик по кнопке при наведении. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 25%, rgb(255 255 255 / 0.35) 50%, transparent 75%);
+  transform: translateX(-130%);
+  transition: transform 650ms ease;
+}
+
+.btn-shine:hover::after {
+  transform: translateX(130%);
+}
+
+/* Медленный перелив градиента у ключевых акцентов. */
+.gradient-animated {
+  background-size: 200% 200%;
+  animation: gradient-shift 7s ease-in-out infinite;
+}
+
+@keyframes gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Появление карточек ленты. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-in {
+  animation: card-in 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Блик по фото карточки при наведении. */
+.card-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 700ms ease;
+}
+
+.group:hover .card-shine::after {
+  transform: translateX(130%);
+}
+
 @keyframes captcha-widget-pulse {
   50% {
     opacity: 0.6;
@@ -284,6 +650,162 @@
     transform: translateX(4px);
   }
 }
+
+
+/* Убираем нативный крестик у type=search: у нас свой, иначе их два. */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* [promo 2026-10-30] Бейджи и таймер — точные значения из design-lab/04-showcase.html */
+.promo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.promo-badge svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+.promo-badge--hot {
+  color: #fff;
+  background: linear-gradient(110deg, #f2621b 0%, #d92b1e 38%, #a8161b 68%, #e8461a 100%);
+  box-shadow:
+    0 5px 16px -5px rgb(240 72 30 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+.promo-badge--hot svg {
+  fill: currentColor;
+  stroke: none;
+}
+.promo-badge--verified {
+  background: #17804b;
+  color: #fff;
+}
+.promo-badge--new {
+  background: rgb(255 255 255 / 0.95);
+  color: #0f1b26;
+}
+.promo-badge--top {
+  color: #2a2107;
+  letter-spacing: 0.08em;
+  background: linear-gradient(135deg, #fffbee 0%, #e9c766 38%, #a67c00 62%, #f7e7b0 100%);
+  box-shadow:
+    0 2px 8px rgb(16 42 64 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+.promo-badge--top svg {
+  stroke-width: 1.75;
+}
+.promo-timer {
+  position: absolute;
+  /* 70% внутри карточки, 30% наружу: 44px × 0.3 ≈ 13px */
+  top: -13px;
+  right: 14px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid rgb(255 170 90 / 0.55);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #3b1007 0%, #7a1b0b 100%);
+  color: #ffe7c2;
+  box-shadow:
+    0 10px 24px -10px rgb(217 43 30 / 0.9),
+    inset 0 1px 0 rgb(255 210 160 / 0.25);
+}
+.promo-timer svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: #ffb347;
+  stroke: none;
+}
+.promo-timer__label {
+  display: block;
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(255 200 150 / 0.8);
+}
+.promo-timer__value {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+  .promo-timer {
+    top: -10px;
+    right: 8px;
+    height: 34px;
+    gap: 5px;
+    padding: 0 9px;
+    border-radius: 9px;
+  }
+  .promo-timer__value {
+    font-size: 12.5px;
+  }
+  .promo-timer__label {
+    display: none;
+  }
+  .promo-timer svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* [promo 2026-10-29] Платные размещения — рамки как в макете design-lab/04-showcase.
+   Радиусы — из шкалы пресета (xl = 20px), 2xl/3xl в проекте не определены. */
+.promo-top {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(
+        160deg,
+        #fff4c9 0%,
+        #e4c25e 22%,
+        #a67c00 46%,
+        #f8e8b4 64%,
+        #c9a227 82%,
+        #8c6d1f 100%
+      )
+      border-box;
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 18px 36px -24px rgb(140 109 31 / 0.45);
+}
+
+.promo-urgent {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(150deg, #ffd08a 0%, #ff7a18 26%, #d92b1e 56%, #ffb347 80%, #ff5a1f 100%)
+      border-box;
+  box-shadow: 0 18px 36px -24px rgb(217 43 30 / 0.5);
+}
+
+@media (hover: hover) {
+  .promo-urgent:hover {
+    box-shadow:
+      0 24px 46px -22px rgb(217 43 30 / 0.6),
+      0 0 30px -8px rgb(255 122 24 / 0.35);
+  }
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   .captcha-widget__stage[data-state],

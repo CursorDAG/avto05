@@ -17,9 +17,10 @@ import { RedisThrottlerStorage } from './redis-throttler-storage.service.js';
       imports: [ConfigModule, RedisModule],
       inject: [ENV, RedisThrottlerStorage],
       useFactory: (env: AppEnv, storage: RedisThrottlerStorage): ThrottlerModuleOptions => ({
-        // Глобальный default: 600 запросов в минуту на (userId|IP).
-        // C/B/E навешивают свои @Throttle({ name: ..., limit, ttl }) поверх.
-        throttlers: [{ name: 'default', ttl: 60_000, limit: 600 }],
+        // Глобальный default: 600/мин (prod) на (userId|IP); в development
+        // дефолт мягче, чтобы e2e не упирался. Маршруты перекрывают его через
+        // RateLimit(...) — см. common/throttle/rate-limit.ts.
+        throttlers: [{ name: 'default', ttl: 60_000, limit: env.THROTTLE_DEFAULT_LIMIT }],
         storage,
         skipIf: () => env.NODE_ENV === 'test',
       }),

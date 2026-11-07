@@ -1,126 +1,99 @@
-// [track-W14] e2e: /dismantlers + DealerTypeBadge на профиле продавца.
-import { expect, test } from '@playwright/test';
+﻿// [track-W14] e2e: /dismantlers + DealerTypeBadge на профиле продавца.
+//
+// Страницы рендерятся на сервере (RSC), поэтому page.route() со стабами до них
+// не доходит — проверяем на реальном dev-API. Данные готовит seed дев-базы
+// (pnpm --filter @avto05/db seed:dev): демо-разборка «Авторазборка «Кавказ»».
+// Если дилеров нет, тесты скипаются с подсказкой, а не падают.
+import { expect, test, type APIRequestContext } from '@playwright/test';
 
-const dismantlersResponse = {
-  items: [
-    {
-      userId: 'dealer-1',
-      name: 'Магомед',
-      avatarUrl: null,
-      type: 'DISMANTLING',
-      companyName: 'Авторазборка №1',
-      region: 'Дагестан',
-      city: 'Махачкала',
-      regionId: 'reg-dag',
-      listingsCount: 12,
-      createdAt: '2026-04-10T08:00:00.000Z',
-    },
-    {
-      userId: 'dealer-2',
-      name: 'Иса',
-      avatarUrl: null,
-      type: 'DISMANTLING',
-      companyName: 'Разборка Хасавюрт',
-      region: 'Дагестан',
-      city: 'Хасавюрт',
-      regionId: 'reg-dag',
-      listingsCount: 0,
-      createdAt: '2026-03-01T08:00:00.000Z',
-    },
-  ],
-  page: { nextCursor: null, limit: 50 },
-};
+const API = process.env.E2E_API_URL ?? 'http://localhost:4000/v1';
 
-const regionsResponse = {
-  items: [
-    { id: 'reg-dag', iso: 'RU-DA', name: 'Дагестан' },
-    { id: 'reg-che', iso: 'RU-CE', name: 'Чечня' },
-  ],
-};
-
-async function stubDealersApi(page: import('@playwright/test').Page) {
-  await page.route('**/dealers**', async (route, request) => {
-    const url = new URL(request.url());
-    if (url.searchParams.get('regionId') === 'reg-che') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: [], page: { nextCursor: null, limit: 50 } }),
-      });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(dismantlersResponse),
-    });
-  });
-  await page.route('**/catalog/regions', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(regionsResponse),
-    });
-  });
+interface DealerItem {
+  userId: string;
+  name: string;
+  companyName: string;
+  type: string;
+  region: string | null;
+  city: string | null;
+  regionId: string | null;
 }
 
-test('/dismantlers рендерит карточки разборок', async ({ page }) => {
-  await stubDealersApi(page);
+interface RegionItem {
+  id: string;
+  name: string;
+}
+
+async function listDealers(
+  request: APIRequestContext,
+  query: Record<string, string> = {},
+): Promise<DealerItem[]> {
+  const params = new URLSearchParams({ type: 'DISMANTLING', limit: '50', ...query });
+  const res = await request.get(`${API}/dealers?${params.toString()}`);
+  if (!res.ok()) return [];
+  const body = (await res.json()) as { items?: DealerItem[] };
+  return body.items ?? [];
+}
+
+async function listRegions(request: APIRequestContext): Promise<RegionItem[]> {
+  const res = await request.get(`${API}/catalog/regions`);
+  if (!res.ok()) return [];
+  const body = (await res.json()) as { items?: RegionItem[] };
+  return body.items ?? [];
+}
+
+const SEED_HINT = 'в dev-базе нет дилеров DISMANTLING — выполните pnpm --filter @avto05/db seed:dev';
+
+test('/dismantlers рендерит карточки разборок', async ({ page, request }) => {
+  const dealers = await listDealers(request);
+  test.skip(dealers.length === 0, SEED_HINT);
+  const dealer = dealers[0]!;
+
   await page.goto('/dismantlers');
   await expect(page.getByRole('heading', { name: 'Авторазборки' })).toBeVisible();
-  await expect(page.getByText('Авторазборка №1')).toBeVisible();
-  const badges = page.getByTestId('dealer-type-badge');
-  await expect(badges.first()).toBeVisible();
-  await expect(badges.first()).toHaveAttribute('data-dealer-type', 'DISMANTLING');
+
+  const card = page.locator('li', { hasText: dealer.companyName }).first();
+  await expect(card).toBeVisible();
+  const badge = card.getByTestId('dealer-type-badge');
+  await expect(badge).toHaveAttribute('data-dealer-type', 'DISMANTLING');
+  await expect(card.getByRole('link', { name: /Открыть профиль/ })).toHaveAttribute(
+    'href',
+    `/users/${dealer.userId}`,
+  );
 });
 
-test('/dismantlers фильтр по региону скрывает дилеров', async ({ page }) => {
-  await stubDealersApi(page);
-  await page.goto('/dismantlers?regionId=reg-che');
+test('/dismantlers фильтрует по региону', async ({ page, request }) => {
+  const dealers = await listDealers(request);
+  test.skip(dealers.length === 0, SEED_HINT);
+  const withRegion = dealers.find((d) => d.regionId);
+  test.skip(!withRegion, 'у демо-дилера не заполнен регион — фильтр проверить нечем');
+
+  await page.goto(`/dismantlers?regionId=${encodeURIComponent(withRegion!.regionId!)}`);
+  await expect(page.getByText(withRegion!.companyName)).toBeVisible();
+
+  // Ищем регион без разборок, чтобы проверить пустое состояние, а не только
+  // положительный фильтр: каталог отсортирован по priorityWeight, берём первые 15.
+  let emptyRegionId: string | null = null;
+  for (const region of (await listRegions(request)).slice(0, 15)) {
+    if (region.id === withRegion!.regionId) continue;
+    if ((await listDealers(request, { regionId: region.id })).length === 0) {
+      emptyRegionId = region.id;
+      break;
+    }
+  }
+  test.skip(!emptyRegionId, 'во всех регионах есть разборки — пустое состояние не проверить');
+
+  await page.goto(`/dismantlers?regionId=${encodeURIComponent(emptyRegionId!)}`);
   await expect(page.getByText('В этом регионе пока нет разборок')).toBeVisible();
+  await expect(page.getByText(withRegion!.companyName)).toHaveCount(0);
 });
 
-test('SellerPage показывает DealerTypeBadge при dealerType', async ({ page }) => {
-  await page.route('**/users/test-user**', async (route, request) => {
-    const url = new URL(request.url());
-    if (url.pathname.endsWith('/listings')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: [], page: { nextCursor: null, limit: 12 } }),
-      });
-      return;
-    }
-    if (url.pathname.endsWith('/reviews')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: [], page: { nextCursor: null, limit: 5 } }),
-      });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: 'test-user',
-        name: 'Тест Дилер',
-        avatarUrl: null,
-        rating: 4.5,
-        reviewsCount: 10,
-        isDealer: true,
-        region: 'Дагестан',
-        city: 'Махачкала',
-        createdAt: '2026-01-01T00:00:00.000Z',
-        badges: [],
-        ratingSummary: { count: 10, average: 4.5, distribution: { 1: 0, 2: 0, 3: 1, 4: 3, 5: 6 } },
-        dealerType: 'DISMANTLING',
-      }),
-    });
-  });
+test('SellerPage показывает DealerTypeBadge при dealerType', async ({ page, request }) => {
+  const dealers = await listDealers(request);
+  test.skip(dealers.length === 0, SEED_HINT);
+  const dealer = dealers[0]!;
 
-  await page.goto('/users/test-user');
-  const badge = page.getByTestId('dealer-type-badge');
+  await page.goto(`/users/${dealer.userId}`);
+  const badge = page.getByTestId('dealer-type-badge').first();
   await expect(badge).toBeVisible();
   await expect(badge).toHaveAttribute('data-dealer-type', 'DISMANTLING');
 });

@@ -6,7 +6,8 @@ export const BILLING_QUEUES = {
   // Внутренний — пост-PAID-эффекты (применить promotion на Listing,
   // обновить дилерские лимиты). Потребитель — apps/worker.
   paymentApplied: 'billing.payment-applied',
-  // Контракт для трека D. Payload: { listingId, promotionType, promotedUntil, reason }.
+  // Контракт для трека D. Payload: { listingId, promotions: [{ type, until }], reason, action? };
+  // снимок активных продвижений — см. ListingPromotionChangedPayload в @avto05/types.
   listingPromotionChanged: 'listing.promotion-changed',
 } as const;
 

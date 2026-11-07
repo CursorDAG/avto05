@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from '../../../common/decorators/current-user.
 import { ListingsController } from '../listings.controller.js';
 import type { ListingsService } from '../listings.service.js';
 import type { ListingSimilarService } from '../similar.service.js';
+import type { SmartSearchService } from '../smart-search.service.js';
 
 type PriceHistoryPayload = Awaited<ReturnType<ListingsService['getPriceHistory']>>;
 
@@ -17,8 +18,9 @@ function makeController(
     getByIdPublic: vi.fn(),
   } as unknown as ListingsService;
   const similar = {} as ListingSimilarService;
+  const smart = {} as SmartSearchService;
   return {
-    controller: new ListingsController(listings, similar),
+    controller: new ListingsController(listings, similar, smart),
     getPriceHistory,
   };
 }

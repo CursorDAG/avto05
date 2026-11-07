@@ -141,7 +141,7 @@ export default async function UserReviewsPage(props: {
   }
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8">
       <nav className="text-sm text-neutral-500">
         <Link
           href={`/users/${encodeURIComponent(profile.id)}`}
@@ -205,7 +205,7 @@ export default async function UserReviewsPage(props: {
           emptyText="По выбранным фильтрам отзывов нет."
         />
       </section>
-    </main>
+    </div>
   );
 }
 

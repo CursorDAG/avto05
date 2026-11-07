@@ -8,6 +8,15 @@ const Duration = z
 
 const NonEmpty = z.string().min(1);
 
+// Пороги rate-limit в development мягче прод-значений: иначе ручные проверки и
+// e2e упираются в 5/час на register/login/submit и требуют чистить Redis.
+// Явно заданная переменная перекрывает оба дефолта — в том числе в dev.
+const relaxedDefaults = process.env.NODE_ENV !== 'production';
+
+function throttleLimit(prod: number, dev: number) {
+  return z.coerce.number().int().positive().default(relaxedDefaults ? dev : prod);
+}
+
 const envSchema = z
   .object({
     NODE_ENV: NodeEnv,
@@ -32,6 +41,9 @@ const envSchema = z
       .union([z.literal('true'), z.literal('false')])
       .default('false')
       .transform((v) => v === 'true'),
+    // Если relay ходит по IP, сертификат всё равно выписан на mail.3k.su.
+    // Без servername Node проверяет IP и рвёт STARTTLS.
+    SMTP_TLS_SERVERNAME: z.string().optional(),
     SMTP_FROM: z.string().default('Avto05 <avto05@3k.su>'),
 
     UNISENDER_GO_API_KEY: z.string().optional().default(''),
@@ -75,6 +87,38 @@ const envSchema = z
       .default('0')
       .transform((v) => v === '1'),
 
+    // [throttle] Лимиты @Throttle-декораторов (см. common/throttle/rate-limit.ts,
+    // TTL окон там же). Прод-значения по умолчанию; каждое перекрывается env.
+    THROTTLE_DEFAULT_LIMIT: throttleLimit(600, 6000),
+    LISTING_CREATE_LIMIT: throttleLimit(30, 300),
+    LISTING_SUBMIT_LIMIT: throttleLimit(5, 50),
+    LISTING_CONTACT_REVEAL_LIMIT: throttleLimit(30, 300),
+    REVIEW_CREATE_LIMIT: throttleLimit(5, 50),
+    REVIEW_REPLY_LIMIT: throttleLimit(30, 300),
+    REPORT_CREATE_LIMIT: throttleLimit(10, 100),
+    CONVERSATION_MESSAGE_LIMIT: throttleLimit(60, 600),
+    VEHICLE_REPORT_LIMIT: throttleLimit(10, 100),
+    GIBDD_LIMIT: throttleLimit(30, 300),
+    VIN_OCR_LIMIT: throttleLimit(30, 300),
+    BILLING_LIMIT: throttleLimit(30, 300),
+
+    // [mfa] Ключ шифрования TOTP-секретов (AES-256-GCM). В production — обязателен
+    // и не должен содержать 'change-me' (проверяется в superRefine ниже).
+    MFA_SECRET_KEY: z.string().min(32).default('dev-mfa-secret-change-me-32-chars!!'),
+
+    // [throttle] AuthRateLimiterService.Scopes — лимиты на IP, окно 1 час.
+    // Email/day-счётчики остаются фиксированными: они не мешают e2e (каждый
+    // прогон регистрирует уникальный адрес) и защищают от перебора по identity.
+    AUTH_REGISTER_LIMIT: throttleLimit(5, 100),
+    AUTH_LOGIN_LIMIT: throttleLimit(5, 100),
+    AUTH_FORGOT_LIMIT: throttleLimit(5, 100),
+    AUTH_RESEND_LIMIT: throttleLimit(5, 100),
+    AUTH_EMAIL_CHANGE_LIMIT: throttleLimit(5, 100),
+    AUTH_AVATAR_UPLOAD_LIMIT: throttleLimit(30, 300),
+    AUTH_PHONE_VERIFY_LIMIT: throttleLimit(20, 200),
+    // Попытки ввода кода MFA (окно 5 минут, см. auth-rate-limiter.service.ts).
+    AUTH_MFA_LIMIT: throttleLimit(20, 200),
+
     S3_ENDPOINT: z.string().url().default('http://localhost:9000'),
     S3_REGION: z.string().default('us-east-1'),
     S3_ACCESS_KEY: NonEmpty.default('avto05minio'),
@@ -88,13 +132,15 @@ const envSchema = z
 
     LISTING_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
     LISTING_PHOTO_PRESIGN_TTL_SECONDS: z.coerce.number().int().positive().default(600),
-    LISTING_PHOTO_PRESIGN_PER_HOUR: z.coerce.number().int().positive().default(60),
+    // [throttle] Используется и в @Throttle (presign), и как бизнес-порог.
+    LISTING_PHOTO_PRESIGN_PER_HOUR: throttleLimit(60, 600),
     LISTING_PHOTO_DHASH_DUP_THRESHOLD: z.coerce.number().int().min(0).max(64).default(4),
     LISTING_EXPIRY_DAYS: z.coerce.number().int().min(1).max(365).default(60),
 
     AVATAR_MAX_BYTES: z.coerce.number().int().positive().default(2 * 1024 * 1024),
     AVATAR_PRESIGN_TTL_SECONDS: z.coerce.number().int().positive().default(300),
-    AVATAR_PRESIGN_PER_HOUR: z.coerce.number().int().positive().default(10),
+    // [throttle] Используется AuthRateLimiterService ('avatar-upload-url').
+    AVATAR_PRESIGN_PER_HOUR: throttleLimit(10, 100),
 
     WORKER_INLINE: z
       .union([z.literal('0'), z.literal('1')])
@@ -178,6 +224,13 @@ const envSchema = z
           code: z.ZodIssueCode.custom,
           path: ['PHONE_OTP_PEPPER'],
           message: 'Дефолтный PHONE_OTP_PEPPER недопустим в production.',
+        });
+      }
+      if (env.MFA_SECRET_KEY.includes('change-me')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MFA_SECRET_KEY'],
+          message: 'MFA_SECRET_KEY должен быть заменён в production.',
         });
       }
       // [track-J] В production все три YOOKASSA_* обязательны.

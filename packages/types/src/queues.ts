@@ -5,6 +5,8 @@
 // в Redis job-ы перестанут находиться. При переименовании — drain старой
 // очереди в воркере перед удалением.
 
+import type { PromotionType } from '@avto05/validators';
+
 export const QUEUES = {
   // C4: ресайз/AVIF/WebP, EXIF strip, dHash для ListingPhoto.
   listingImage: 'listing.image',
@@ -59,8 +61,10 @@ export type ListingReindexAction = 'upsert' | 'delete';
 
 export interface ListingPromotionChangedPayload {
   listingId: string;
-  promotionType: 'BOOST' | 'HIGHLIGHT' | 'TOP' | 'PREMIUM' | null;
-  promotedUntil: string | null;
+  // [contract-change 2026-10-31] Снимок активных продвижений на момент
+  // события; consumer всё равно перечитывает листинг из БД, поле нужно для
+  // логов и идемпотентного jobId.
+  promotions: Array<{ type: PromotionType; until: string }>;
   reason: 'PAID' | 'EXPIRED' | 'REFUNDED' | 'CRUD';
   action?: ListingReindexAction;
 }

@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { AuthRateLimiterService } from '../../src/modules/auth/auth-rate-limiter.service.js';
+import {
+  AuthRateLimiterService,
+  type AuthLimitEnv,
+} from '../../src/modules/auth/auth-rate-limiter.service.js';
+
+const ENV: AuthLimitEnv = {
+  AUTH_REGISTER_LIMIT: 5,
+  AUTH_LOGIN_LIMIT: 5,
+  AUTH_FORGOT_LIMIT: 5,
+  AUTH_RESEND_LIMIT: 5,
+  AUTH_EMAIL_CHANGE_LIMIT: 5,
+  AUTH_AVATAR_UPLOAD_LIMIT: 30,
+  AUTH_PHONE_VERIFY_LIMIT: 20,
+  AVATAR_PRESIGN_PER_HOUR: 10,
+};
 
 interface FakeRedis {
   eval: (...args: unknown[]) => Promise<[number, number]>;
@@ -17,8 +31,8 @@ function makeRedis(seq: Array<[number, number]>): FakeRedis {
   };
 }
 
-function makeService(redis: FakeRedis): AuthRateLimiterService {
-  return new AuthRateLimiterService(redis as never);
+function makeService(redis: FakeRedis, env: AuthLimitEnv = ENV): AuthRateLimiterService {
+  return new AuthRateLimiterService(redis as never, env);
 }
 
 describe('AuthRateLimiterService', () => {
@@ -46,6 +60,14 @@ describe('AuthRateLimiterService', () => {
   it('пропускает мимо unknown scope', async () => {
     const svc = makeService(makeRedis([]));
     await expect(svc.assert('phantom' as never, '1', 'x@y.z')).resolves.toBeUndefined();
+  });
+
+  it('берёт IP-лимит из env, а не из константы', async () => {
+    // Тот же счётчик (2), что проходит при лимите 5, но не при лимите 1.
+    const svc = makeService(makeRedis([[2, 1_500]]), { ...ENV, AUTH_LOGIN_LIMIT: 1 });
+    await expect(svc.assert('login', '1.2.3.4', 'a@b.ru')).rejects.toMatchObject({
+      response: { status: 429, code: 'rate_limited' },
+    });
   });
 
   it('не дёргает email-счётчик, если email пустой', async () => {

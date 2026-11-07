@@ -5,7 +5,7 @@
  * статики Next.js и API.
  */
 
-const CACHE_VERSION = 'avto05-v1';
+const CACHE_VERSION = 'avto05-v2';
 const PRECACHE = `${CACHE_VERSION}-precache`;
 const RUNTIME_STATIC = `${CACHE_VERSION}-static`;
 const RUNTIME_PAGES = `${CACHE_VERSION}-pages`;

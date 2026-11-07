@@ -56,6 +56,10 @@ const messages = {
   'auth.register.login': 'Войти',
   'auth.register.checkInboxTitle': 'Проверьте почту',
   'auth.register.checkInbox': 'Мы отправили письмо для подтверждения.',
+  // Карточки объявлений: бейджи платных продвижений.
+  'home.card.promo.top': 'ТОП',
+  'home.card.promo.urgent': 'Срочно',
+  'home.card.promo.activeNow': 'уже активно: {types}',
 } as Record<string, string>;
 
 vi.mock('next-intl', () => ({

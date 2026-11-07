@@ -29,15 +29,17 @@ export async function HomePartsSection({ partsRoot, recentParts }: HomePartsSect
   }
 
   return (
-    <section className="container-content py-4 sm:py-6" data-testid="home-parts-section">
-      <div className="mb-3 flex items-end justify-between gap-4">
-        <div className="flex flex-col">
-          <h2 className="text-lg font-semibold text-neutral-900 sm:text-xl">{t('sectionTitle')}</h2>
-          <p className="text-sm text-neutral-600">{t('sectionSubtitle')}</p>
+    <section className="container-content py-8 sm:py-12" data-testid="home-parts-section">
+      <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold text-neutral-900 sm:text-2xl">
+            {t('sectionTitle')}
+          </h2>
+          <p className="text-base text-neutral-600">{t('sectionSubtitle')}</p>
         </div>
         <Link
           href="/parts"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand-red-600 hover:text-brand-red-700"
+          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-red-600 transition-colors hover:text-brand-red-700"
         >
           {t('allCategories')}
           <ArrowRight className="h-4 w-4" aria-hidden />
@@ -58,7 +60,7 @@ export async function HomePartsSection({ partsRoot, recentParts }: HomePartsSect
       </div>
 
       {recentParts.length > 0 ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
           {recentParts.slice(0, 5).map((item) => (
             <HomeListingCard key={item.id} item={item} priority={false} />
           ))}

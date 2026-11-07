@@ -21,8 +21,18 @@ import type {
   UserDto,
 } from '@avto05/types';
 
+import { clearSessionMarker, setSessionMarker } from '../auth/session-marker';
+
 import { apiFetch } from './client';
 import { clearAccessToken, setAccessToken } from './token-store';
+
+// Шапка и кабинет живут в client-components и узнают о смене сессии только
+// из этого события: router.refresh() состояние клиентских компонентов не сбрасывает.
+export const AUTH_CHANGED_EVENT = 'avto05:auth-changed';
+
+function notifyAuthChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
 
 async function loginAndStore(path: string, body: unknown): Promise<LoginResultDto> {
   const result = await apiFetch<LoginResultDto>(path, {
@@ -30,7 +40,11 @@ async function loginAndStore(path: string, body: unknown): Promise<LoginResultDt
     body: JSON.stringify(body),
   });
   const token = (result as unknown as { accessToken?: string }).accessToken;
-  if (token) setAccessToken(token);
+  if (token) {
+    setAccessToken(token);
+    setSessionMarker();
+  }
+  notifyAuthChanged();
   return result;
 }
 
@@ -49,12 +63,16 @@ export const authApi = {
       });
     } finally {
       clearAccessToken();
+      clearSessionMarker();
+      notifyAuthChanged();
     }
   },
   emailVerify: (body: EmailVerifyDto) =>
     apiFetch<{ ok: true }>('/auth/email/verify', { method: 'POST', body: JSON.stringify(body) }),
   emailResend: (body: EmailResendDto) =>
     apiFetch<{ ok: true }>('/auth/email/resend', { method: 'POST', body: JSON.stringify(body) }),
+  resendMyEmail: () =>
+    apiFetch<{ ok: true }>('/auth/email/resend-me', { method: 'POST', body: JSON.stringify({}) }),
   forgotPassword: (body: PasswordForgotDto) =>
     apiFetch<{ ok: true }>('/auth/password/forgot', {
       method: 'POST',
@@ -91,6 +109,7 @@ export const meApi = {
 };
 
 export const verificationApi = {
+  status: () => apiFetch<{ verified: boolean }>('/verification/phone/status', { method: 'GET' }),
   start: (body: PhoneStartDto) =>
     apiFetch<PhoneStartResultDto>('/verification/phone/start', {
       method: 'POST',

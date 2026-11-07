@@ -6,24 +6,31 @@ import type {
   ListingPriceHistoryItem as ListingPriceHistoryItemSchema,
   PartListingCreateInput,
 } from '@avto05/validators';
-import { validatePartAttributesAgainstSchema } from '@avto05/validators';
+import {
+  mergePromotions,
+  normalizePartNumber,
+  toSearchQuery,
+  validatePartAttributesAgainstSchema,
+} from '@avto05/validators';
 import {
   ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { Redis } from 'ioredis';
 import type { z } from 'zod';
 
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator.js';
+import { REDIS } from '../../common/redis/redis.module.js';
 import { AdminConfigService } from '../admin/config/admin-config.service.js';
 import { PostHogService } from '../analytics/posthog.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-
 
 import { ListingHistoryService } from './history.service.js';
 import {
@@ -35,7 +42,7 @@ import {
 } from './listings.mapper.js';
 import { MeiliSearchService } from './meili-search.service.js';
 import { SearchIndexEventsService } from './search-index-events.service.js';
-import { generateShortId, isShortId } from './short-id.js';
+import { generateShortId } from './short-id.js';
 import { assertTransition } from './state-machine.js';
 
 type CreateListingInput = z.infer<typeof CreateListingRequestSchema>;
@@ -46,6 +53,11 @@ type ListingFiltersInput = z.infer<typeof ListingFiltersSchema>;
 const STAFF_ROLES = new Set(['MODERATOR', 'ADMIN', 'SUPERADMIN']);
 
 const SHORT_ID_MAX_TRIES = 8;
+
+function normalizeVin(raw: string | null | undefined): string | null {
+  const value = raw?.trim().toUpperCase();
+  return value ? value : null;
+}
 
 const LIST_PAGE_LIMIT = 20;
 const LIST_PAGE_LIMIT_MAX = 100;
@@ -85,7 +97,8 @@ function requireLocation(input: { regionId?: string; cityId?: string }): {
   cityId: string;
 } {
   const errors: Array<{ path: string; code: string; message: string }> = [];
-  if (!input.regionId) errors.push({ path: 'regionId', code: 'required', message: 'Укажите регион.' });
+  if (!input.regionId)
+    errors.push({ path: 'regionId', code: 'required', message: 'Укажите регион.' });
   if (!input.cityId) errors.push({ path: 'cityId', code: 'required', message: 'Укажите город.' });
   if (!input.regionId || !input.cityId) {
     throw new HttpException(
@@ -122,9 +135,23 @@ function formatRussianPhone(e164: string): string {
   return `+7 (${m[1]}) ${m[2]}-${m[3]}-${m[4]}`;
 }
 
+type PublicListResult = {
+  items: ListingListItem[];
+  page: { nextCursor: string | null; limit: number };
+};
+
 @Injectable()
 export class ListingsService {
   private readonly logger = new Logger(ListingsService.name);
+
+  // [perf] Короткий кэш публичной выдачи + склейка одновременных одинаковых
+  // запросов. При 100 параллельных сортировках одного фильтра в БД уходит
+  // один запрос вместо ста; TTL 5 сек, чтобы новые объявления появлялись
+  // без заметной задержки.
+  private readonly listCache = new Map<string, { expiresAt: number; value: PublicListResult }>();
+  private readonly listInflight = new Map<string, Promise<PublicListResult>>();
+  private static readonly LIST_CACHE_TTL_MS = 5_000;
+  private static readonly LIST_CACHE_MAX = 300;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -144,12 +171,11 @@ export class ListingsService {
     private readonly meili: MeiliSearchService,
     // [production-ready] AdminConfig для проверки moderation.listingsRequireApproval
     private readonly config: AdminConfigService,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  async createDraft(
-    user: AuthenticatedUser,
-    input: CreateListingInput,
-  ): Promise<ListingDto> {
+  async createDraft(user: AuthenticatedUser, input: CreateListingInput): Promise<ListingDto> {
+    void this.bustListCache();
     if (input.vehicleAccounting === 'KG_QUOTA' && input.fuelType !== 'ELECTRIC') {
       throw new HttpException(
         {
@@ -157,11 +183,19 @@ export class ListingsService {
           title: 'Validation failed',
           status: HttpStatus.UNPROCESSABLE_ENTITY,
           detail: 'Квота доступна только для электромобилей.',
-          errors: [{ path: 'fuelType', code: 'quota_requires_electric', message: 'Для квоты укажите электромобиль.' }],
+          errors: [
+            {
+              path: 'fuelType',
+              code: 'quota_requires_electric',
+              message: 'Для квоты укажите электромобиль.',
+            },
+          ],
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
+    const vin = normalizeVin(input.vin);
+    await this.assertVinAvailable(vin);
     const refs = await this.resolveCatalogRefs(input);
     const shortId = await this.allocateShortId();
 
@@ -191,7 +225,7 @@ export class ListingsService {
           isExchange: input.isExchange ?? false,
           year: input.year ?? null,
           mileage: input.mileage ?? null,
-          vin: input.vin ?? null,
+          vin,
           govPlate: input.govPlate ?? null,
           bodyType: input.bodyType ?? null,
           fuelType: input.fuelType ?? null,
@@ -203,7 +237,8 @@ export class ListingsService {
           ownersCount: input.ownersCount ?? null,
           hasPts: input.hasPts ?? null,
           ptsType: input.ptsType ?? null,
-          vehicleAccounting: input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
+          vehicleAccounting:
+            input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
           customsCleared:
             (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
               'KG_TPO' &&
@@ -216,10 +251,11 @@ export class ListingsService {
           cityName: refs.city.name,
           lat: input.lat ?? null,
           lng: input.lng ?? null,
+          address: input.address ?? null,
           attributes: (input.attributes ?? {}) as Prisma.InputJsonValue,
           status: 'DRAFT',
         },
-        include: { photos: true },
+        include: { photos: true, promotions: true },
       });
 
       await this.history.record(
@@ -263,18 +299,28 @@ export class ListingsService {
     user: AuthenticatedUser,
     input: PartListingCreateInput,
   ): Promise<ListingDto> {
+    void this.bustListCache();
     const category = await this.prisma.category.findUnique({
       where: { slug: input.partCategorySlug },
       select: { id: true, slug: true, attributesSchema: true },
     });
     if (!category || !category.slug.startsWith('parts/')) {
-      throw new NotFoundException(
-        `Parts category not found: ${input.partCategorySlug}`,
-      );
+      throw new NotFoundException(`Parts category not found: ${input.partCategorySlug}`);
     }
 
+    // condition/originality/partNumber/partBrand — top-level колонки Listing,
+    // но attributesSchema категории исторически требует их же внутри attributes.
+    // Мержим перед валидацией, иначе форма создания запчасти не проходит
+    // («condition is required»), хотя пользователь заполнил состояние.
+    const suppliedAttributes: Record<string, unknown> = {
+      ...(input.attributes ?? {}),
+      condition: input.partCondition,
+      ...(input.partOriginality ? { originality: input.partOriginality } : {}),
+      ...(input.partNumber ? { partNumber: input.partNumber } : {}),
+      ...(input.partBrand ? { partBrand: input.partBrand } : {}),
+    };
     const attrResult = validatePartAttributesAgainstSchema(
-      input.attributes ?? {},
+      suppliedAttributes,
       category.attributesSchema,
     );
     if (!attrResult.ok) {
@@ -309,9 +355,7 @@ export class ListingsService {
       throw new ConflictException('City does not belong to the given region');
     }
 
-    const compatRows = await this.resolvePartCompatibility(
-      input.compatibleVehicles,
-    );
+    const compatRows = await this.resolvePartCompatibility(input.compatibleVehicles);
 
     const shortId = await this.allocateShortId();
 
@@ -335,7 +379,8 @@ export class ListingsService {
           isExchange: input.isExchange ?? false,
           year: null,
           mileage: null,
-          vehicleAccounting: input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
+          vehicleAccounting:
+            input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU'),
           customsCleared:
             (input.vehicleAccounting ?? (input.customsCleared === false ? 'KG_TPO' : 'RU')) !==
               'KG_TPO' &&
@@ -347,6 +392,7 @@ export class ListingsService {
           cityName: city.name,
           lat: input.lat ?? null,
           lng: input.lng ?? null,
+          address: input.address ?? null,
           attributes: attrResult.data as Prisma.InputJsonValue,
           status: 'DRAFT',
           kind: input.kind,
@@ -356,7 +402,7 @@ export class ListingsService {
           partBrand: input.partBrand ?? null,
           partCategorySlug: category.slug,
         },
-        include: { photos: true },
+        include: { photos: true, promotions: true },
       });
 
       if (compatRows.length > 0) {
@@ -419,18 +465,10 @@ export class ListingsService {
 
     const brandIds = Array.from(new Set(entries.map((e) => e.brandId)));
     const modelIds = Array.from(
-      new Set(
-        entries
-          .map((e) => e.modelId)
-          .filter((v): v is string => typeof v === 'string'),
-      ),
+      new Set(entries.map((e) => e.modelId).filter((v): v is string => typeof v === 'string')),
     );
     const generationIds = Array.from(
-      new Set(
-        entries
-          .map((e) => e.generationId)
-          .filter((v): v is string => typeof v === 'string'),
-      ),
+      new Set(entries.map((e) => e.generationId).filter((v): v is string => typeof v === 'string')),
     );
 
     const [brands, models, generations] = await Promise.all([
@@ -474,9 +512,7 @@ export class ListingsService {
       if (entry.generationId) {
         const genModel = generationById.get(entry.generationId);
         if (!genModel) {
-          throw new NotFoundException(
-            `Generation not found: ${entry.generationId}`,
-          );
+          throw new NotFoundException(`Generation not found: ${entry.generationId}`);
         }
         if (entry.modelId && genModel !== entry.modelId) {
           throw new ConflictException(
@@ -494,40 +530,52 @@ export class ListingsService {
     idOrShortId: string,
     input: UpdateListingInput,
   ): Promise<ListingDto> {
+    void this.bustListCache();
     const existing = await this.findOwnedOrThrow(user, idOrShortId);
     const nextVehicleAccounting = input.vehicleAccounting ?? existing.vehicleAccounting;
-    if (nextVehicleAccounting === 'KG_QUOTA' && (input.fuelType ?? existing.fuelType) !== 'ELECTRIC') {
+    if (
+      nextVehicleAccounting === 'KG_QUOTA' &&
+      (input.fuelType ?? existing.fuelType) !== 'ELECTRIC'
+    ) {
       throw new HttpException(
         {
           type: 'https://avto05.ru/errors/validation',
           title: 'Validation failed',
           status: HttpStatus.UNPROCESSABLE_ENTITY,
           detail: 'Квота доступна только для электромобилей.',
-          errors: [{ path: 'fuelType', code: 'quota_requires_electric', message: 'Для квоты укажите электромобиль.' }],
+          errors: [
+            {
+              path: 'fuelType',
+              code: 'quota_requires_electric',
+              message: 'Для квоты укажите электромобиль.',
+            },
+          ],
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
-    const refs = await this.resolveCatalogRefsPartial(input);
+    const vin = input.vin !== undefined ? normalizeVin(input.vin) : undefined;
+    if (vin) await this.assertVinAvailable(vin, existing.id);
+    const normalizedInput = input.vin !== undefined ? { ...input, vin: vin ?? '' } : input;
+    const refs = await this.resolveCatalogRefsPartial(normalizedInput);
 
     const priceChanged =
       input.price !== undefined &&
       this.normalizeMoney(input.price) !== this.normalizeMoney(existing.price);
 
-    const currencyChanged =
-      input.currency !== undefined && input.currency !== existing.currency;
+    const currencyChanged = input.currency !== undefined && input.currency !== existing.currency;
 
     const indexedChanged = hasIndexedFieldChange(input);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const data: Prisma.ListingUpdateInput = {};
 
-      this.applyUpdate(data, input, refs);
+      this.applyUpdate(data, normalizedInput, refs);
 
       const next = await tx.listing.update({
         where: { id: existing.id },
         data,
-        include: { photos: true },
+        include: { photos: true, promotions: true },
       });
 
       await this.history.record(
@@ -587,7 +635,11 @@ export class ListingsService {
   async submit(
     user: AuthenticatedUser,
     idOrShortId: string,
-  ): Promise<{ id: string; status: 'SUBMITTED' | 'PUBLISHED'; requiresPhoneVerification: boolean }> {
+  ): Promise<{
+    id: string;
+    status: 'SUBMITTED' | 'PUBLISHED';
+    requiresPhoneVerification: boolean;
+  }> {
     const existing = await this.findOwnedOrThrow(user, idOrShortId);
     assertTransition(existing.status, 'SUBMITTED');
 
@@ -655,8 +707,7 @@ export class ListingsService {
         userId: user.id,
         brand: existing.brandName,
         region: existing.regionName,
-        priceRubles:
-          existing.currency === 'RUB' ? Number(existing.price.toString()) : null,
+        priceRubles: existing.currency === 'RUB' ? Number(existing.price.toString()) : null,
       },
     });
   }
@@ -688,10 +739,7 @@ export class ListingsService {
     }
   }
 
-  async getByIdPublic(
-    idOrShortId: string,
-    viewer?: AuthenticatedUser,
-  ): Promise<ListingDto> {
+  async getByIdPublic(idOrShortId: string, viewer?: AuthenticatedUser): Promise<ListingDto> {
     const listing = await this.findByIdOrShortId(idOrShortId);
     if (!listing) throw new NotFoundException('Listing not found');
 
@@ -714,6 +762,92 @@ export class ListingsService {
     return mapListingToDto(listing);
   }
 
+  /** Применяет бонусный ТОП/Срочно к объявлению, списывая один кредит. */
+  async applyPromotionCredit(
+    user: AuthenticatedUser,
+    idOrShortId: string,
+    type: 'TOP' | 'URGENT',
+  ): Promise<ListingDto> {
+    const listing = await this.findByIdOrShortId(idOrShortId);
+    if (!listing) throw new NotFoundException('Listing not found');
+    if (listing.authorId !== user.id) throw new ForbiddenException('Не ваше объявление');
+    if (listing.status !== 'PUBLISHED' || listing.deletedAt) {
+      throw new ConflictException('Продвигать можно только опубликованное объявление');
+    }
+
+    const now = new Date();
+    const durationDays = type === 'TOP' ? 7 : 3;
+    const effectUntil = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+
+    await this.prisma.$transaction(async (tx) => {
+      // Блокировка строки листинга сериализует параллельные применения разных
+      // типов: иначе read-modify-write по ListingPromotion мог потерять одно
+      // продвижение (и списать за него кредит).
+      await tx.$queryRaw`SELECT "id" FROM "Listing" WHERE "id" = ${listing.id} FOR UPDATE`;
+
+      const credit = await tx.promotionCredit.findFirst({
+        where: {
+          userId: user.id,
+          type,
+          quantity: { gt: 0 },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      if (!credit) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'no_credits',
+          message: 'Нет доступных бонусов этого типа',
+        });
+      }
+      // Условный decrement защищает от двойного списания при параллельных кликах.
+      const consumed = await tx.promotionCredit.updateMany({
+        where: { id: credit.id, quantity: { gt: 0 } },
+        data: { quantity: { decrement: 1 } },
+      });
+      if (consumed.count === 0) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'no_credits',
+          message: 'Бонус уже использован',
+        });
+      }
+
+      // [contract-change 2026-10-31] Продвижения независимы: применение TOP не
+      // отменяет активный URGENT и наоборот. mergePromotions сам отбрасывает
+      // истёкшие записи и продлевает срок при повторе того же типа.
+      const current = await tx.listingPromotion.findMany({
+        where: { listingId: listing.id },
+        select: { type: true, until: true },
+      });
+      const merged = mergePromotions(current, { type, until: effectUntil }, now);
+      await tx.listingPromotion.deleteMany({ where: { listingId: listing.id } });
+      if (merged.length > 0) {
+        await tx.listingPromotion.createMany({
+          data: merged.map((promotion) => ({
+            listingId: listing.id,
+            type: promotion.type,
+            until: promotion.until,
+            // @updatedAt задаётся клиентом Prisma; в createMany передаём явно,
+            // чтобы поведение не зависело от версии клиента.
+            updatedAt: now,
+          })),
+        });
+      }
+    });
+
+    // Перечитываем с photos+promotions, чтобы DTO содержал итоговый набор
+    // продвижений (а не только что применённый тип).
+    const updated = await this.findByIdOrShortId(listing.id);
+    if (!updated) throw new NotFoundException('Listing not found');
+
+    void this.bustListCache();
+    await this.searchIndex.emitListingChanged(updated.id, 'upsert');
+    return mapListingToDto(updated);
+  }
+
   async listMine(
     user: AuthenticatedUser,
     cursor: string | undefined,
@@ -722,7 +856,7 @@ export class ListingsService {
     const take = this.clampLimit(limit);
     const rows = await this.prisma.listing.findMany({
       where: { authorId: user.id, deletedAt: null },
-      include: { photos: true },
+      include: { photos: true, promotions: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: take + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -739,7 +873,7 @@ export class ListingsService {
     const take = this.clampLimit(limit);
     const rows = await this.prisma.listing.findMany({
       where: { authorId, status: 'PUBLISHED', deletedAt: null },
-      include: { photos: true },
+      include: { photos: true, promotions: true },
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
       take: take + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -751,22 +885,100 @@ export class ListingsService {
   // [track-V4] Публичный поиск + фильтры. Free-text идёт через Meilisearch
   // (если он сконфигурирован и доступен); без q — через Prisma. На ошибке
   // Meili делаем graceful fallback в Prisma ILIKE по title, не падаем.
-  async listPublic(
-    query: ListingFiltersInput,
-  ): Promise<{
-    items: ListingListItem[];
-    page: { nextCursor: string | null; limit: number };
-  }> {
+  async listPublic(query: ListingFiltersInput): Promise<PublicListResult> {
     const limit = this.clampPublicLimit(query.limit);
-    const hasFreeText = typeof query.q === 'string' && query.q.trim().length > 0;
+    const key = this.listCacheKey(query, limit);
 
-    if (hasFreeText && this.meili.enabled) {
+    const cached = this.listCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+    const inflight = this.listInflight.get(key);
+    if (inflight) return inflight;
+
+    const request = (async (): Promise<PublicListResult> => {
+      const remote = await this.readRemoteList(key);
+      if (remote) {
+        this.listCache.set(key, {
+          expiresAt: Date.now() + ListingsService.LIST_CACHE_TTL_MS,
+          value: remote,
+        });
+        return remote;
+      }
+      const value = await this.loadPublic(query, limit);
+      await this.writeRemoteList(key, value);
+      if (this.listCache.size >= ListingsService.LIST_CACHE_MAX) {
+        const oldest = this.listCache.keys().next().value;
+        if (oldest) this.listCache.delete(oldest);
+      }
+      this.listCache.set(key, {
+        expiresAt: Date.now() + ListingsService.LIST_CACHE_TTL_MS,
+        value,
+      });
+      return value;
+    })().finally(() => this.listInflight.delete(key));
+
+    this.listInflight.set(key, request);
+    return request;
+  }
+
+  private listCacheKey(query: ListingFiltersInput, limit: number): string {
+    const entries = Object.entries(query)
+      .filter(([, value]) => value !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return JSON.stringify([limit, entries]);
+  }
+
+  private async readRemoteList(key: string): Promise<PublicListResult | null> {
+    try {
+      const version = (await this.redis.get('listings:list:ver')) ?? '0';
+      const raw = await this.redis.get(`listings:list:${version}:${key}`);
+      if (!raw) return null;
+      return JSON.parse(raw) as PublicListResult;
+    } catch (err) {
+      this.logger.warn(`Redis list cache read failed: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  private async writeRemoteList(key: string, value: PublicListResult): Promise<void> {
+    try {
+      const version = (await this.redis.get('listings:list:ver')) ?? '0';
+      await this.redis.set(`listings:list:${version}:${key}`, JSON.stringify(value), 'EX', 10);
+    } catch (err) {
+      this.logger.warn(`Redis list cache write failed: ${(err as Error).message}`);
+    }
+  }
+
+  /** Сбрасывает L1 и поднимает версию ключей в Redis — старые истекут сами. */
+  private async bustListCache(): Promise<void> {
+    this.listCache.clear();
+    try {
+      await this.redis.incr('listings:list:ver');
+    } catch (err) {
+      this.logger.warn(`Redis list cache bust failed: ${(err as Error).message}`);
+    }
+  }
+
+  private async loadPublic(query: ListingFiltersInput, limit: number): Promise<PublicListResult> {
+    const hasFreeText = typeof query.q === 'string' && query.q.trim().length > 0;
+    // Новые автомобильные фильтры пока не входят в Meili-документ (его
+    // переиндексация — отдельный шаг), поэтому для них идём через Prisma.
+    const hasPrismaOnlyFilters = Boolean(
+      query.generationId ||
+      query.engineVolumeFrom !== undefined ||
+      query.engineVolumeTo !== undefined ||
+      query.enginePowerFrom !== undefined ||
+      query.enginePowerTo !== undefined ||
+      query.sort === 'POWER_DESC' ||
+      query.sort === 'MILEAGE_ASC' ||
+      query.sort === 'YEAR_DESC',
+    );
+
+    if (hasFreeText && this.meili.enabled && !hasPrismaOnlyFilters) {
       try {
         return await this.listPublicViaMeili(query, limit);
       } catch (err) {
-        this.logger.warn(
-          `Meili search failed, falling back to Prisma: ${(err as Error).message}`,
-        );
+        this.logger.warn(`Meili search failed, falling back to Prisma: ${(err as Error).message}`);
       }
     }
 
@@ -802,7 +1014,7 @@ export class ListingsService {
         status: 'PUBLISHED',
         deletedAt: null,
       },
-      include: { photos: true },
+      include: { photos: { orderBy: { sortOrder: 'asc' }, take: 1 }, promotions: true },
     });
     const byId = new Map(rows.map((r) => [r.id, r]));
     const items = ids
@@ -834,7 +1046,7 @@ export class ListingsService {
 
     const rows = await this.prisma.listing.findMany({
       where,
-      include: { photos: true },
+      include: { photos: { orderBy: { sortOrder: 'asc' }, take: 1 }, promotions: true },
       orderBy,
       take: limit + 1,
       ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
@@ -856,6 +1068,15 @@ export class ListingsService {
       status: 'PUBLISHED',
       deletedAt: null,
     };
+    if (query.q && query.q.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { title: { contains: q, mode: 'insensitive' } },
+        { brandName: { contains: q, mode: 'insensitive' } },
+        { modelName: { contains: q, mode: 'insensitive' } },
+        { description: { contains: q, mode: 'insensitive' } },
+      ];
+    }
     if (query.brandId) where.brandId = query.brandId;
     if (query.modelId) where.modelId = query.modelId;
     if (query.generationId) where.generationId = query.generationId;
@@ -898,6 +1119,18 @@ export class ListingsService {
         ...(query.mileageTo !== undefined ? { lte: query.mileageTo } : {}),
       };
     }
+    if (query.engineVolumeFrom !== undefined || query.engineVolumeTo !== undefined) {
+      where.engineVolume = {
+        ...(query.engineVolumeFrom !== undefined ? { gte: query.engineVolumeFrom } : {}),
+        ...(query.engineVolumeTo !== undefined ? { lte: query.engineVolumeTo } : {}),
+      };
+    }
+    if (query.enginePowerFrom !== undefined || query.enginePowerTo !== undefined) {
+      where.enginePower = {
+        ...(query.enginePowerFrom !== undefined ? { gte: query.enginePowerFrom } : {}),
+        ...(query.enginePowerTo !== undefined ? { lte: query.enginePowerTo } : {}),
+      };
+    }
 
     if (query.transmission && query.transmission.length > 0) {
       where.transmission = { in: query.transmission };
@@ -926,11 +1159,26 @@ export class ListingsService {
     }
 
     if (typeof query.q === 'string' && query.q.trim().length > 0) {
-      const q = query.q.trim();
-      where.OR = [
-        { title: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
-      ];
+      // [smart-search] Fallback без Meilisearch обязан вести себя так же, как
+      // индекс: ищем и по исходному запросу, и по латинской транслитерации
+      // («веста» → «vesta»), и не только в title/description, но и в
+      // brandName/modelName — иначе «лада веста» не найдёт «LADA Vesta».
+      const raw = query.q.trim();
+      const latin = toSearchQuery(raw);
+      const terms = Array.from(new Set([raw, latin].filter((t) => t.length > 0)));
+      const clauses: Prisma.ListingWhereInput[] = terms.flatMap((term) => [
+        { title: { contains: term, mode: 'insensitive' as const } },
+        { description: { contains: term, mode: 'insensitive' as const } },
+        { brandName: { contains: term, mode: 'insensitive' as const } },
+        { modelName: { contains: term, mode: 'insensitive' as const } },
+      ]);
+      // Артикул хранится нормализованным (04465-33450 → 0446533450), поэтому
+      // поиск по строке с дефисами/пробелами должен искать и по этой форме.
+      const partNumber = normalizePartNumber(raw);
+      if (/\d/.test(raw) && /^[A-Z0-9]{1,40}$/.test(partNumber)) {
+        clauses.push({ partNumber: { contains: partNumber, mode: 'insensitive' } });
+      }
+      where.OR = clauses;
     }
 
     return where;
@@ -948,6 +1196,8 @@ export class ListingsService {
         return [{ mileage: 'asc' }, { id: 'desc' }];
       case 'YEAR_DESC':
         return [{ year: 'desc' }, { id: 'desc' }];
+      case 'POWER_DESC':
+        return [{ enginePower: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }];
       case 'RELEVANCE':
       case 'DATE_DESC':
       default:
@@ -1051,9 +1301,7 @@ export class ListingsService {
     return Math.min(50, Math.max(1, Math.floor(limit)));
   }
 
-  async revealContact(
-    idOrShortId: string,
-  ): Promise<{
+  async revealContact(idOrShortId: string): Promise<{
     phone: string;
     phoneFormatted: string;
     source: 'VERIFIED_PHONE' | 'DEALER_PROFILE';
@@ -1165,6 +1413,7 @@ export class ListingsService {
     target: Parameters<typeof assertTransition>[1],
     action: 'ARCHIVED' | 'SOLD' | 'UNARCHIVED',
   ): Promise<void> {
+    void this.bustListCache();
     const existing = await this.findOwnedOrThrow(user, idOrShortId);
     assertTransition(existing.status, target);
 
@@ -1215,16 +1464,21 @@ export class ListingsService {
     return listing;
   }
 
-  private async findByIdOrShortId(
-    idOrShortId: string,
-  ): Promise<ListingWithPhotos | null> {
-    const where: Prisma.ListingWhereInput = isShortId(idOrShortId)
-      ? { OR: [{ id: idOrShortId }, { shortId: idOrShortId }] }
-      : { id: idOrShortId };
+  private async findByIdOrShortId(idOrShortId: string): Promise<ListingWithPhotos | null> {
+    // Ищем по обоим полям всегда: исторические shortId могут содержать
+    // символы вне алфавита генератора (например, L), и isShortId их отвергал.
+    const where: Prisma.ListingWhereInput = {
+      OR: [{ id: idOrShortId }, { shortId: idOrShortId }],
+    };
 
     return this.prisma.listing.findFirst({
       where,
-      include: { photos: true, partCompat: true },
+      include: {
+        photos: true,
+        promotions: true,
+        partCompat: true,
+        generation: { select: { name: true } },
+      },
     });
   }
 
@@ -1388,7 +1642,6 @@ export class ListingsService {
       'isExchange',
       'year',
       'mileage',
-      'vin',
       'govPlate',
       'bodyType',
       'fuelType',
@@ -1405,12 +1658,16 @@ export class ListingsService {
       'condition',
       'lat',
       'lng',
+      'address',
     ];
     for (const key of direct) {
       const value = input[key];
       if (value !== undefined) {
         (data as Record<string, unknown>)[key] = value;
       }
+    }
+    if (input.vin !== undefined) {
+      data.vin = normalizeVin(input.vin);
     }
     if (input.vehicleAccounting !== undefined) {
       data.customsCleared = !['KG_TPO', 'KG_QUOTA'].includes(input.vehicleAccounting);
@@ -1447,6 +1704,33 @@ export class ListingsService {
     }
   }
 
+  private async assertVinAvailable(vin: string | null, excludeId?: string): Promise<void> {
+    if (!vin) return;
+    const duplicate = await this.prisma.listing.findFirst({
+      where: {
+        vin,
+        deletedAt: null,
+        status: { notIn: ['ARCHIVED', 'SOLD', 'EXPIRED', 'REJECTED'] },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { shortId: true },
+    });
+    if (duplicate) {
+      throw new HttpException(
+        {
+          type: 'https://avto05.ru/errors/duplicate-vin',
+          title: 'Объявление с таким VIN уже существует',
+          status: HttpStatus.CONFLICT,
+          code: 'duplicate_vin',
+          detail:
+            'Автомобиль с этим VIN уже размещён на сайте. Если это ваше объявление — откройте его в личном кабинете.',
+          duplicateShortId: duplicate.shortId,
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
+  }
+
   private assertReadyForSubmission(listing: Listing & { photos: ListingPhoto[] }): void {
     // [W1] Полная валидация при переходе DRAFT → SUBMITTED. Ответ — 422
     // Problem+JSON с массивом `errors` (path/code/message), который web-форма
@@ -1477,8 +1761,10 @@ export class ListingsService {
     if (!listing.modelId) missing('modelId', 'Выберите модель.');
     if (!listing.regionId) missing('regionId', 'Укажите регион.');
     if (!listing.cityId) missing('cityId', 'Укажите город.');
-    if (listing.year === null || listing.year === undefined) missing('year', 'Укажите год выпуска.');
-    if (listing.mileage === null || listing.mileage === undefined) missing('mileage', 'Укажите пробег.');
+    if (listing.year === null || listing.year === undefined)
+      missing('year', 'Укажите год выпуска.');
+    if (listing.mileage === null || listing.mileage === undefined)
+      missing('mileage', 'Укажите пробег.');
     if (!listing.bodyType) missing('bodyType', 'Укажите тип кузова.');
     if (!listing.fuelType) missing('fuelType', 'Укажите тип топлива.');
     if (!listing.transmission) missing('transmission', 'Укажите коробку передач.');

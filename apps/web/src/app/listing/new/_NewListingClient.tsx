@@ -10,18 +10,19 @@ import { KindSelector, type ListingKindOption } from '@/components/parts';
 
 export interface NewListingClientProps {
   initialKind: ListingKindOption;
+  mapsKey?: string;
 }
 
-export function NewListingClient({ initialKind }: NewListingClientProps) {
+export function NewListingClient({ initialKind, mapsKey = '' }: NewListingClientProps) {
   const router = useRouter();
   const params = useSearchParams();
   const [kind, setKind] = useState<ListingKindOption | null>(
-    initialKind === 'VEHICLE' && !params.get('kind') ? null : initialKind,
+    initialKind === 'VEHICLE' && !params?.get('kind') ? null : initialKind,
   );
 
   function handleKind(next: ListingKindOption): void {
     setKind(next);
-    const search = new URLSearchParams(params.toString());
+    const search = new URLSearchParams(params?.toString() ?? '');
     if (next === 'VEHICLE') search.delete('kind');
     else search.set('kind', next.toLowerCase());
     router.replace(`/listing/new${search.toString() ? `?${search.toString()}` : ''}`, {
@@ -41,7 +42,7 @@ export function NewListingClient({ initialKind }: NewListingClientProps) {
     return (
       <div className="flex flex-col gap-4">
         <KindSelector value={kind} onChange={handleKind} className="rounded-lg border border-neutral-200 bg-white p-4" />
-        <CreateListingForm />
+        <CreateListingForm mapsKey={mapsKey} />
       </div>
     );
   }

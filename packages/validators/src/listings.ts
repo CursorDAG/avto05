@@ -1,5 +1,6 @@
-import { z } from "zod";
-import { DateTime, Id, Money, PageOf, ShortId } from "./common.js";
+import { z } from 'zod';
+import { PromotionDto } from './billing.js';
+import { DateTime, Id, Money, PageOf, ShortId } from './common.js';
 import {
   BodyType,
   Condition,
@@ -10,11 +11,10 @@ import {
   ListingStatus,
   PartCondition,
   PartOriginality,
-  PromotionType,
   PtsType,
   Transmission,
   VehicleAccounting,
-} from "./enums.js";
+} from './enums.js';
 
 export const ListingPhotoDto = z
   .object({
@@ -26,14 +26,14 @@ export const ListingPhotoDto = z
     sortOrder: z.number().int(),
     blurredPlateUrl: z.string().url().nullable(),
   })
-  .openapi("ListingPhotoDto");
+  .openapi('ListingPhotoDto');
 
 export const ListingCore = z
   .object({
     title: z.string().min(8).max(120),
     description: z.string().min(20).max(8000),
     price: Money,
-    currency: Currency.default("RUB"),
+    currency: Currency.default('RUB'),
     isNegotiable: z.boolean().default(false),
     isExchange: z.boolean().default(false),
 
@@ -44,7 +44,10 @@ export const ListingCore = z
 
     year: z.number().int().min(1900).max(2100).nullable(),
     mileage: z.number().int().min(0).max(2_000_000).nullable(),
-    vin: z.string().regex(/^[A-HJ-NPR-Z0-9]{17}$/).optional(),
+    vin: z
+      .string()
+      .regex(/^[A-HJ-NPR-Z0-9]{17}$/)
+      .optional(),
     govPlate: z.string().max(16).optional(),
     bodyType: BodyType.nullable(),
     fuelType: FuelType.nullable(),
@@ -57,19 +60,22 @@ export const ListingCore = z
     hasPts: z.boolean().optional(),
     ptsType: PtsType.optional(),
     customsCleared: z.boolean().default(true),
-    vehicleAccounting: VehicleAccounting.default("RU"),
+    vehicleAccounting: VehicleAccounting.default('RU'),
     condition: Condition.nullable(),
 
     regionId: Id,
     cityId: Id,
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
+    // [contract-change 2026-10-31] Адрес/ориентир — необязательный текст для
+    // карты объявления. Координат в форме нет, поэтому карта строится по адресу.
+    address: z.string().trim().max(200).optional(),
 
     contactPhone: z.string().optional(),
 
     attributes: z.record(z.string(), z.unknown()).default({}),
   })
-  .openapi("ListingCore");
+  .openapi('ListingCore');
 
 export const CreateListingRequest = ListingCore.partial({
   title: true,
@@ -92,13 +98,13 @@ export const CreateListingRequest = ListingCore.partial({
     categoryId: Id,
     title: z.string().min(1).max(120),
   })
-  .openapi("CreateListingRequest", {
+  .openapi('CreateListingRequest', {
     description:
-      "Создание DRAFT: обязательны только categoryId и title. Остальные поля можно " +
-      "дозаполнить через PATCH перед submit. Полная валидация — на переходе DRAFT → SUBMITTED.",
+      'Создание DRAFT: обязательны только categoryId и title. Остальные поля можно ' +
+      'дозаполнить через PATCH перед submit. Полная валидация — на переходе DRAFT → SUBMITTED.',
   });
 
-export const UpdateListingRequest = ListingCore.partial().openapi("UpdateListingRequest");
+export const UpdateListingRequest = ListingCore.partial().openapi('UpdateListingRequest');
 
 export const ListingDto = ListingCore.extend({
   id: Id,
@@ -107,6 +113,7 @@ export const ListingDto = ListingCore.extend({
   categoryId: Id,
   brandName: z.string().nullable(),
   modelName: z.string().nullable(),
+  generationName: z.string().nullable().optional(),
   regionName: z.string(),
   cityName: z.string(),
   status: ListingStatus,
@@ -116,13 +123,15 @@ export const ListingDto = ListingCore.extend({
   viewsCount: z.number().int(),
   favoritesCount: z.number().int(),
   contactsCount: z.number().int(),
-  promotionType: PromotionType.nullable(),
-  promotedUntil: DateTime.nullable(),
+  // [contract-change 2026-10-31] Независимые продвижения: «Срочно» и «ТОП»
+  // могут действовать одновременно, у каждого свой until. Mapper отдаёт
+  // только актуальные на момент ответа записи.
+  promotions: z.array(PromotionDto),
   photos: z.array(ListingPhotoDto),
   // [track-W12] Parts API — scalar поля запчастей. Для VEHICLE — kind=VEHICLE,
   // остальные null. compatibleVehicles — optional: возвращается только когда
   // загружено из БД (создание PART/WHEEL, getOne).
-  kind: ListingKind.default("VEHICLE"),
+  kind: ListingKind.default('VEHICLE'),
   partCondition: PartCondition.nullable().optional(),
   partOriginality: PartOriginality.nullable().optional(),
   partNumber: z.string().nullable().optional(),
@@ -141,7 +150,7 @@ export const ListingDto = ListingCore.extend({
     .optional(),
   createdAt: DateTime,
   updatedAt: DateTime,
-}).openapi("ListingDto");
+}).openapi('ListingDto');
 
 export const ListingListItem = ListingDto.pick({
   id: true,
@@ -154,76 +163,78 @@ export const ListingListItem = ListingDto.pick({
   bodyType: true,
   fuelType: true,
   transmission: true,
+  engineVolume: true,
+  enginePower: true,
   brandName: true,
   modelName: true,
   cityName: true,
   regionName: true,
   status: true,
   publishedAt: true,
-  promotionType: true,
+  // [contract-change 2026-10-31] Для бейджей и таймеров на карточках.
+  promotions: true,
   customsCleared: true,
   vehicleAccounting: true,
-}).extend({
-  // ListingListItem отдаётся только для PUBLISHED-объявлений (см. listPublic),
-  // где базовые поля гарантированно заполнены. Переопределяем nullable из
-  // ListingCore на non-null, чтобы не ломать существующих consumers (web,
-  // mobile), которые получали non-null значения и до W1.
-  brandName: z.string(),
-  modelName: z.string(),
-  cityName: z.string(),
-  regionName: z.string(),
-  year: z.number().int(),
-  mileage: z.number().int(),
-  bodyType: BodyType,
-  fuelType: FuelType,
-  transmission: Transmission,
-  cover: ListingPhotoDto.nullable(),
-}).openapi("ListingListItem");
+})
+  .extend({
+    // ListingListItem отдаётся только для PUBLISHED-объявлений (см. listPublic),
+    // где базовые поля гарантированно заполнены. Переопределяем nullable из
+    // ListingCore на non-null, чтобы не ломать существующих consumers (web,
+    // mobile), которые получали non-null значения и до W1.
+    brandName: z.string(),
+    modelName: z.string(),
+    cityName: z.string(),
+    regionName: z.string(),
+    year: z.number().int(),
+    mileage: z.number().int(),
+    bodyType: BodyType,
+    fuelType: FuelType,
+    transmission: Transmission,
+    cover: ListingPhotoDto.nullable(),
+  })
+  .openapi('ListingListItem');
 
-export const ListingListResponse = PageOf(ListingListItem).openapi("ListingListResponse");
+export const ListingListResponse = PageOf(ListingListItem).openapi('ListingListResponse');
 
 export const ListingSimilarItem = ListingListItem.extend({
   score: z.number().int().optional(),
-}).openapi("ListingSimilarItem", {
+}).openapi('ListingSimilarItem', {
   description:
-    "Элемент ленты похожих объявлений. Поле score — weighted relevance score (debug, optional).",
+    'Элемент ленты похожих объявлений. Поле score — weighted relevance score (debug, optional).',
 });
 
 export const ListingSimilarQuery = z
   .object({
     limit: z.coerce.number().int().min(1).max(24).default(12),
   })
-  .openapi("ListingSimilarQuery");
+  .openapi('ListingSimilarQuery');
 
 export const ListingSimilarResponse = z
   .object({
     items: z.array(ListingSimilarItem),
-    page: z
-      .object({
-        nextCursor: z.string().nullable(),
-        limit: z.number().int(),
-      }),
+    page: z.object({
+      nextCursor: z.string().nullable(),
+      limit: z.number().int(),
+    }),
     cached: z.boolean().optional(),
     generatedAt: DateTime.optional(),
   })
-  .openapi("ListingSimilarResponse", {
+  .openapi('ListingSimilarResponse', {
     description:
-      "Похожие объявления. Обратно-совместимо с ListingListResponse (items + page). Поля cached / generatedAt — optional, per-item score — optional.",
+      'Похожие объявления. Обратно-совместимо с ListingListResponse (items + page). Поля cached / generatedAt — optional, per-item score — optional.',
   });
 
 export const PhotoUploadUrlRequest = z
   .object({
-    contentType: z.enum([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/heic",
-      "image/heif",
-    ]),
-    contentLength: z.number().int().positive().max(10 * 1024 * 1024),
+    contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']),
+    contentLength: z
+      .number()
+      .int()
+      .positive()
+      .max(10 * 1024 * 1024),
   })
-  .openapi("PhotoUploadUrlRequest", {
-    description: "Условия presigned PUT: тип и размер файла (≤10MB).",
+  .openapi('PhotoUploadUrlRequest', {
+    description: 'Условия presigned PUT: тип и размер файла (≤10MB).',
   });
 
 export const PhotoUploadUrlResponse = z
@@ -233,18 +244,18 @@ export const PhotoUploadUrlResponse = z
     fields: z.record(z.string(), z.string()).optional(),
     expiresAt: DateTime,
   })
-  .openapi("PhotoUploadUrlResponse");
+  .openapi('PhotoUploadUrlResponse');
 
 export const ConfirmPhotoRequest = z
   .object({
     fileKey: z.string().min(1),
     sortOrder: z.number().int().min(0).max(50).default(0),
   })
-  .openapi("ConfirmPhotoRequest");
+  .openapi('ConfirmPhotoRequest');
 
 export const ReorderPhotosRequest = z
   .object({ orderedIds: z.array(Id).min(1).max(50) })
-  .openapi("ReorderPhotosRequest");
+  .openapi('ReorderPhotosRequest');
 
 export const SubmitListingResponse = z
   .object({
@@ -252,18 +263,18 @@ export const SubmitListingResponse = z
     status: ListingStatus,
     requiresPhoneVerification: z.boolean(),
   })
-  .openapi("SubmitListingResponse");
+  .openapi('SubmitListingResponse');
 
 export const PromoteListingRequest = z
   .object({ tariffCode: z.string().min(1).max(64) })
-  .openapi("PromoteListingRequest");
+  .openapi('PromoteListingRequest');
 
 export const PromoteListingResponse = z
   .object({
     orderId: Id,
     paymentUrl: z.string().url(),
   })
-  .openapi("PromoteListingResponse");
+  .openapi('PromoteListingResponse');
 
 export const ListingPriceHistoryItem = z
   .object({
@@ -271,13 +282,13 @@ export const ListingPriceHistoryItem = z
     currency: Currency,
     changedAt: DateTime,
   })
-  .openapi("ListingPriceHistoryItem");
+  .openapi('ListingPriceHistoryItem');
 
 export const ListingPriceHistoryResponse = z
   .object({ items: z.array(ListingPriceHistoryItem) })
-  .openapi("ListingPriceHistoryResponse");
+  .openapi('ListingPriceHistoryResponse');
 
-export const ContactRevealSource = z.enum(["VERIFIED_PHONE", "DEALER_PROFILE"]);
+export const ContactRevealSource = z.enum(['VERIFIED_PHONE', 'DEALER_PROFILE']);
 
 export const ContactRevealResponse = z
   .object({
@@ -286,7 +297,7 @@ export const ContactRevealResponse = z
     source: ContactRevealSource,
     revealedAt: DateTime,
   })
-  .openapi("ContactRevealResponse", {
+  .openapi('ContactRevealResponse', {
     description:
-      "Раскрытие контактного телефона объявления. Источник — DEALER_PROFILE (приоритет) или VERIFIED_PHONE автора. Каждый успешный вызов инкрементирует Listing.contactsCount.",
+      'Раскрытие контактного телефона объявления. Источник — DEALER_PROFILE (приоритет) или VERIFIED_PHONE автора. Каждый успешный вызов инкрементирует Listing.contactsCount.',
   });

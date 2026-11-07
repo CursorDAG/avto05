@@ -59,3 +59,4 @@ apps/web/playwright-report/
 # Служебное состояние Claude Code (cron-задачи сессии), не часть проекта.
 .claude/scheduled_tasks.json
 .claude/scheduled_tasks.lock
+.aider*

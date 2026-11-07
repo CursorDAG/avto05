@@ -59,12 +59,15 @@ export function CookieBanner() {
       role="dialog"
       aria-live="polite"
       aria-label={t('aria')}
-      className="fixed inset-x-3 bottom-3 z-50 rounded-lg border border-neutral-200 bg-white shadow-lg sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0"
+      // До lg снизу живёт BottomNav/MobilePriceBar (h-16, z-40): баннер поднят
+      // над ними, иначе кнопки навигации не нажать. На десктопе — вплотную к низу.
+      className="fixed inset-x-3 bottom-20 z-50 rounded-lg border border-neutral-200 bg-white shadow-lg lg:inset-x-0 lg:bottom-0 lg:rounded-none lg:border-x-0 lg:border-b-0"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-3">
         <p className="flex-1 text-xs leading-5 text-neutral-700 sm:text-sm sm:leading-5">
           {t('text')}{' '}
           <Link
+            prefetch={false}
             href="/legal/cookies"
             className="font-medium text-info-600 underline hover:text-info-700"
           >

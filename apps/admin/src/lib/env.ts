@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const PublicEnvSchema = z.object({
   NEXT_PUBLIC_API_URL: z.string().url().default('http://localhost:4000/v1'),
+  // Админка и сайт — разные приложения: из очереди модерации нужна ссылка
+  // «открыть на сайте», а из кабинета на сайте — переход в админку.
+  NEXT_PUBLIC_SITE_URL: z.string().url().default('http://localhost:3100'),
 });
 
 const ServerEnvSchema = z.object({
@@ -11,6 +14,7 @@ const ServerEnvSchema = z.object({
 
 const publicParsed = PublicEnvSchema.safeParse({
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
 });
 if (!publicParsed.success) {
   throw new Error(

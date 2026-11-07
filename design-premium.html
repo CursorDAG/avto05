@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avto05.ru — Premium</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1B5E7F;
+            --primary-light: #2B7FA8;
+            --primary-dark: #0F3D54;
+            --red: #D94730;
+            --red-dark: #B83A25;
+            --green: #5BA15C;
+            --neutral-50: #FAFBFC;
+            --neutral-100: #F3F5F7;
+            --neutral-200: #E8EBED;
+            --neutral-300: #D5D9DE;
+            --neutral-600: #525A66;
+            --neutral-800: #2D3139;
+            --neutral-900: #0F1217;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: var(--neutral-50);
+            color: var(--neutral-900);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* === HEADER === */
+        header {
+            background: white;
+            border-bottom: 1px solid var(--neutral-200);
+            padding: 1.2rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--neutral-900);
+            letter-spacing: -0.5px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #0a1f2e 0%, var(--primary-dark) 25%, var(--primary) 50%, var(--red) 75%, var(--green) 100%);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(27, 94, 127, 0.25);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            text-decoration: none;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--neutral-600);
+            border: 1px solid transparent;
+        }
+
+        .btn-ghost:hover {
+            color: var(--neutral-900);
+            background: var(--neutral-100);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            box-shadow: 0 8px 24px rgba(27, 94, 127, 0.3);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(27, 94, 127, 0.4);
+        }
+
+        /* === HERO SECTION === */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 4rem 3rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, #1a5270 100%);
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -15%;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(217, 71, 48, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(40px);
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(91, 161, 92, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(40px);
+        }
+
+        .hero-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-text {
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 3.2rem;
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            opacity: 0.9;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+            max-width: 600px;
+        }
+
+        /* === SEARCH SECTION === */
+        .search-wrapper {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1.2fr 160px;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .search-field label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--neutral-600);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .search-field input,
+        .search-field select {
+            padding: 1rem 1.2rem;
+            border: 1.5px solid var(--neutral-200);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--neutral-900);
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .search-field input::placeholder {
+            color: #999;
+        }
+
+        .search-field input:focus,
+        .search-field select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(27, 94, 127, 0.1);
+            background: rgba(27, 94, 127, 0.01);
+        }
+
+        .btn-search {
+            align-self: flex-end;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            letter-spacing: 0.3px;
+            box-shadow: 0 8px 20px rgba(217, 71, 48, 0.3);
+            margin-top: 1.2rem;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(217, 71, 48, 0.4);
+        }
+
+        .search-hints {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .search-hint {
+            font-size: 0.85rem;
+            color: var(--neutral-600);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* === MAIN CONTAINER === */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 3rem;
+        }
+
+        /* === FILTERS === */
+        .filters-section {
+            margin: 3rem 0;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 0.8rem 1.4rem;
+            background: white;
+            border: 1.5px solid var(--neutral-200);
+            color: var(--neutral-600);
+            border-radius: 24px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+        }
+
+        .filter-chip:hover {
+            border-color: var(--primary);
+            background: rgba(27, 94, 127, 0.05);
+        }
+
+        .filter-chip.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(27, 94, 127, 0.25);
+        }
+
+        /* === SECTION HEADER === */
+        .section {
+            margin: 4rem 0;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 2.5rem;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--neutral-900);
+            letter-spacing: -0.5px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--red) 0%, var(--primary) 100%);
+            border-radius: 2px;
+        }
+
+        .section-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .section-link:hover {
+            color: var(--red);
+            transform: translateX(4px);
+        }
+
+        /* === LISTINGS GRID === */
+        .listings {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .listing-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+            border: 1px solid var(--neutral-200);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .listing-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--primary-light);
+            box-shadow: 0 24px 48px rgba(27, 94, 127, 0.15);
+        }
+
+        .listing-image-wrapper {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            background: linear-gradient(135deg, #f0f4f8 0%, #e8ecf1 100%);
+            overflow: hidden;
+        }
+
+        .listing-image {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            position: relative;
+        }
+
+        .listing-badge {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .listing-favorite {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .listing-favorite:hover {
+            background: var(--red);
+            color: white;
+            transform: scale(1.15);
+            box-shadow: 0 8px 20px rgba(217, 71, 48, 0.3);
+        }
+
+        .listing-content {
+            padding: 1.8rem;
+        }
+
+        .listing-price {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.8rem;
+            letter-spacing: -0.5px;
+        }
+
+        .listing-title {
+            font-weight: 600;
+            color: var(--neutral-900);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+            font-size: 1rem;
+        }
+
+        .listing-specs {
+            display: flex;
+            gap: 1.2rem;
+            font-size: 0.85rem;
+            color: var(--neutral-600);
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--neutral-200);
+        }
+
+        .spec {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .listing-location {
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+        }
+
+        /* === CATEGORIES === */
+        .categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.8rem;
+        }
+
+        .category-card {
+            background: white;
+            border: 1px solid var(--neutral-200);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .category-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--primary);
+            box-shadow: 0 16px 40px rgba(27, 94, 127, 0.12);
+        }
+
+        .category-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            transition: transform 0.3s ease;
+        }
+
+        .category-card:hover .category-icon {
+            transform: scale(1.15) rotate(5deg);
+        }
+
+        .category-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.6rem;
+            color: var(--neutral-900);
+            letter-spacing: -0.3px;
+        }
+
+        .category-count {
+            font-size: 0.85rem;
+            color: var(--neutral-600);
+            letter-spacing: 0.3px;
+        }
+
+        /* === FOOTER === */
+        footer {
+            background: linear-gradient(135deg, var(--neutral-900) 0%, var(--neutral-800) 100%);
+            color: white;
+            padding: 4rem 3rem 2rem;
+            margin-top: 6rem;
+        }
+
+        .footer-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            margin-bottom: 1.2rem;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section ul li {
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-section a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            font-size: 0.9rem;
+            letter-spacing: 0.2px;
+        }
+
+        .footer-section a:hover {
+            color: white;
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            header {
+                padding: 1rem 1.5rem;
+            }
+
+            .logo {
+                font-size: 1rem;
+            }
+
+            .hero {
+                padding: 2.5rem 1.5rem;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .search-wrapper {
+                padding: 1.5rem;
+            }
+
+            .search-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .btn-search {
+                margin-top: 0;
+            }
+
+            .container {
+                padding: 0 1.5rem;
+            }
+
+            .listings {
+                grid-template-columns: 1fr;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header>
+        <a href="#" class="logo">
+            <div class="logo-icon"></div>
+            Avto05.ru
+        </a>
+        <div class="header-actions">
+            <button class="btn btn-ghost">Войти</button>
+            <button class="btn btn-primary">Разместить объявление</button>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>Найди свой идеальный автомобиль</h1>
+                <p>Самый большой каталог машин в Дагестане и СКФО. Проверенные продавцы, честные цены, полная прозрачность сделки.</p>
+            </div>
+
+            <div class="search-wrapper">
+                <div class="search-grid">
+                    <div class="search-field">
+                        <label>Марка и модель</label>
+                        <input type="text" placeholder="BMW X5, Mercedes-Benz E-Class...">
+                    </div>
+                    <div class="search-field">
+                        <label>Город</label>
+                        <select>
+                            <option>Все города</option>
+                            <option>Махачкала</option>
+                            <option>Каспийск</option>
+                            <option>Дербент</option>
+                        </select>
+                    </div>
+                    <div class="search-field">
+                        <label>Бюджет</label>
+                        <input type="text" placeholder="300 000 – 3 000 000 ₽">
+                    </div>
+                    <button class="btn-search">Поиск</button>
+                </div>
+                <div class="search-hints">
+                    <div class="search-hint">💡 Популярно: Toyota, BMW, Mercedes-Benz</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        <!-- FILTERS -->
+        <section class="filters-section">
+            <div class="filter-group">
+                <button class="filter-chip active">Все объявления</button>
+                <button class="filter-chip">Автомобили</button>
+                <button class="filter-chip">Новые авто</button>
+                <button class="filter-chip">С пробегом</button>
+                <button class="filter-chip">Запчасти</button>
+                <button class="filter-chip">Услуги</button>
+            </div>
+        </section>
+
+        <!-- FRESH LISTINGS -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Свежие объявления</h2>
+                <a href="#" class="section-link">Все объявления →</a>
+            </div>
+
+            <div class="listings">
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-badge">Горячее</div>
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">750 000 ₽</div>
+                        <div class="listing-title">LADA Niva Legend 2022, 1.7 MT</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2022</div>
+                            <div class="spec">🔧 22 000 км</div>
+                        </div>
+                        <div class="listing-location">Махачкала</div>
+                    </div>
+                </div>
+
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">1 990 000 ₽</div>
+                        <div class="listing-title">Haval Jolion 2023, 1.5 DCT</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2023</div>
+                            <div class="spec">🔧 18 000 км</div>
+                        </div>
+                        <div class="listing-location">Махачкала</div>
+                    </div>
+                </div>
+
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-badge" style="background: linear-gradient(135deg, var(--green) 0%, #4a8a4b 100%);">Премиум</div>
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">3 100 000 ₽</div>
+                        <div class="listing-title">Mercedes-Benz E-Class 2019, 2.0 AT</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2019</div>
+                            <div class="spec">🔧 87 000 км</div>
+                        </div>
+                        <div class="listing-location">Махачкала</div>
+                    </div>
+                </div>
+
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">2 450 000 ₽</div>
+                        <div class="listing-title">BMW X5 2017, 3.0d AT</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2017</div>
+                            <div class="spec">🔧 130 000 км</div>
+                        </div>
+                        <div class="listing-location">Грозный</div>
+                    </div>
+                </div>
+
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">1 650 000 ₽</div>
+                        <div class="listing-title">Hyundai Creta 2020, 2.0 AT 4WD</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2020</div>
+                            <div class="spec">🔧 60 000 км</div>
+                        </div>
+                        <div class="listing-location">Махачкала</div>
+                    </div>
+                </div>
+
+                <div class="listing-card">
+                    <div class="listing-image-wrapper">
+                        <div class="listing-image">🚗</div>
+                        <button class="listing-favorite">♡</button>
+                    </div>
+                    <div class="listing-content">
+                        <div class="listing-price">980 000 ₽</div>
+                        <div class="listing-title">Kia Rio 2019, 1.6 AT</div>
+                        <div class="listing-specs">
+                            <div class="spec">📅 2019</div>
+                            <div class="spec">🔧 72 000 км</div>
+                        </div>
+                        <div class="listing-location">Дербент</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATEGORIES -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Категории</h2>
+                <a href="#" class="section-link">Все категории →</a>
+            </div>
+
+            <div class="categories">
+                <div class="category-card">
+                    <div class="category-icon">🚗</div>
+                    <div class="category-name">Автомобили</div>
+                    <div class="category-count">4 850 объявлений</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">⚙️</div>
+                    <div class="category-name">Запчасти</div>
+                    <div class="category-count">2 140 объявлений</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">🔧</div>
+                    <div class="category-name">Услуги</div>
+                    <div class="category-count">380 объявлений</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">🚙</div>
+                    <div class="category-name">Разборки</div>
+                    <div class="category-count">250 объявлений</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-section">
+                <h4>О компании</h4>
+                <ul>
+                    <li><a href="#">О проекте</a></li>
+                    <li><a href="#">Блог</a></li>
+                    <li><a href="#">Карьера</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Покупателям</h4>
+                <ul>
+                    <li><a href="#">Как купить авто</a></li>
+                    <li><a href="#">Проверка авто</a></li>
+                    <li><a href="#">Безопасность сделки</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Продавцам</h4>
+                <ul>
+                    <li><a href="#">Как продать</a></li>
+                    <li><a href="#">Тарифы</a></li>
+                    <li><a href="#">Правила</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Контакты</h4>
+                <ul>
+                    <li><a href="mailto:avto05@3k.su">avto05@3k.su</a></li>
+                    <li><a href="tel:+78722000000">+7 (872) 200-00-00</a></li>
+                    <li><a href="#">Написать нам</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2024–2026 Avto05.ru. Все права защищены. Политика конфиденциальности.</p>
+        </div>
+    </footer>
+</body>
+</html>

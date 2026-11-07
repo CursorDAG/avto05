@@ -33,7 +33,7 @@ type ListingRow = {
   cityName: string;
   regionName: string;
   publishedAt: Date | null;
-  promotionType: string | null;
+  promotions: Array<{ type: string; until: Date }>;
   photos: unknown[];
 };
 
@@ -62,7 +62,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     cityName: 'Махачкала',
     regionName: 'Дагестан',
     publishedAt: NOW,
-    promotionType: null,
+    promotions: [],
     photos: [],
     ...overrides,
   };
@@ -73,9 +73,7 @@ function build(opts: {
   candidates?: ListingRow[];
   cache?: string | null;
 }) {
-  const seedValue: ListingRow | null = 'seed' in opts
-    ? opts.seed ?? null
-    : row({});
+  const seedValue: ListingRow | null = 'seed' in opts ? (opts.seed ?? null) : row({});
   const findFirst = vi.fn().mockResolvedValue(seedValue);
   const findMany = vi.fn().mockResolvedValue(opts.candidates ?? []);
   const prisma = {
@@ -91,9 +89,7 @@ function build(opts: {
     cacheStore.set(key, value);
     return 'OK';
   });
-  const redis = { get, set } as unknown as ConstructorParameters<
-    typeof ListingSimilarService
-  >[1];
+  const redis = { get, set } as unknown as ConstructorParameters<typeof ListingSimilarService>[1];
 
   const service = new ListingSimilarService(prisma, redis);
   return { service, findFirst, findMany, get, set, cacheStore };
@@ -106,25 +102,19 @@ describe('ListingSimilarService', () => {
 
   it('404 если listing не найден', async () => {
     const { service } = build({ seed: null });
-    await expect(service.getSimilar('missing')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.getSimilar('missing')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('404 если status != PUBLISHED', async () => {
     const { service } = build({ seed: row({ status: 'ARCHIVED' }) });
-    await expect(service.getSimilar('seed')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.getSimilar('seed')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('404 если soft-deleted', async () => {
     const { service } = build({
       seed: row({ deletedAt: new Date('2026-03-01') }),
     });
-    await expect(service.getSimilar('seed')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.getSimilar('seed')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('cache hit — возвращает payload без запроса к Prisma findMany', async () => {

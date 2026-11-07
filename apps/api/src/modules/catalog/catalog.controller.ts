@@ -1,11 +1,13 @@
 import {
   BrandsPopularQuery,
+  BrandsQuery,
   CitiesPopularQuery,
   CitySearchQuery,
   Id,
   SuggestQuery,
 } from '@avto05/validators';
 import {
+  BadRequestException,
   Controller,
   Get,
   Inject,
@@ -30,6 +32,7 @@ const CACHE_CONTROL_POPULAR = 'public, max-age=120, stale-while-revalidate=600';
 
 type SuggestQueryT = z.infer<typeof SuggestQuery>;
 type CitySearchQueryT = z.infer<typeof CitySearchQuery>;
+type BrandsQueryT = z.infer<typeof BrandsQuery>;
 type BrandsPopularQueryT = z.infer<typeof BrandsPopularQuery>;
 type CitiesPopularQueryT = z.infer<typeof CitiesPopularQuery>;
 
@@ -56,8 +59,12 @@ export class CatalogController {
   constructor(@Inject(CatalogService) private readonly service: CatalogService) {}
 
   @Get('brands')
-  async brands(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
-    const { items, etag } = await this.service.listBrands();
+  async brands(
+    @Query(new ZodValidationPipe({ schema: BrandsQuery })) query: BrandsQueryT,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const { items, etag } = await this.service.listBrands(query.regionIso);
     respond(req, reply, etag, CACHE_CONTROL_LONG, { items });
   }
 
@@ -123,6 +130,27 @@ export class CatalogController {
   // форме создания/редактирования объявления как combobox городов. Кэш
   // короткий (TTL_SUGGEST = 60s) — каталог нас. пунктов редко меняется, но
   // инвалидация по ключу запроса делает его эффективно свежим.
+  @Get('cities/nearest')
+  async nearestCity(
+    @Query('lat') latRaw: string | undefined,
+    @Query('lng') lngRaw: string | undefined,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const lat = Number(latRaw);
+    const lng = Number(lngRaw);
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    ) {
+      throw new BadRequestException('lat и lng обязательны и должны быть корректными');
+    }
+    const { result, etag } = await this.service.nearestCity(lat, lng);
+    respond(req, reply, etag, CACHE_CONTROL_LONG, result);
+  }
+
   @Get('cities/search')
   async searchCities(
     @Query(new ZodValidationPipe({ schema: CitySearchQuery })) query: CitySearchQueryT,
@@ -152,10 +180,7 @@ export class CatalogController {
 
   // [W3] Счётчики PUBLISHED-объявлений по активным категориям.
   @Get('categories/counts')
-  async categoryCounts(
-    @Req() req: FastifyRequest,
-    @Res() reply: FastifyReply,
-  ): Promise<void> {
+  async categoryCounts(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const { items, etag } = await this.service.listCategoryCounts();
     respond(req, reply, etag, CACHE_CONTROL_POPULAR, { items });
   }

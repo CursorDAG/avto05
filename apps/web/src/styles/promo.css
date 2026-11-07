@@ -1,0 +1,44 @@
+
+/* [promo 2026-10-29] Платные размещения — рамки как в макете design-lab/04-showcase.
+   Радиусы берём из шкалы пресета (xl = 20px): 2xl/3xl в проекте не определены. */
+.promo-top {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(
+        160deg,
+        #fff4c9 0%,
+        #e4c25e 22%,
+        #a67c00 46%,
+        #f8e8b4 64%,
+        #c9a227 82%,
+        #8c6d1f 100%
+      )
+      border-box;
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 18px 36px -24px rgb(140 109 31 / 0.45);
+}
+
+.promo-urgent {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(150deg, #ffd08a 0%, #ff7a18 26%, #d92b1e 56%, #ffb347 80%, #ff5a1f 100%)
+      border-box;
+  box-shadow: 0 18px 36px -24px rgb(217 43 30 / 0.5);
+}
+
+@media (hover: hover) {
+  .promo-urgent:hover {
+    box-shadow:
+      0 24px 46px -22px rgb(217 43 30 / 0.6),
+      0 0 30px -8px rgb(255 122 24 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-urgent {
+    transition: none;
+  }
+}

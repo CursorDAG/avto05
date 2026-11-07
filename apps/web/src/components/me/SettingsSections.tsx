@@ -139,21 +139,33 @@ function PasswordSection({ mapErr, tc }: SectionDeps) {
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t('current')}</span>
-            <PasswordInput autoComplete="current-password" {...register('currentPassword')} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t('new')}</span>
-            <PasswordInput autoComplete="new-password" {...register('newPassword')} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t('confirm')}</span>
-            <PasswordInput autoComplete="new-password" {...register('confirmPassword')} />
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="settings-current-password">{t('current')}</label>
+            <PasswordInput
+              id="settings-current-password"
+              autoComplete="current-password"
+              {...register('currentPassword')}
+            />
+          </div>
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="settings-new-password">{t('new')}</label>
+            <PasswordInput
+              id="settings-new-password"
+              autoComplete="new-password"
+              {...register('newPassword')}
+            />
+          </div>
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor="settings-confirm-password">{t('confirm')}</label>
+            <PasswordInput
+              id="settings-confirm-password"
+              autoComplete="new-password"
+              {...register('confirmPassword')}
+            />
             {errors.confirmPassword?.message === 'mismatch' ? (
               <span className="text-xs text-danger">пароли не совпадают</span>
             ) : null}
-          </label>
+          </div>
           {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
           {saved ? <p className="text-sm text-success">{t('saved')}</p> : null}
           <Button type="submit" disabled={isSubmitting} className="self-start">

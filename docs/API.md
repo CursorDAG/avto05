@@ -36,6 +36,7 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 | POST   | `/auth/login`           | Body: `{ email, password, captchaToken }`. → `{ accessToken, refreshToken, user }`.       |
 | POST   | `/auth/email/verify`    | Body: `{ token }`. Подтверждение email по ссылке из письма.                               |
 | POST   | `/auth/email/resend`    | Body: `{ email, captchaToken }`. Повторная отправка письма с подтверждением.              |
+| POST   | `/auth/email/resend-me` | JWT. Повторная отправка письма текущему пользователю (кнопка в кабинете, без капчи).      |
 | POST   | `/auth/password/forgot` | Body: `{ email, captchaToken }`. Шлёт письмо со сбросом.                                  |
 | POST   | `/auth/password/reset`  | Body: `{ token, newPassword }`.                                                           |
 | POST   | `/auth/password/change` | Body: `{ currentPassword, newPassword }` (требуется auth).                                |
@@ -51,6 +52,7 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 
 | Method | Path                          | Описание                                                                                                                                                                    |
 | ------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/verification/phone/status`  | JWT. → `{ verified: boolean }`. Есть ли у пользователя подтверждённый телефон.                                                                                              |
 | POST   | `/verification/phone/start`   | Body: `{ phone, listingId? }`. → `{ requestId, channel: 'whatsapp', maskedTarget, resendAvailableInSec, fallbackAvailable: 'email' }`. Шлёт код в WhatsApp через Green API. |
 | POST   | `/verification/phone/confirm` | Body: `{ requestId, code }`. При успехе номер добавляется в `user.verifiedPhones`.                                                                                          |
 | POST   | `/verification/phone/resend`  | Body: `{ requestId, useEmailFallback?: boolean }`.                                                                                                                          |
@@ -62,14 +64,15 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 
 ## Каталог
 
-| Method | Path                                   | Описание                           |
-| ------ | -------------------------------------- | ---------------------------------- |
-| GET    | `/catalog/brands`                      | Список брендов. ETag, кеш 1ч.      |
-| GET    | `/catalog/brands/:brandId/models`      | Модели бренда.                     |
-| GET    | `/catalog/models/:modelId/generations` | Поколения.                         |
-| GET    | `/catalog/regions`                     | Регионы.                           |
-| GET    | `/catalog/regions/:regionId/cities`    | Города.                            |
-| GET    | `/catalog/categories`                  | Плоский список активных категорий (устар., использовать `/categories`). |
+| Method | Path                                   | Описание                                                                  |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------- |
+| GET    | `/catalog/brands?regionIso=RU-DA`      | Список брендов. ETag, кеш 1ч. Для Дагестана китайские марки идут первыми. |
+| GET    | `/catalog/brands/:brandId/models`      | Модели бренда.                                                            |
+| GET    | `/catalog/models/:modelId/generations` | Поколения.                                                                |
+| GET    | `/catalog/regions`                     | Регионы.                                                                  |
+| GET    | `/catalog/regions/:regionId/cities`    | Города.                                                                   |
+| GET    | `/catalog/cities/nearest?lat=&lng=`    | Ближайший город по координатам (haversine, кеш 1ч).                       |
+| GET    | `/catalog/categories`                  | Плоский список активных категорий (устар., использовать `/categories`).   |
 
 ## Categories (track-P, Phase 3)
 
@@ -77,11 +80,11 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 объявления. Foundation (модель `Category`) заложен в `0001_init`; в Phase 3
 добавлены только endpoints и validators — см. `docs/DATABASE.md` → «Categories».
 
-| Method | Path                         | Описание                                                                                                                                    |
-| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/categories`                | Дерево категорий (с `children`). Query: `?includeInactive=true` — вернуть и `isActive=false` (ограничение доступа — задача Phase 4 admin UI). |
-| GET    | `/categories/:slug`          | Детали категории включая `attributesSchema` (JSON Schema).                                                                                  |
-| GET    | `/categories/:slug/schema`   | Только JSON Schema атрибутов для динамической формы объявления. → `{ slug, schema }`.                                                       |
+| Method | Path                       | Описание                                                                                                                                      |
+| ------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/categories`              | Дерево категорий (с `children`). Query: `?includeInactive=true` — вернуть и `isActive=false` (ограничение доступа — задача Phase 4 admin UI). |
+| GET    | `/categories/:slug`        | Детали категории включая `attributesSchema` (JSON Schema).                                                                                    |
+| GET    | `/categories/:slug/schema` | Только JSON Schema атрибутов для динамической формы объявления. → `{ slug, schema }`.                                                         |
 
 **Схема атрибутов** — упрощённый JSON Schema draft-07:
 `{ type: "object", properties: { <name>: { type, title?, description?, enum?, minimum?, maximum?, minLength?, maxLength?, pattern?, default? } }, required?: string[] }`.
@@ -93,24 +96,39 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 
 ## Объявления
 
-| Method | Path                              | Описание                                                                                                                                                                                                                     |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/listings`                       | Поиск + фильтры. Параметры: `q, brandId, modelId, yearFrom, yearTo, priceFrom, priceTo, mileageFrom, mileageTo, transmission[], fuelType[], drive[], bodyType[], regionId, cityId, radiusKm, lat, lng, sort, cursor, limit`. |
-| GET    | `/listings/:id`                   | Карточка по `id` или `shortId`. Инкрементит views.                                                                                                                                                                           |
-| POST   | `/listings`                       | Создать черновик.                                                                                                                                                                                                            |
-| PATCH  | `/listings/:id`                   | Обновить.                                                                                                                                                                                                                    |
-| POST   | `/listings/:id/submit`            | Отправить на публикацию.                                                                                                                                                                                                     |
-| POST   | `/listings/:id/archive`           | В архив.                                                                                                                                                                                                                     |
-| POST   | `/listings/:id/sold`              | Пометить «Продано».                                                                                                                                                                                                          |
-| DELETE | `/listings/:id`                   | Удалить (soft).                                                                                                                                                                                                              |
-| POST   | `/listings/:id/photos/upload-url` | Pre-signed URL. → `{ uploadUrl, fileKey, expiresAt }`.                                                                                                                                                                       |
-| POST   | `/listings/:id/photos`            | Подтвердить загрузку. Body: `{ fileKey, sortOrder }`.                                                                                                                                                                        |
-| DELETE | `/listings/:id/photos/:photoId`   | Удалить фото.                                                                                                                                                                                                                |
-| POST   | `/listings/:id/photos/reorder`    | Body: `{ orderedIds: [] }`.                                                                                                                                                                                                  |
-| POST   | `/listings/:id/promote`           | Платное продвижение. Body: `{ tariffCode }`. → `{ orderId, paymentUrl }`.                                                                                                                                                    |
-| POST   | `/listings/:id/report`            | Жалоба. Body: `{ reason, comment? }`.                                                                                                                                                                                        |
-| GET    | `/listings/:id/similar`           | Похожие.                                                                                                                                                                                                                     |
-| GET    | `/listings/:id/price-history`     | История цены.                                                                                                                                                                                                                |
+| Method | Path                              | Описание                                                                                                                                                                                                                                                                                                     |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| GET    | `/listings`                       | Поиск + фильтры. Параметры: `q, brandId, modelId, generationId, yearFrom, yearTo, priceFrom, priceTo, mileageFrom, mileageTo, engineVolumeFrom, engineVolumeTo, enginePowerFrom, enginePowerTo, transmission[], fuelType[], drive[], bodyType[], regionId, cityId, radiusKm, lat, lng, sort, cursor, limit`. |
+| GET    | `/listings/:id`                   | Карточка по `id` или `shortId`. Инкрементит views.                                                                                                                                                                                                                                                           |
+| POST   | `/listings`                       | Создать черновик. Если передан `vin`, активный дубль возвращает 409 `duplicate_vin`.                                                                                                                                                                                                                         |
+| PATCH  | `/listings/:id`                   | Обновить.                                                                                                                                                                                                                                                                                                    |
+| POST   | `/listings/:id/submit`            | Отправить на публикацию.                                                                                                                                                                                                                                                                                     |
+| POST   | `/listings/:id/archive`           | В архив.                                                                                                                                                                                                                                                                                                     |
+| POST   | `/listings/:id/sold`              | Пометить «Продано».                                                                                                                                                                                                                                                                                          |
+| DELETE | `/listings/:id`                   | Удалить (soft).                                                                                                                                                                                                                                                                                              |
+| POST   | `/listings/:id/photos/upload`     | Multipart `image`. Прямая загрузка через API (web-форма): сервер кладёт объект в S3 и создаёт `ListingPhoto`.                                                                                                                                                                                                |
+| POST   | `/listings/:id/photos/upload-url` | Pre-signed URL. → `{ uploadUrl, fileKey, expiresAt }`.                                                                                                                                                                                                                                                       |
+| POST   | `/listings/:id/photos`            | Подтвердить загрузку. Body: `{ fileKey, sortOrder }`.                                                                                                                                                                                                                                                        |
+| DELETE | `/listings/:id/photos/:photoId`   | Удалить фото.                                                                                                                                                                                                                                                                                                |
+| POST   | `/listings/:id/photos/reorder`    | Body: `{ orderedIds: [] }`.                                                                                                                                                                                                                                                                                  |
+| POST   | `/listings/:id/apply-credit`      | Применить бонусный ТОП/Срочно. Body: `{ type: 'TOP' \| 'URGENT' }`. Списывает 1 кредит владельца. Применение независимо: не отменяет другие активные продвижения, повторное применение того же типа продлевает срок.                                                                                         | Тариф с `features.kind=URGENT` включает платное «Срочно» (см. `promotions` в листинге). |
+| POST   | `/listings/:id/report`            | Жалоба. Body: `{ reason, comment? }`.                                                                                                                                                                                                                                                                        |
+| GET    | `/listings/:id/similar`           | Похожие.                                                                                                                                                                                                                                                                                                     |
+| GET    | `/listings/:id/price-history`     | История цены.                                                                                                                                                                                                                                                                                                |
+
+> [contract-change 2026-10-31] `ListingDto` и `ListingListItem` вместо
+> `promotionType`/`promotedUntil` отдают `promotions: Array<{ type, until }>`
+> (только активные на момент ответа; сортировка — по весу продвижения).
+> `POST /listings/:id/apply-credit` применяет тип независимо: «Срочно» и «ТОП»
+> сосуществуют, повторное применение продлевает срок. Payload очереди
+> `listing.promotion-changed` — `{ listingId, promotions[], reason, action? }`.
+
+> [contract-change 2026-10-31] В `ListingDto`, `POST /listings` и
+> `PATCH /listings/:id` добавлено необязательное поле `address` (`String?`,
+> ≤200 символов, свободный текст) — адрес или ориентир для карты на карточке
+> объявления. `ListingListItem` его не отдаёт; карта строится на клиенте по
+> адресу/городу (геокодера в API нет), координаты `lat`/`lng` по-прежнему
+> принимаются, если их передаёт клиент.
 
 ## Поиск (отдельно)
 
@@ -177,6 +195,7 @@ REST для CRUD, WebSocket для real-time.
 | GET    | `/billing/tariffs`                                                               |
 | POST   | `/billing/orders` Body: `{ tariffCode, listingId? }` → `{ orderId, paymentUrl }` |
 | GET    | `/billing/orders/:id`                                                            |
+| GET    | `/billing/credits` — баланс бонусов ТОП/Срочно и история начислений              |
 | GET    | `/me/orders`                                                                     |
 | POST   | `/billing/webhook/yookassa` (HMAC-validated, server-to-server)                   |
 
@@ -193,25 +212,107 @@ REST для CRUD, WebSocket для real-time.
 | POST   | `/mod/users/:id/ban` Body: `{ reason, durationDays? }`     |
 | POST   | `/mod/users/:id/unban`                                     |
 
+### Очередь модерации — реализовано как `/admin/moderation/*`
+
+> [contract-change] Фактические пути отличаются от таблицы выше: очередь объявлений
+> живёт в `/admin/moderation`, отзывы — в `/mod/reviews` (таблица сохранена как история).
+
+| Method | Path                            | Параметры                                                  |
+| ------ | ------------------------------- | ---------------------------------------------------------- |
+| GET    | `/admin/moderation/queue`       | `status` (SUBMITTED/NEEDS_HUMAN), `limit` (≤100), `offset` |
+| GET    | `/admin/moderation/stats`       | —                                                          |
+| GET    | `/admin/moderation/:id`         | детали объявления + история модерации                      |
+| POST   | `/admin/moderation/:id/approve` | Body: `{ reason? }`                                        |
+| POST   | `/admin/moderation/:id/reject`  | Body: `{ reason }`                                         |
+
+Элемент очереди содержит `fraudScore` (0..100) и `scoreSignals: [{ code, weight }]`
+— расшифровку риска из `ListingScore.signals`. Порядок выдачи: `fraudScore desc NULLS LAST`,
+затем `createdAt asc`. В ответе также `counts: { SUBMITTED, NEEDS_HUMAN }` для табов.
+
+Порог риска — `fraud.scoreThreshold` (AdminConfig, по умолчанию 60): выше порога
+объявление переводится в `NEEDS_HUMAN` и создаётся `FraudReport(HIGH_SCORE)`.
+
 ## Админка (роль ADMIN/SUPERADMIN)
 
-| Method                | Path                                                  |
-| --------------------- | ----------------------------------------------------- |
-| GET/POST/PATCH/DELETE | `/admin/catalog/brands`, `/admin/catalog/models`, ... |
-| GET/POST/PATCH/DELETE | `/admin/regions`, `/admin/cities`                     |
-| GET/PATCH             | `/admin/moderation/config`                            |
-| GET/POST/PATCH        | `/admin/tariffs`                                      |
-| GET                   | `/admin/users?...`                                    |
-| PATCH                 | `/admin/users/:id/role` (только SUPERADMIN, MFA)      |
-| GET                   | `/admin/analytics/overview`                           |
-| GET                   | `/admin/audit-log`                                    |
-| GET                   | `/admin/banners`                                      |
+| Method                | Path                                                                     |
+| --------------------- | ------------------------------------------------------------------------ |
+| GET/POST/PATCH/DELETE | `/admin/catalog/brands`, `/admin/catalog/models`, ...                    |
+| GET/POST/PATCH/DELETE | `/admin/regions`, `/admin/cities`                                        |
+| GET/PATCH             | `/admin/moderation/config`                                               |
+| GET/POST/PATCH        | `/admin/tariffs`                                                         |
+| GET                   | `/admin/users?...`                                                       |
+| GET                   | `/admin/promotion-credits?userId=` — баланс и история                    |
+| POST                  | `/admin/promotion-credits/grant`, `/revoke`, `/grant-all`, `/revoke-all` |
+| PATCH                 | `/admin/users/:id/role` (только SUPERADMIN, MFA)                         |
+| GET                   | `/admin/analytics/overview`                                              |
+| GET                   | `/admin/audit-log`                                                       |
+| GET                   | `/admin/banners`                                                         |
+| GET                   | `/admin/listings?status=&q=&limit=&offset=`                              |
+| GET                   | `/admin/users?q=&status=&role=&cursor=&limit=`                           |
+| POST                  | `/admin/users/:id/ban` Body: `{ reason, durationDays? }`                 |
+| POST                  | `/admin/users/:id/unban`                                                 |
+| PATCH                 | `/admin/users/:id/role` Body: `{ role }`                                 |
+| GET                   | `/admin/reports?status=&targetType=&limit=&offset=`                      |
+| POST                  | `/admin/reports/:id/resolve` Body: `{ resolution, action? }`             |
+
+> [contract-change] `GET /admin/listings` — новый эндпоинт (2026-10-25) для админки:
+> все статусы (в отличие от публичного `/listings` — только PUBLISHED), поиск по
+> заголовку/номеру/email автора. Ответ: `{ items, total, limit, offset, counts }`,
+> где `counts` — число объявлений по каждому статусу (для табов). Роли: MODERATOR/ADMIN/SUPERADMIN.
+
+> [contract-change] Жалобы пользователей (2026-10-25): `POST /v1/reports`
+> (`CreateReportRequest`: `targetType`, `targetId`, `reason`, `comment?`) принимает
+> жалобы на LISTING/USER/REVIEW. Повторная открытая жалоба от того же пользователя — 409.
+> Админская очередь `GET /admin/reports` возвращает `{ items, total, counts }`,
+> resolve `action`: `NONE` (жалоба отклонена), `WARN`, `HIDE_LISTING`
+> (PUBLISHED → REPORTED → REJECTED, с удалением из поиска), `BAN_USER`
+> (бан автора + отзыв refresh-токенов).
+>
+> **Автоскрытие по массовым жалобам** (поведение, не контракт): после создания жалобы
+> на LISTING сервер считает уникальных «не новых» жалобщиков за окно и при достижении
+> порога переводит объявление PUBLISHED → REPORTED (с записью в `ListingHistory`,
+> `actorId = null`, reason `auto-hide: N жалоб за Hч`) и убирает его из поиска.
+> Параметры — AdminConfig: `moderation.autoHideReportsThreshold` (по умолчанию 5,
+> `0` — выключено), `moderation.autoHideWindowHours` (24),
+> `moderation.autoHideMinAccountAgeHours` (24, анти-абьюз свежими аккаунтами).
+> Если модератор отклоняет (`NONE`) все открытые жалобы и объявление скрыто именно
+> автоскрытием, оно возвращается в PUBLISHED; ручное скрытие модератором так не
+> отменяется.
+
+> [contract-change] `PATCH /admin/users/:id/role` (2026-10-25): **SUPERADMIN + MFA**.
+> Доступ только роли SUPERADMIN; в заголовке обязателен `x-mfa-code` — текущий
+> TOTP-код (6 цифр) или резервный код `XXXX-XXXX` из настроенного второго фактора.
+> Ошибки: `403 mfa_setup_required` (у актора не включена MFA), `403 mfa_required`
+> (код не передан), `403 mfa_invalid` (неверный/уже использованный код; попытки
+> ограничены rate-limit'ом `mfa`). Нельзя менять себе роль, снять последнего ADMIN
+> и последнего SUPERADMIN. Смена роли отзывает refresh-токены пользователя и
+> пишется в `AdminAction`. Демо-суперадмин в seed: `superadmin@avto05.ru`
+> (MFA нужно включить самостоятельно в админке → «Безопасность»).
+>
+> [contract-change] MFA (TOTP), 2026-10-25:
+>
+> - `GET /v1/me/mfa` → `{ enabled, enabledAt, recoveryCodesLeft }`.
+> - `POST /v1/me/mfa/setup` (JWT) → `{ secret, otpauthUrl }`; перегенерирует
+>   незавершённый секрет, при включённой MFA — `409 mfa_already_enabled`.
+> - `POST /v1/me/mfa/enable` Body `{ code: 6 цифр }` → `{ recoveryCodes: string[] }`
+>   (10 кодов, показываются один раз). Неверный код — `400 mfa_invalid`.
+> - `POST /v1/me/mfa/disable` Body `{ password, code }` — код TOTP или резервный;
+>   неверный пароль — `401`, неверный код — `400 mfa_invalid`.
+> - Секрет хранится зашифрованным (`MFA_SECRET_KEY`, AES-256-GCM), резервные коды —
+>   sha256-хешами, `mfaLastStep` запрещает повторное использование TOTP-кода.
+> - Ограничение попыток: scope `mfa` (10/5 мин на пользователя, `AUTH_MFA_LIMIT` — на IP).
+
+> [contract-change] `/admin/users/*` (2026-10-25): список пользователей с поиском и
+> фильтрами (`q`, `status`, `role`, курсор), бан/разбан. Бан ставит `UserStatus.BANNED`
+> и отзывает все refresh-токены пользователя; действие пишется в `AdminAction`.
+> Ответ списка: `{ items, page, counts }`. Смена роли — см. блок выше
+> (`PATCH /admin/users/:id/role`, только SUPERADMIN до появления MFA).
 
 ## Загрузка медиа
 
 Алгоритм:
 
-1. Клиент → `POST /listings/:id/photos/upload-url` → `{ uploadUrl, fileKey, fields }`.
+1. Web → `POST /listings/:id/photos/upload` (multipart) либо мобильный клиент → `POST /listings/:id/photos/upload-url` → `{ uploadUrl, fileKey, fields }`.
 2. Клиент → `PUT uploadUrl` напрямую в S3/MinIO.
 3. Клиент → `POST /listings/:id/photos` с `fileKey`.
 4. Worker подхватывает, обрабатывает (ресайз, AVIF, blur плейтс, pHash), обновляет запись.
@@ -220,27 +321,25 @@ REST для CRUD, WebSocket для real-time.
 
 ## VIN — декодирование и распознавание
 
-| Method | Path                   | Описание                                                                                                                |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/vin/:vin/decode`     | WMI + NHTSA enrichment по VIN (track-O1).                                                                               |
-| GET    | `/vehicle/report/:vin` | Aggregator: VIN-decode + платный report (track-O6). Public, throttle 10/мин.                                            |
-| POST   | `/vin/recognize`       | **track-O5**. OCR-распознавание VIN с фотографии шильдика. Public, throttle 30/мин.                                     |
+| Method | Path                   | Описание                                                                            |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------- |
+| GET    | `/vin/:vin/decode`     | WMI + NHTSA enrichment по VIN (track-O1).                                           |
+| GET    | `/vehicle/report/:vin` | Aggregator: VIN-decode + платный report (track-O6). Public, throttle 10/мин.        |
+| POST   | `/vin/recognize`       | **track-O5**. OCR-распознавание VIN с фотографии шильдика. Public, throttle 30/мин. |
 
 ### `POST /v1/vin/recognize` (track-O5)
 
 `multipart/form-data`, единственное поле `image`:
 
-| Поле     | Тип    | Лимиты                                                  |
-| -------- | ------ | ------------------------------------------------------- |
-| `image`  | File   | `image/jpeg`, `image/png`, `image/webp`; до 10 MiB      |
+| Поле    | Тип  | Лимиты                                             |
+| ------- | ---- | -------------------------------------------------- |
+| `image` | File | `image/jpeg`, `image/png`, `image/webp`; до 10 MiB |
 
 **Ответ `200`/`201`** (Zod-схема `VinOcrRecognizeResponse`):
 
 ```json
 {
-  "candidates": [
-    { "vin": "1HGCM82633A004352", "confidence": 0.92, "valid": true }
-  ],
+  "candidates": [{ "vin": "1HGCM82633A004352", "confidence": 0.92, "valid": true }],
   "cached": false
 }
 ```
@@ -249,12 +348,12 @@ REST для CRUD, WebSocket для real-time.
 
 **Ошибки:**
 
-| Код | Условие                                          |
-| --- | ------------------------------------------------ |
-| 400 | Не multipart / нет поля `image` / пустой файл    |
-| 413 | Файл больше 10 MiB                               |
-| 415 | MIME не из списка разрешённых                    |
-| 429 | Превышен throttle 30 rpm                         |
+| Код | Условие                                       |
+| --- | --------------------------------------------- |
+| 400 | Не multipart / нет поля `image` / пустой файл |
+| 413 | Файл больше 10 MiB                            |
+| 415 | MIME не из списка разрешённых                 |
+| 429 | Превышен throttle 30 rpm                      |
 
 Подробности pipeline и ENV (`VIN_OCR_LANG`, `VIN_OCR_CACHE_TTL_SEC`) — см. `apps/api/src/modules/vin-ocr/README.md`.
 
@@ -264,9 +363,19 @@ REST для CRUD, WebSocket для real-time.
 
 ## Rate limits (per user / per IP)
 
+Пороги читаются из env (полная таблица и имена переменных — `apps/api/README.md`,
+раздел «Rate limits из env»); ниже — прод-дефолты. В `NODE_ENV=development`
+дефолты в 10 раз выше, чтобы e2e и ручные прогоны не упирались в лимиты;
+явно заданная переменная окружения перекрывает и прод-, и dev-дефолт. Окна
+(TTL) фиксированы в коде — их изменение считается изменением контракта.
+
 - `/auth/register`, `/auth/login`, `/auth/password/forgot`: 5/час per IP, 20/день per email
 - `/verification/phone/start`: 1/мин, 5/час, 10/день per (userId, phone)
 - `/listings` POST: 30/день per user
+- `/listings/:id/submit`: 5/час per user
+- `/listings/:id/contact-reveal`: 30/час per IP
+- `/users/:id/reviews` POST: 5/час per user; `/reviews/:id/reply`: 30/час per user
+- `/report/*`: 10/мин per IP; `/vehicle/report/:vin`: 10/мин; `/gibdd/*`: 30/мин
 - `/conversations/:id/messages`: 60/мин per user
 - остальное: 600/мин per user
 
@@ -378,6 +487,13 @@ POST /v1/listings
 - Каждая запись в `compatibleVehicles`: `brandId` обязателен и существует; `modelId`, если указан, принадлежит `brandId`; `generationId`, если указан, принадлежит `modelId`. Иначе `404`/`409`.
 - `partNumber` нормализуется через `normalizePartNumber()` (uppercase, без пробелов/дефисов) перед сохранением.
 - Транзакция: создаются `Listing` + N `ListingPartCompat` записей (Prisma `createMany`) атомарно.
+
+### Кэширование публичной выдачи
+
+`GET /v1/listings` отдаёт `Cache-Control: public, max-age=0, s-maxage=10, stale-while-revalidate=30`.
+API кэширует ответ на 5–10 с в Redis (ключ — все фильтры, сортировка, курсор и лимит) и
+склеивает одновременные одинаковые запросы. Инвалидация — инкремент версии ключа при
+создании/изменении/архивации объявления; допустима задержка выдачи до 10 с.
 
 ### GET /v1/listings — новые фильтры
 

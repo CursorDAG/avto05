@@ -4,6 +4,8 @@ import type { ReviewDto } from '@avto05/types';
 import { useEffect, useState } from 'react';
 
 import { ApiError, apiFetch } from '../../lib/api/client';
+import { getAccessToken } from '../../lib/api/token-store';
+import { hasSessionMarker } from '../../lib/auth/session-marker';
 
 import { ReviewsList } from './ReviewsList';
 
@@ -21,6 +23,9 @@ export function ReviewsListWithViewer({ reviews, targetUserId, emptyText }: Prop
   const [viewerId, setViewerId] = useState<string | null>(null);
 
   useEffect(() => {
+    // Гостю /auth/me не нужен: получим 401 и шум в консоли.
+    if (!getAccessToken() && !hasSessionMarker()) return;
+
     let cancelled = false;
     apiFetch<AuthMe>('/auth/me')
       .then((me) => {
@@ -37,5 +42,12 @@ export function ReviewsListWithViewer({ reviews, targetUserId, emptyText }: Prop
   }, []);
 
   const canReply = viewerId === targetUserId;
-  return <ReviewsList reviews={reviews} viewerCanReply={canReply} emptyText={emptyText} />;
+  return (
+    <ReviewsList
+      reviews={reviews}
+      viewerCanReply={canReply}
+      viewerId={viewerId}
+      emptyText={emptyText}
+    />
+  );
 }

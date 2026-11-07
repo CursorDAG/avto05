@@ -6,6 +6,7 @@ export type SortValue =
   | 'PRICE_DESC'
   | 'MILEAGE_ASC'
   | 'YEAR_DESC'
+  | 'POWER_DESC'
   | 'RELEVANCE';
 
 export const BODY_TYPES = [
@@ -48,6 +49,7 @@ export const SORTS: SortValue[] = [
   'PRICE_DESC',
   'MILEAGE_ASC',
   'YEAR_DESC',
+  'POWER_DESC',
   'RELEVANCE',
 ];
 
@@ -58,6 +60,7 @@ export interface SearchFilters {
   categoryId?: string;
   brandId?: string;
   modelId?: string;
+  generationId?: string;
   regionId?: string;
   cityId?: string;
   yearFrom?: number;
@@ -66,6 +69,10 @@ export interface SearchFilters {
   priceTo?: number;
   mileageFrom?: number;
   mileageTo?: number;
+  engineVolumeFrom?: number;
+  engineVolumeTo?: number;
+  enginePowerFrom?: number;
+  enginePowerTo?: number;
   bodyType?: string[];
   fuelType?: string[];
   transmission?: string[];
@@ -149,6 +156,39 @@ function pickEnums<T extends string>(
   return out.length > 0 ? out : undefined;
 }
 
+/**
+ * [smart-search] Год в свободном тексте — это фильтр, а не строка поиска.
+ * «2012» должно означать «объявления 2012 года», а не совпадение подстроки в
+ * заголовке (сейчас год находится только потому, что вписан в title).
+ *
+ * Диапазон 1950..(текущий+1) намеренно узкий: иначе «2107» (модель ВАЗ)
+ * превратилось бы в год.
+ */
+const YEAR_RE = /\b(19[5-9]\d|20\d{2})\b/g;
+const YEAR_MIN = 1950;
+
+export function extractYearsFromQuery(q: string | undefined): {
+  query: string | undefined;
+  yearFrom?: number;
+  yearTo?: number;
+} {
+  if (!q) return { query: q };
+  const maxYear = new Date().getFullYear() + 1;
+  const years: number[] = [];
+  for (const match of q.matchAll(YEAR_RE)) {
+    const year = Number(match[0]);
+    if (year >= YEAR_MIN && year <= maxYear) years.push(year);
+  }
+  if (years.length === 0) return { query: q };
+
+  const cleaned = q.replace(YEAR_RE, ' ').replace(/\s+/g, ' ').trim();
+  return {
+    query: cleaned.length > 0 ? cleaned : undefined,
+    yearFrom: Math.min(...years),
+    yearTo: Math.max(...years),
+  };
+}
+
 export function parseSearchFilters(input: ParamsInput): SearchFilters {
   const kindRaw = readString(input, 'kind');
   const kind = kindRaw && (KINDS as readonly string[]).includes(kindRaw)
@@ -159,6 +199,7 @@ export function parseSearchFilters(input: ParamsInput): SearchFilters {
     categoryId: readString(input, 'categoryId'),
     brandId: readString(input, 'brandId'),
     modelId: readString(input, 'modelId'),
+    generationId: readString(input, 'generationId'),
     regionId: readString(input, 'regionId'),
     cityId: readString(input, 'cityId'),
     yearFrom: readNumber(input, 'yearFrom'),
@@ -167,6 +208,10 @@ export function parseSearchFilters(input: ParamsInput): SearchFilters {
     priceTo: readNumber(input, 'priceTo'),
     mileageFrom: readNumber(input, 'mileageFrom'),
     mileageTo: readNumber(input, 'mileageTo'),
+    engineVolumeFrom: readNumber(input, 'engineVolumeFrom'),
+    engineVolumeTo: readNumber(input, 'engineVolumeTo'),
+    enginePowerFrom: readNumber(input, 'enginePowerFrom'),
+    enginePowerTo: readNumber(input, 'enginePowerTo'),
     bodyType: pickEnums(readAll(input, 'bodyType'), BODY_TYPES),
     fuelType: pickEnums(readAll(input, 'fuelType'), FUEL_TYPES),
     transmission: pickEnums(readAll(input, 'transmission'), TRANSMISSIONS),
@@ -188,6 +233,17 @@ export function parseSearchFilters(input: ParamsInput): SearchFilters {
     compatibleBrandId: readString(input, 'compatibleBrandId'),
     compatibleModelId: readString(input, 'compatibleModelId'),
   };
+
+  // Явные фильтры по году сильнее того, что набрали в строке поиска.
+  if (f.yearFrom === undefined && f.yearTo === undefined && f.q) {
+    const parsed = extractYearsFromQuery(f.q);
+    if (parsed.yearFrom !== undefined) {
+      f.q = parsed.query;
+      f.yearFrom = parsed.yearFrom;
+      f.yearTo = parsed.yearTo;
+    }
+  }
+
   return f;
 }
 
@@ -197,6 +253,7 @@ export function filtersToQueryParams(f: SearchFilters): ListingsQueryParams {
   if (f.categoryId) out.categoryId = f.categoryId;
   if (f.brandId) out.brandId = f.brandId;
   if (f.modelId) out.modelId = f.modelId;
+  if (f.generationId) out.generationId = f.generationId;
   if (f.regionId) out.regionId = f.regionId;
   if (f.cityId) out.cityId = f.cityId;
   if (f.yearFrom !== undefined) out.yearFrom = f.yearFrom;
@@ -205,6 +262,10 @@ export function filtersToQueryParams(f: SearchFilters): ListingsQueryParams {
   if (f.priceTo !== undefined) out.priceTo = f.priceTo;
   if (f.mileageFrom !== undefined) out.mileageFrom = f.mileageFrom;
   if (f.mileageTo !== undefined) out.mileageTo = f.mileageTo;
+  if (f.engineVolumeFrom !== undefined) out.engineVolumeFrom = f.engineVolumeFrom;
+  if (f.engineVolumeTo !== undefined) out.engineVolumeTo = f.engineVolumeTo;
+  if (f.enginePowerFrom !== undefined) out.enginePowerFrom = f.enginePowerFrom;
+  if (f.enginePowerTo !== undefined) out.enginePowerTo = f.enginePowerTo;
   if (f.bodyType?.length) out.bodyType = f.bodyType;
   if (f.fuelType?.length) out.fuelType = f.fuelType;
   if (f.transmission?.length) out.transmission = f.transmission;
@@ -237,6 +298,7 @@ export function filtersToUrlSearchParams(f: SearchFilters): URLSearchParams {
   add('categoryId', f.categoryId);
   add('brandId', f.brandId);
   add('modelId', f.modelId);
+  add('generationId', f.generationId);
   add('regionId', f.regionId);
   add('cityId', f.cityId);
   add('yearFrom', f.yearFrom !== undefined ? String(f.yearFrom) : undefined);
@@ -245,6 +307,13 @@ export function filtersToUrlSearchParams(f: SearchFilters): URLSearchParams {
   add('priceTo', f.priceTo !== undefined ? String(f.priceTo) : undefined);
   add('mileageFrom', f.mileageFrom !== undefined ? String(f.mileageFrom) : undefined);
   add('mileageTo', f.mileageTo !== undefined ? String(f.mileageTo) : undefined);
+  add(
+    'engineVolumeFrom',
+    f.engineVolumeFrom !== undefined ? String(f.engineVolumeFrom) : undefined,
+  );
+  add('engineVolumeTo', f.engineVolumeTo !== undefined ? String(f.engineVolumeTo) : undefined);
+  add('enginePowerFrom', f.enginePowerFrom !== undefined ? String(f.enginePowerFrom) : undefined);
+  add('enginePowerTo', f.enginePowerTo !== undefined ? String(f.enginePowerTo) : undefined);
   for (const v of f.bodyType ?? []) p.append('bodyType', v);
   for (const v of f.fuelType ?? []) p.append('fuelType', v);
   for (const v of f.transmission ?? []) p.append('transmission', v);
@@ -272,11 +341,14 @@ export function countActiveFilters(f: SearchFilters): number {
   if (f.categoryId) n += 1;
   if (f.brandId) n += 1;
   if (f.modelId) n += 1;
+  if (f.generationId) n += 1;
   if (f.regionId) n += 1;
   if (f.cityId) n += 1;
   if (f.yearFrom !== undefined || f.yearTo !== undefined) n += 1;
   if (f.priceFrom !== undefined || f.priceTo !== undefined) n += 1;
   if (f.mileageFrom !== undefined || f.mileageTo !== undefined) n += 1;
+  if (f.engineVolumeFrom !== undefined || f.engineVolumeTo !== undefined) n += 1;
+  if (f.enginePowerFrom !== undefined || f.enginePowerTo !== undefined) n += 1;
   if (f.bodyType?.length) n += 1;
   if (f.fuelType?.length) n += 1;
   if (f.transmission?.length) n += 1;

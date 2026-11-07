@@ -10,7 +10,6 @@ import {
   type ListingListItem,
   type ListingWithPhotos,
 } from './listings.mapper.js';
-import { isShortId } from './short-id.js';
 import {
   compareByScoreDesc,
   scoreSimilar,
@@ -71,12 +70,7 @@ export class ListingSimilarService {
 
     const generatedAt = new Date().toISOString();
     const payload: CachedPayload = { items, generatedAt };
-    await this.redis.set(
-      cacheKey,
-      JSON.stringify(payload),
-      'EX',
-      SIMILAR_CACHE_TTL_SECONDS,
-    );
+    await this.redis.set(cacheKey, JSON.stringify(payload), 'EX', SIMILAR_CACHE_TTL_SECONDS);
 
     return { items, cached: false, generatedAt };
   }
@@ -96,16 +90,16 @@ export class ListingSimilarService {
 
     return this.prisma.listing.findMany({
       where,
-      include: { photos: true },
+      include: { photos: true, promotions: true },
       take: SIMILAR_CANDIDATE_POOL,
       orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
     });
   }
 
   private async findSeed(idOrShortId: string): Promise<SeedListing> {
-    const where: Prisma.ListingWhereInput = isShortId(idOrShortId)
-      ? { OR: [{ id: idOrShortId }, { shortId: idOrShortId }] }
-      : { id: idOrShortId };
+    const where: Prisma.ListingWhereInput = {
+      OR: [{ id: idOrShortId }, { shortId: idOrShortId }],
+    };
 
     const seed = await this.prisma.listing.findFirst({
       where,

@@ -5,6 +5,24 @@ and the NestJS API on port 4000. The public reverse proxy keeps the API under
 `/api/v1` and forwards it to the API service; the browser must never use a
 localhost API URL.
 
+## Производительность и кэш
+
+- **Postgres pool**: при прямом подключении к Postgres добавьте в `DATABASE_URL`
+  `connection_limit=30&pool_timeout=20`; за PgBouncer — `pgbouncer=true&connection_limit=10`.
+  Дефолтный пул Prisma мал для 100+ одновременных запросов.
+- **Redis**: каталог кэшируется на 1 час (счётчики — 2 минуты), публичная выдача
+  объявлений — 10 секунд с версионированием ключа и инвалидацией при
+  create/update/archive. Redis обязателен для общей нагрузки нескольких инстансов API.
+- **ISR главной**: `revalidate = 60`. Сборка должна видеть API (`NEXT_PUBLIC_API_URL`),
+  иначе главная пререндерится пустой; после деплоя прогрейте её `curl -s https://avto05.ru/ >/dev/null`.
+  Персонализация витрины догружается клиентом и на ISR не влияет.
+- **Сжатие**: nginx должен отдавать `gzip`/`brotli` для HTML, RSC и JSON API
+  (`text/html`, `application/json`, `text/x-component`). Не включайте
+  `@fastify/compress` в API: замер на 1000 запросах дал p95 672 мс против 240 мс
+  без него — CPU Node дороже экономии трафика на локальных SSR-вызовах.
+- **Визуальные тесты** (`e2e/visual.spec.ts`) сняты с production-сборки (`next start`);
+  на dev-сервере они закономерно расходятся.
+
 For the shared 3K.SU mail relay use these production values in `.env.prod`:
 
 ```dotenv
@@ -23,6 +41,9 @@ SMTP_FROM="Avto05 <avto05@3k.su>"
 Port 587 uses STARTTLS. The relay authorizes the website egress IP, so the
 empty SMTP credentials are intentional. Keep `tls.rejectUnauthorized=true` and
 Use `avto05@3k.su` as SMTP_FROM in production (configured on mail.3k.su relay).
+Do not send as `info@avto05.ru` until `avto05.ru` publishes SPF/DKIM:
+Gmail rejects such mail with 550 5.7.26 (SPF/DKIM did not pass). `3k.su` already
+has `v=spf1 ip4:194.58.114.184 -all`, so the 3k.su sender authenticates.
 
 `THROTTLE_TRUST_PROXY=1` makes the API take the client IP from the
 `X-Forwarded-For` hop appended by nginx. Without it every request looks like it
@@ -82,6 +103,15 @@ Admin calls the API only server-side, so it defaults to the compose network.
 nginx must proxy `/ws/` to the API with `Upgrade`/`Connection` headers in
 addition to `/api/v1`.
 
+Карта объявления: публичная карточка использует iframe `yandex.ru/map-widget`
+и **не требует API-ключа**. `YANDEX_MAPS_API_KEY` (JavaScript API 2.1) — это
+runtime-env web-сервиса, а не build-arg: при его наличии в форме подачи
+появляется выбор точки на карте, без ключа кнопка скрыта и форма работает
+как раньше. В кабинете разработчика Яндекс.Карт (developer.tech.yandex.ru)
+у ключа нужно указать домены сайта; бесплатная версия имеет суточные лимиты
+запросов. Публичные карточки лимит не расходуют — ключ грузится только по
+кнопке в форме.
+
 ### Runtime environment
 
 `api`, `worker` and `migrate` read `.env.prod` via `env_file`. Inside the
@@ -97,11 +127,12 @@ cookie is unsigned base64 JSON with the user's API tokens, so its `role` only
 gates admin pages, while data access still depends on the API checking the
 token.
 
-Published ports bind to `127.0.0.1` only, nginx is the single public entry:
-`api` 4000, `web` 3000, `admin` 3001, MinIO 9000. Override them with
-`API_HOST_PORT`, `WEB_HOST_PORT`, `ADMIN_HOST_PORT`, `MINIO_HOST_PORT` when a
-port is taken on the host (for example by the systemd API during cut-over).
-Postgres, Redis, Meilisearch and the worker are not published.
+NPM runs in a separate LXC and reaches the app over LAN, so `web` 3000 is
+published on the LXC interface. API, admin and MinIO stay loopback-only:
+`api` 4000, `admin` 3001, MinIO 9000. Override ports with `API_HOST_PORT`,
+`WEB_HOST_PORT`, `ADMIN_HOST_PORT`, `MINIO_HOST_PORT` when a port is taken on
+the host (for example by the systemd API during cut-over). Postgres, Redis,
+Meilisearch and the worker are not published.
 
 ### Media access
 
@@ -112,6 +143,12 @@ Anonymous clients get `s3:GetObject` only on processed photo variants
 `listings/{id}/photos/{ulid}.jpg` (EXIF/GPS), `-blurred.jpg` copies and bucket
 listing stay private, so a new photo becomes public only after the worker has
 produced its variants.
+
+The browser never reaches MinIO directly. `S3_PUBLIC_BASE_URL` is
+`https://avto05.ru/media`; Next rewrites `/media/*` to
+`MEDIA_INTERNAL_URL` (default `http://minio:9000/avto05-media`). Web uploads go
+through `POST /listings/:id/photos/upload` because a presigned URL generated
+inside the compose network points at `minio:9000`.
 
 ### Migrations
 
@@ -127,3 +164,25 @@ migrations.
 docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm migrate ./node_modules/.bin/prisma migrate status
 docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm migrate
 ```
+
+Каталог марок/моделей/поколений живёт отдельно от миграций. Если селект
+«Поколение» пуст, значит в БД не загружен `generations.csv` — выполните
+`pnpm --filter @avto05/db import:catalog` (идемпотентно) или сверьте
+`select count(*) from "Generation"`.
+
+## Production infrastructure
+
+Avto05 runs on Proxmox VE at 192.168.88.222 across two LXC containers:
+
+- **LXC 120** (192.168.88.50) — Nginx Proxy Manager, forwards external traffic to internal services
+  - Web UI: http://192.168.88.50:81/nginx/proxy
+  - Created: 2026-05-13
+  - Routes: external → http://192.168.88.55:3000 (web), external → http://192.168.88.55:4000 (api)
+
+- **LXC 155** (192.168.88.55) — Application container
+  - Docker compose stack: api, worker, web, admin, postgres, redis, meilisearch, minio
+  - Project path: `/opt/avto05/`
+  - All services listen on 127.0.0.1 only
+  - Access via Proxmox: `pct exec 155 -- bash -c 'command'`
+
+The public domain points to a static IP that routes through NPM in LXC 120, which proxies to the compose stack in LXC 155.

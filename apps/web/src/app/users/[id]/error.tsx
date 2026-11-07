@@ -14,7 +14,7 @@ export default function UserProfileError({
   }, [error]);
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
       <h1 className="text-2xl font-semibold text-neutral-900">Профиль временно недоступен</h1>
       <p className="text-neutral-600">
         Не удалось загрузить страницу продавца. Попробуйте обновить страницу через минуту.
@@ -26,6 +26,6 @@ export default function UserProfileError({
       >
         Повторить
       </button>
-    </main>
+    </div>
   );
 }
