@@ -585,6 +585,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
   overflow: hidden;
   border: 1px solid #e1ebf3;
   border-radius: 18px;
@@ -600,6 +601,7 @@
 .cardMedia {
   position: relative;
   display: block;
+  flex: none;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: #edf2f6;
@@ -630,7 +632,7 @@
 .cardTitle {
   display: -webkit-box;
   overflow: hidden;
-  min-height: 2.7em;
+  height: 2.7em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-size: 14px;
@@ -639,15 +641,20 @@
   color: #0f1b26;
 }
 .cardEngine {
+  min-height: 1.35em;
   margin-top: 2px;
   font-size: 12px;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
   color: #54697c;
 }
 .cardMeta {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 10px;
+  overflow: hidden;
+  min-height: 1.35em;
   margin-top: 4px;
   font-size: 12px;
   color: #54697c;
@@ -656,6 +663,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  white-space: nowrap;
 }
 .cardFoot {
   display: flex;

@@ -46,7 +46,9 @@ export function ShowcaseCard({ item, priority = false }: ShowcaseCardProps) {
 
   return (
     <div
-      className="relative"
+      // h-full: сетка тянет обёртку на высоту ряда, карточка должна заполнить её
+      // целиком, иначе карточки с меньшим числом строк «проваливаются» и рвут ряд.
+      className="relative h-full"
       data-promotion={isUrgent ? 'urgent' : isTop ? 'top' : undefined}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
@@ -82,7 +84,9 @@ export function ShowcaseCard({ item, priority = false }: ShowcaseCardProps) {
         <div className={styles.cardBody}>
           <div className={styles.cardPrice}>{formatPrice(item.price, item.currency)}</div>
           <h3 className={styles.cardTitle}>{item.title}</h3>
-          {engineLabel ? <div className={styles.cardEngine}>{engineLabel}</div> : null}
+          {/* Строка двигателя резервируется всегда: без неё карточки в ряду
+              получают разную высоту и «деформируют» сетку. */}
+          <div className={styles.cardEngine}>{engineLabel ?? ''}</div>
           <div className={styles.cardMeta}>
             <span>
               <CalendarIcon />
