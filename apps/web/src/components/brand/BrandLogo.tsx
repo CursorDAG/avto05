@@ -1,6 +1,7 @@
 import { cn } from '@avto05/ui';
 
 import { BRAND_ICON_PATHS } from './brand-icon-paths';
+import { brandLogoKey, NORMALIZED_BRAND_KEYS } from './brand-logo-map';
 
 /**
  * Настоящие логотипы марок (нормализованные PNG 256×256, прозрачный фон).
@@ -14,13 +15,7 @@ import { BRAND_ICON_PATHS } from './brand-icon-paths';
  * наведении — оригинальный цвет. Это выравнивает ряд: wordmark, эмблема и
  * гербовая марка в сером выглядят как один набор.
  */
-const NORMALIZED = new Set([
-  'audi', 'bmw', 'byd', 'changan', 'chery', 'exeed', 'fiat', 'ford', 'geely',
-  'haval', 'honda', 'hyundai', 'infiniti', 'jeep', 'kia', 'lada', 'lamborghini',
-  'lexus', 'lixiang', 'maserati', 'mazda', 'mercedes-benz', 'mitsubishi', 'nissan', 'omoda',
-  'opel', 'peugeot', 'renault', 'skoda', 'suzuki', 'tesla', 'toyota',
-  'volkswagen', 'volvo', 'zeekr',
-]);
+export { hasNormalizedLogo } from './brand-logo-map';
 
 interface BrandLogoProps {
   slug: string;
@@ -37,9 +32,10 @@ interface BrandLogoProps {
  *     вместо логотипа.
  */
 export function BrandLogo({ slug, name, className }: BrandLogoProps) {
-  const key = slug.toLowerCase();
+  // Алиасы: «Li Auto» (каталог) и «Li Xiang» (виртуальная марка) — один логотип.
+  const key = brandLogoKey(slug);
 
-  if (NORMALIZED.has(key)) {
+  if (NORMALIZED_BRAND_KEYS.has(key)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -57,7 +53,7 @@ export function BrandLogo({ slug, name, className }: BrandLogoProps) {
     );
   }
 
-  const iconPath = BRAND_ICON_PATHS[key];
+  const iconPath = BRAND_ICON_PATHS[key] ?? BRAND_ICON_PATHS[slug.toLowerCase()];
   if (iconPath) {
     return (
       <svg

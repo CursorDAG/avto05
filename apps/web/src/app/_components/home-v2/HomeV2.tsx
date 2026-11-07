@@ -225,7 +225,13 @@ export async function HomeV2({
                 <Link
                   key={brand.id}
                   prefetch={false}
-                  href={`/search?brandId=${encodeURIComponent(brand.id)}`}
+                  href={
+                    // Виртуальные марки (без записи в каталоге) не имеют brandId —
+                    // для них ведём на текстовый поиск по названию.
+                    brand.id.startsWith('home-')
+                      ? `/search?q=${encodeURIComponent(brand.name)}`
+                      : `/search?brandId=${encodeURIComponent(brand.id)}`
+                  }
                   className={styles.brandCell}
                   title={brand.name}
                 >

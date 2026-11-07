@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 
 import { HomeV2 } from './_components/home-v2/HomeV2';
 
+import { hasNormalizedLogo } from '@/components/brand/BrandLogo';
 import { publicEnv } from '@/lib/env';
 import { serializeJsonLd } from '@/lib/json-ld';
 
@@ -143,6 +144,11 @@ export default async function HomePage() {
       ...b,
       listingCount: popularBrands.find((p) => p.id === b.id)?.listingCount ?? 0,
     }));
+  // Виртуальные марки нужны только там, где их нет в каталоге: свои логотипы
+  // без записи в БД. «Li Xiang» и «Li Auto» — одна марка (理想), поэтому
+  // проверяем всю семью алиасов, иначе в ряду появляются две ячейки на одну марку.
+  const hasCatalogBrand = (...keys: string[]): boolean =>
+    keys.some((key) => catalogByKey.has(brandKey(key)));
   const virtualPreferredBrands: BrandPopularDto[] = [
     {
       id: 'home-lixiang',
@@ -162,10 +168,16 @@ export default async function HomePage() {
       sortOrder: 0,
       listingCount: 0,
     },
-  ].filter((b) => !catalogByKey.has(brandKey(b.slug)));
+  ].filter((b) =>
+    b.slug === 'lixiang'
+      ? !hasCatalogBrand('li auto', 'li-xiang', 'lixiang', 'лисян')
+      : !hasCatalogBrand(b.slug),
+  );
   const brandTiles = sortHomeBrands(
     [...preferredBrands, ...virtualPreferredBrands, ...otherCatalogBrands, ...popularBrands]
       .filter((b, index, all) => all.findIndex((item) => item.id === b.id) === index)
+      // Без логотипа ячейка осталась бы пустой — такой марке место не в ряду.
+      .filter((b) => hasNormalizedLogo(b.slug))
       .slice(0, POPULAR_BRANDS_LIMIT),
   );
   const categoryCounts = categoryCountsRes?.items ?? [];
