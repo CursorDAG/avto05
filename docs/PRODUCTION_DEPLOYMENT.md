@@ -186,3 +186,88 @@ Avto05 runs on Proxmox VE at 192.168.88.222 across two LXC containers:
   - Access via Proxmox: `pct exec 155 -- bash -c 'command'`
 
 The public domain points to a static IP that routes through NPM in LXC 120, which proxies to the compose stack in LXC 155.
+
+## Деплой и откат на прод (сервисный прогон 2026-11-07)
+
+Прод — LXC 155 (`192.168.88.55`), каталог `/opt/avto05`, не git-чекаут: дерево
+синхронизируется архивом. Ниже — процедура, которой выкатывался релиз 2026-11-07
+(api, worker, web, admin + 2 миграции).
+
+### Обязательные условия сети
+
+NPM (LXC 120) проксирует `/api/*` и `/ws` на `192.168.88.55:4000`, а сайт — на
+`192.168.88.55:3000`. Поэтому порты **api и web публикуются на интерфейсе
+контейнера**, а не на loopback:
+
+```yaml
+api:  ports: ['${API_HOST_PORT:-4000}:4000']   # 127.0.0.1 ломает nginx -> 502
+web:  ports: ['${WEB_HOST_PORT:-3000}:3000']
+```
+
+`admin` остаётся на `127.0.0.1:3001` (проверять изнутри LXC:
+`docker exec avto05-admin node -e "fetch('http://127.0.0.1:3001/login')..." `).
+MinIO — loopback, наружу отдаётся через rewrite `/media/*` в web.
+
+### Процедура
+
+1. **Бэкап.** Дамп БД (через `DATABASE_URL` без query-параметров, т.к. `pg_dump`
+   не понимает `?schema=`):
+
+   ```bash
+   cd /opt/avto05
+   DBURL=$(grep -E '^DATABASE_URL=' .env.prod | head -1 | cut -d= -f2- | cut -d? -f1)
+   docker exec avto05-postgres pg_dump "$DBURL" | gzip > /opt/backups/pg-$(date +%Y%m%d-%H%M)-predeploy.sql.gz
+   cp .env.prod /opt/backups/env.prod-$(date +%Y%m%d)
+   ```
+
+2. **Теги отката.** `docker tag avto05/{api,worker,web,admin}:latest ...:rollback-<TS>`.
+   Для тяжёлых образов при нехватке места rollback можно выгрузить на хост:
+   `pct exec 155 -- docker save IMAGE | gzip > /root/avto05-backups/IMAGE.tar.gz`
+   (на хосте Proxmox 45+ ГБ свободно, в LXC — всего 20 ГБ).
+
+3. **Дерево.** Собрать tar без `node_modules/.next/.git/.env*/models/*.onnx/design-lab`,
+   `pct push 155` → распаковать в новый каталог `/opt/avto05.staging`,
+   скопировать туда `.env.prod` (`chmod 600`). Не распаковывать поверх старого
+   дерева: удалённые в репо файлы (например `app/sitemap.ts`) иначе остаются и
+   конфликтуют с новыми роутами.
+
+4. **Сборка.** `docker compose -f infra/compose/prod.yml --env-file .env.prod build api worker web admin`
+   **последовательно** (4 ядра / 4 ГБ RAM). Нужно ~3 ГБ свободного места на LXC:
+   перед сборкой `docker builder prune -f` и удалить устаревшие rollback-образы.
+   api/worker тянут Prisma-движки из `binaries.prisma.sh` — при ECONNRESET повторить.
+
+5. **Cutover.** Остановить только заменяемые сервисы, поменять каталоги, применить миграции:
+
+   ```bash
+   cd /opt/avto05 && docker compose ... stop api worker web
+   mv /opt/avto05 /opt/avto05.prev-<DATE> && mv /opt/avto05.staging /opt/avto05
+   cd /opt/avto05
+   docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm migrate
+   docker compose -f infra/compose/prod.yml --env-file .env.prod up -d --no-deps api worker web admin
+   ```
+
+   `migrate` может пересоздать контейнер postgres (смена compose-конфига) — данные
+   в именованном томе, простой ~30 с.
+
+6. **Поиск.** Индекс Meilisearch обновляется отдельно (иначе новые поля промо/ранга
+   не работают):
+
+   ```bash
+   docker compose ... run --rm --no-deps worker node --import @swc-node/register/esm-register scripts/setup-meili-index.ts
+   docker compose ... run --rm --no-deps worker node --import @swc-node/register/esm-register scripts/backfill-meili.ts
+   ```
+
+7. **Проверка.** `/api/v1/health`, `/api/v1/ready` → 200; `/` 200; контракт
+   `GET /api/v1/listings` отдаёт `promotions[]` (legacy `promotionType` удалён);
+   карточка объявления: iframe `yandex.ru/map-widget` с `ll/pt` при координатах,
+   иначе `text=<адрес, город, регион>`; бейджи `promo-badge--top/hot` в HTML.
+
+### Откат
+
+- Код: пересоздать контейнеры из rollback-тегов:
+  `docker tag avto05/api:rollback-<TS> avto05/api:latest` (и так для остальных) →
+  `docker compose ... up -d --no-deps --force-recreate api worker web admin`.
+- Дерево: `mv /opt/avto05.prev-<DATE>` обратно.
+- БД: миграция `listing_promotions` удаляет legacy-колонки — откат кода ниже неё
+  требует восстановления дампа (или ручного `ALTER TABLE ... ADD COLUMN`).
+  Поэтому миграции применяются только вместе с новым кодом.

@@ -159,8 +159,11 @@ services:
       WORKER_INLINE: '0'
       # API доступен только через внешний nginx — см. docs/PRODUCTION_DEPLOYMENT.md.
       THROTTLE_TRUST_PROXY: ${THROTTLE_TRUST_PROXY:-1}
+    # NPM (LXC 120) ходит в API по LAN-адресу 192.168.88.55:4000 (и /ws тоже),
+    # поэтому порт публикуется на интерфейсе контейнера, а не на loopback.
+    # В интернет порт не смотрит: снаружи доступ только через nginx.
     ports:
-      - '127.0.0.1:${API_HOST_PORT:-4000}:4000'
+      - '${API_HOST_PORT:-4000}:4000'
     depends_on:
       migrate:
         condition: service_completed_successfully
