@@ -193,7 +193,20 @@ done
 docker exec avto05-worker node -e "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" || fail "worker /health"
 log "smoke ok: все сервисы живы, версия $COMMIT"
 
-# --- 9. release stamp --------------------------------------------------------
+# --- 9. обслуживание: чистим кэш, чтобы следующий деплой не упёрся в диск -----
+docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -f --keep-storage 2GB >/dev/null 2>&1 || true
+# rollback-теги: оставляем только два последних релиза на каждый сервис
+for s in $SERVICES; do
+  n=0
+  for tag in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^avto05/$s:rollback-" | sort -r); do
+    n=$((n + 1))
+    if [ "$n" -gt 2 ]; then docker rmi "$tag" >/dev/null 2>&1 || true; fi
+  done
+done
+log "docker cache/build cleanup ok"
+
+# --- 10. release stamp -------------------------------------------------------
 IMAGES=""
 for s in $SERVICES; do
   IMAGES="$IMAGES $s=$(docker image inspect --format '{{.Id}}' "avto05/$s:latest" | cut -c1-19)"

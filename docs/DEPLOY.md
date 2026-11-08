@@ -38,7 +38,9 @@ pnpm deploy:prod -- -SkipMeili         # не переиндексировать
 7. Meilisearch: `setup-meili-index` + `backfill-meili`;
 8. смоук: HTTP 200 (api /health, /ready, web, admin), `health.version == commit`,
    image labels всех контейнеров `== commit`, `/health` воркера;
-9. `RELEASE`-файл + запись в `/opt/avto05.releases.log`.
+9. очистка docker (dangling-образы, build cache > 2 ГБ, старые rollback-теги —
+   оставляются два последних релиза);
+10. `RELEASE`-файл + запись в `/opt/avto05.releases.log`.
 
 Логи: `/opt/avto05.deploy.log` (оркестрация) и `/var/log/avto05-build.log`
 (сборка/миграции/meili) на LXC 155.
