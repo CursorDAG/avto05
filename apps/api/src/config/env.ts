@@ -183,6 +183,16 @@ const envSchema = z
     // [track-O5] VIN OCR.
     VIN_OCR_LANG: z.string().default('eng'),
     VIN_OCR_CACHE_TTL_SEC: z.coerce.number().int().positive().default(3600),
+
+    // [track-H] Web Push VAPID. Публичный ключ отдаётся клиенту
+    // (GET /v1/notifications/web-push/public-key); приватный нужен только
+    // worker'у, но декларируем его здесь, чтобы контракт env был единым.
+    // Legacy-имена WEB_PUSH_VAPID_* поддерживаем для уже настроенных .env.
+    VAPID_PUBLIC_KEY: z.string().optional().default(''),
+    VAPID_PRIVATE_KEY: z.string().optional().default(''),
+    VAPID_SUBJECT: z.string().default('mailto:avto05@3k.su'),
+    WEB_PUSH_VAPID_PUBLIC: z.string().optional().default(''),
+    WEB_PUSH_VAPID_PRIVATE: z.string().optional().default(''),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {

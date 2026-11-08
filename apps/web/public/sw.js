@@ -134,37 +134,67 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-self.addEventListener('push', (event) => {
-  let payload = { title: 'Avto05.ru', body: 'У вас новое уведомление', url: '/me/notifications' };
+// Payload приходит от worker'а (apps/worker/src/services/providers/webpush.ts)
+// как JSON {title, body, url?, icon?, badge?, tag?}. Если data нет или это не
+// JSON (старые подписки, тестовые push) — показываем fallback-текст.
+const PUSH_FALLBACK = {
+  title: 'Avto05.ru',
+  body: 'У вас новое уведомление',
+  url: '/me/notifications',
+};
+
+function parsePushData(data) {
+  if (!data) return {};
   try {
-    if (event.data) {
-      const text = event.data.text();
-      if (text) {
-        const parsed = JSON.parse(text);
-        payload = { ...payload, ...parsed };
-      }
-    }
-  } catch (err) {
-    /* ignore — fallback на default payload */
+    const parsed = data.json();
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_err) {
+    return {};
   }
+}
+
+self.addEventListener('push', (event) => {
+  const payload = { ...PUSH_FALLBACK, ...parsePushData(event.data) };
+  const options = {
+    body: typeof payload.body === 'string' && payload.body ? payload.body : PUSH_FALLBACK.body,
+    icon: typeof payload.icon === 'string' && payload.icon ? payload.icon : '/icons/icon-192.png',
+    badge: typeof payload.badge === 'string' && payload.badge ? payload.badge : '/icons/badge-72.png',
+    data: { url: safeSameOriginPath(payload.url) },
+  };
+  if (typeof payload.tag === 'string' && payload.tag) options.tag = payload.tag;
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: '/icons/icon-192.png',
-      badge: '/icons/badge-72.png',
-      data: { url: payload.url },
-    }),
+    self.registration.showNotification(
+      typeof payload.title === 'string' && payload.title ? payload.title : PUSH_FALLBACK.title,
+      options,
+    ),
   );
 });
 
+// Только same-origin пути: payload формирует наш worker, но не превращаем
+// notificationclick в open-redirect на чужой origin при ошибке в meta.url.
+function safeSameOriginPath(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return PUSH_FALLBACK.url;
+  try {
+    const url = new URL(rawUrl, self.location.origin);
+    if (url.origin !== self.location.origin) return PUSH_FALLBACK.url;
+    return url.pathname + url.search + url.hash;
+  } catch (_err) {
+    return PUSH_FALLBACK.url;
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
+  const data = event.notification.data || {};
+  const url = safeSameOriginPath(data.url);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
-          client.navigate(url);
+          if ('navigate' in client) {
+            // navigate может отклониться (cross-document/закрытие) — не мешаем focus
+            client.navigate(url).catch(() => {});
+          }
           return client.focus();
         }
       }

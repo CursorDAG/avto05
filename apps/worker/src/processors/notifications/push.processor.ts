@@ -25,6 +25,13 @@ export interface NotificationsPushDeps {
 
 export function createNotificationsPushWorker(deps: NotificationsPushDeps): Worker {
   const provider = new WebPushProvider(deps.vapid, deps.logger);
+  if (!provider.isAvailable()) {
+    deps.logger.warn(
+      { queue: NOTIFICATION_QUEUES.push },
+      'web push channel disabled: VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY not configured',
+    );
+  }
+
   const worker = new Worker(
     NOTIFICATION_QUEUES.push,
     async (job: Job) => {
@@ -48,7 +55,9 @@ export function createNotificationsPushWorker(deps: NotificationsPushDeps): Work
           });
         } catch (err) {
           if (err instanceof SubscriptionGoneError) {
-            await deps.prisma.deviceToken.delete({ where: { id: device.id } });
+            // deleteMany вместо delete: параллельный job мог уже удалить device,
+            // P2025 от delete уронил бы весь job без пользы.
+            await deps.prisma.deviceToken.deleteMany({ where: { id: device.id } });
             deps.logger.info({ deviceId: device.id }, 'web push subscription gone — removed');
             continue;
           }

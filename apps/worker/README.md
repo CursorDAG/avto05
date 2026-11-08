@@ -66,6 +66,30 @@ Cron `0 * * * *` (раз в час), регистрируется через
 контейнере `apps/worker` для изоляции ресурсов и независимого
 масштабирования.
 
+## Web Push (VAPID)
+
+Очередь `notifications.push`. Провайдер `src/services/providers/webpush.ts`
+шифрует payload по RFC 8291 и подписывает VAPID-JWT (RFC 8292) библиотекой
+`web-push`. SW (`apps/web/public/sw.js`) получает JSON `{title, body, url}`;
+на 404/410 от push-сервиса device удаляется из БД.
+
+| Переменная | Default | Назначение |
+| ---------- | ------- | ---------- |
+| `VAPID_PUBLIC_KEY` | — | base64url публичный ключ (65 байт); API отдаёт его клиенту |
+| `VAPID_PRIVATE_KEY` | — | base64url приватный ключ (32 байта); только worker |
+| `VAPID_SUBJECT` | `mailto:avto05@3k.su` | контакт в VAPID-JWT: `mailto:` или `https:` |
+| `WEB_PUSH_VAPID_PUBLIC` / `WEB_PUSH_VAPID_PRIVATE` | — | legacy-алиасы (канонические `VAPID_*` приоритетнее) |
+
+Ключи генерируются один раз на сервис:
+
+```bash
+pnpm --filter @avto05/worker exec web-push generate-vapid-keys
+```
+
+Пустая пара ключей = канал выключен (dev/CI): push jobs не падают, в лог
+пишется warning. Смена ключей инвалидирует существующие подписки — браузеры
+получат ошибку от push-сервиса, пользователям нужно подписаться заново.
+
 ## MinIO в production — внимание
 
 Текущая `infra/compose/dev.yml` ставит на bucket **anonymous read** и
@@ -104,6 +128,11 @@ Cron `0 * * * *` (раз в час), регистрируется через
 | `IMAGE_VARIANT_QUALITY_JPEG`| `82`                                 |
 | `LISTING_PHOTO_DHASH_DUP_THRESHOLD` | `4` (hamming, 0..64)         |
 | `LISTING_EXPIRY_DAYS`       | `60`                                 |
+| `VAPID_PUBLIC_KEY`          | _optional_ (см. Web Push)            |
+| `VAPID_PRIVATE_KEY`         | _optional_ (см. Web Push)            |
+| `VAPID_SUBJECT`             | `mailto:avto05@3k.su`               |
+| `WEB_PUSH_VAPID_PUBLIC` / `WEB_PUSH_VAPID_PRIVATE` | legacy-алиасы |
+| `UNISENDER_API_KEY` / `TELEGRAM_BOT_TOKEN` / `GREEN_API_*` / `SMTP_*` | см. `../../.env.example` |
 
 ## Тесты
 
@@ -112,6 +141,9 @@ pnpm --filter @avto05/worker test
 ```
 
 Покрыто: dHash (формат, стабильность, hamming distance),
-`runExpireBatch` (cutoff filter, no-op, chunking ≥250 строк).
+`runExpireBatch` (cutoff filter, no-op, chunking ≥250 строк),
+Web Push провайдер (VAPID-конфиг, payload, 404/410 → SubscriptionGoneError),
+push processor (удаление протухших device, disabled-режим без ключей),
+контракт VAPID env (канонические + legacy имена).
 Image pipeline тестируется руками через dev-окружение (sharp нативный,
 дорого тестировать в CI).

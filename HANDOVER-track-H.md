@@ -132,6 +132,6 @@ class MyService {
 ## Что осталось как technical debt
 
 - **[contract-change] pending — Phase 2.5 hot-fix-PR.** Унификация шины уведомлений: мигрировать G/I/J на прямой вызов `NotificationProducer.publishTyped()` (либо на единое `EventEmitter2` событие `notification.event`), удалив три legacy-канала (`EventEmitter2 'chat.message.created'`, BullMQ `notification.new-review`, BullMQ `notification.outbound`) и три адаптера в `apps/api/src/modules/notifications/legacy-adapters.ts`. Контракт `NotificationEvent` в `packages/validators/src/notifications.ts` — единственная замена. Совместимость: оставить адаптеры включёнными в течение одного релиза, чтобы не словить рассинхрон при rolling deploy; затем удалить.
-- Web Push без AES128GCM payload encryption (минимальный VAPID, без полезной нагрузки в push body). SW использует fallback. Закроется добавлением npm `web-push` в worker.
+- ~~Web Push без AES128GCM payload encryption (минимальный VAPID, без полезной нагрузки в push body). SW использует fallback. Закроется добавлением npm `web-push` в worker.~~ Закрыто 2026-11-08: worker использует `web-push` (RFC 8291 payload + RFC 8292 VAPID), SW показывает title/body из payload. См. `docs/CHANGELOG-track-H.md` H3.1.
 - WhatsApp шаблоны — пока plain text из `title + body`. Отдельные стилизованные шаблоны (с эмодзи и кнопками) — следующий шаг.
 - SMS-канал в матрице зарезервирован, но провайдер не реализован.

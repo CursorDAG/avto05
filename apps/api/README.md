@@ -38,6 +38,8 @@ pnpm --filter @avto05/api start
 | `MFA_SECRET_KEY`            | (dev default)         | AES-256-GCM ключ для TOTP-секретов, ≥32 символов; в prod — обязателен     |
 | `NEXT_PUBLIC_SITE_URL`      | `http://localhost:3000` | Используется в письмах (verify/reset URL)                                 |
 | `WORKER_INLINE`             | `1`                   | Регистрировать BullMQ processor'ы в API. Когда трек C поднимет `apps/worker` — выставить `0`. |
+| `VAPID_PUBLIC_KEY`          | —                     | [track-H] публичный ключ Web Push для `GET /v1/notifications/web-push/public-key`; legacy-алиас `WEB_PUSH_VAPID_PUBLIC` |
+| `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | — / `mailto:avto05@3k.su` | [track-H] нужны только при `WORKER_INLINE=1` (push worker в процессе API) |
 | `LOG_LEVEL`                 | `info`                | pino level                                                                  |
 | `THROTTLE_TRUST_PROXY`      | `0`                   | Доверять `X-Forwarded-For` (за прод-прокси — `1`)                          |
 | `THROTTLE_DEFAULT_LIMIT`    | `600` / dev `6000`    | Глобальный rate-limit, запросов в минуту                                    |

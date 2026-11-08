@@ -80,6 +80,20 @@ export function startNotificationsRuntime(cfg: NotificationsRuntimeConfig): Noti
   };
 }
 
+// Контракт VAPID: канонические VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY /
+// VAPID_SUBJECT, legacy WEB_PUSH_VAPID_PUBLIC / WEB_PUSH_VAPID_PRIVATE
+// оставлены для уже настроенных .env. Пустая пара = канал выключен (dev/CI).
+export function vapidConfigFromEnv(env: NodeJS.ProcessEnv): VapidConfig | null {
+  const publicKey = (env.VAPID_PUBLIC_KEY || env.WEB_PUSH_VAPID_PUBLIC || '').trim();
+  const privateKey = (env.VAPID_PRIVATE_KEY || env.WEB_PUSH_VAPID_PRIVATE || '').trim();
+  if (!publicKey || !privateKey) return null;
+  return {
+    publicKey,
+    privateKey,
+    subject: (env.VAPID_SUBJECT || '').trim() || 'mailto:avto05@3k.su',
+  };
+}
+
 export function notificationsConfigFromEnv(env: NodeJS.ProcessEnv): {
   unisender: UniSenderConfig;
   greenApi: GreenApiNotifyConfig;
@@ -92,16 +106,7 @@ export function notificationsConfigFromEnv(env: NodeJS.ProcessEnv): {
   const fromName = m?.[1]?.trim() || 'Avto05';
   const fromEmail = m?.[2]?.trim() || fromRaw;
 
-  const vapidPublic = env.VAPID_PUBLIC_KEY || env.WEB_PUSH_VAPID_PUBLIC || '';
-  const vapidPrivate = env.VAPID_PRIVATE_KEY || env.WEB_PUSH_VAPID_PRIVATE || '';
-  const vapid: VapidConfig | null =
-    vapidPublic && vapidPrivate
-      ? {
-          publicKey: vapidPublic,
-          privateKey: vapidPrivate,
-          subject: env.VAPID_SUBJECT || 'mailto:avto05@3k.su',
-        }
-      : null;
+  const vapid = vapidConfigFromEnv(env);
 
   return {
     unisender: {

@@ -1,19 +1,18 @@
-// [track-H] Web Push (VAPID) провайдер. Использует web-push npm пакет, но мы не
-// хотим тянуть зависимость в monorepo до согласования. Поэтому имплементируем
-// payload-encryption и отправку через нативный fetch с заголовком Authorization
-// vapid t=<jwt>, k=<pubkey>. Fallback стратегия: если VAPID ключи не заданы —
-// логируем warn и no-op (dev).
+// [track-H] Web Push (VAPID) провайдер на базе web-push.
 //
-// На продакшене web-push должен быть установлен и инициализирован отдельно;
-// этот провайдер — минимальная реализация для dev/CI без внешних зависимостей.
-
-import { createSign, createPublicKey, randomBytes } from 'node:crypto';
+// Раньше payload не шифровался: слали пустой RFC 8291 body, а SW показывал
+// fallback-текст. Теперь шифрование (RFC 8291) и VAPID-JWT (RFC 8292) делает
+// библиотека web-push — она же валидирует ключи при старте.
+//
+// Fallback: если VAPID-ключи не заданы (dev/CI) — канал no-op с warn, чтобы
+// jobs не падали и не ретраились бесконечно.
 
 import type { Logger } from 'pino';
+import webpush from 'web-push';
 
 export interface VapidConfig {
-  publicKey: string; // base64url
-  privateKey: string; // base64url
+  publicKey: string; // base64url, 65 байт после decode
+  privateKey: string; // base64url, 32 байта после decode
   subject: string; // 'mailto:avto05@3k.su'
 }
 
@@ -26,169 +25,122 @@ export interface PushPayload {
   title: string;
   body: string;
   url?: string;
+  icon?: string;
+  badge?: string;
+  tag?: string;
+}
+
+// Push-сервисы (FCM/APNs/Mozilla) принимают не больше 4096 байт зашифрованного
+// сообщения, RFC 8291 добавляет ~103 байта обвязки. Оставляем запас: body из
+// NotificationEvent бывает до 2000 символов, а кириллица — 2 байта на символ.
+const MAX_PAYLOAD_BYTES = 3800;
+const PUSH_TTL_SECONDS = 24 * 60 * 60;
+
+export class SubscriptionGoneError extends Error {
+  readonly gone = true;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'SubscriptionGoneError';
+  }
 }
 
 export class WebPushProvider {
   readonly id = 'web-push';
 
-  constructor(
-    private readonly cfg: VapidConfig | null,
-    private readonly logger: Logger,
-  ) {}
+  private readonly configured: boolean;
 
-  isAvailable(): boolean {
-    return !!this.cfg && !!this.cfg.publicKey && !!this.cfg.privateKey;
+  constructor(
+    cfg: VapidConfig | null,
+    private readonly logger: Logger,
+  ) {
+    let configured = false;
+    if (cfg && cfg.publicKey && cfg.privateKey) {
+      try {
+        webpush.setVapidDetails(cfg.subject, cfg.publicKey, cfg.privateKey);
+        configured = true;
+      } catch (err) {
+        // Битые ключи в env не должны ронять весь worker: канал выключается,
+        // ошибка видна в логах на старте.
+        this.logger.error(
+          { err: errorMessage(err) },
+          'webpush: invalid VAPID keys — push channel disabled',
+        );
+      }
+    }
+    this.configured = configured;
   }
 
-  /**
-   * Отправляет push. В этой реализации тело шифруется не на нашей стороне —
-   * мы шлём empty body c заголовком aes128gcm и payload pad'ом. Это даёт
-   * push-event на клиенте с пустым data; SW читает title/body из notification
-   * tag (см. apps/web/public/sw.js — fallback на default-payload).
-   *
-   * Полная реализация payload-encryption осилит web-push npm package, который
-   * добавим, когда трек H выйдет из dev-стадии и потребует prod-ready push.
-   */
+  isAvailable(): boolean {
+    return this.configured;
+  }
+
   async send(subscription: WebPushSubscription, payload: PushPayload): Promise<void> {
-    if (!this.cfg) {
-      this.logger.warn(
-        { endpoint: maskEndpoint(subscription.endpoint) },
-        'webpush disabled (no VAPID keys) — push not sent',
-      );
+    const endpoint = maskEndpoint(subscription.endpoint);
+    if (!this.configured) {
+      this.logger.warn({ endpoint }, 'webpush disabled (no VAPID keys) — push not sent');
       return;
     }
 
-    const audience = new URL(subscription.endpoint).origin;
-    const jwt = signVapidJwt(this.cfg, audience);
-
-    const headers: Record<string, string> = {
-      TTL: '86400',
-      Authorization: `vapid t=${jwt}, k=${this.cfg.publicKey}`,
-      'Content-Type': 'application/octet-stream',
-      'Content-Encoding': 'aes128gcm',
-    };
-
-    // Минимальный payload — пустые 16 байт salt + 18 байт header + 1 байт padding.
-    // Реальный encrypted payload — это будущий шаг с web-push npm.
-    const minimal = Buffer.concat([
-      randomBytes(16), // salt
-      Buffer.from([0, 0, 16, 0, 0]), // rs=4096 placeholder
-      Buffer.from([0]),
-    ]);
-    headers['Content-Length'] = String(minimal.length);
-
-    const res = await fetch(subscription.endpoint, {
-      method: 'POST',
-      headers,
-      body: minimal,
-    });
-    if (res.status === 404 || res.status === 410) {
-      // Подписка истекла — внешний код должен удалить её из БД.
-      throw new SubscriptionGoneError(`subscription gone: ${res.status}`);
+    const body = serializePayload(payload);
+    try {
+      const result = await webpush.sendNotification(subscription, body, {
+        TTL: PUSH_TTL_SECONDS,
+      });
+      this.logger.info(
+        { endpoint, statusCode: result.statusCode, bytes: Buffer.byteLength(body, 'utf8') },
+        'webpush sent',
+      );
+    } catch (err) {
+      const statusCode = statusCodeOf(err);
+      if (statusCode === 404 || statusCode === 410) {
+        // Подписка отозвана браузером — вызывающий код удаляет device из БД.
+        throw new SubscriptionGoneError(`subscription gone: ${statusCode}`);
+      }
+      this.logger.error({ endpoint, statusCode, err: errorMessage(err) }, 'webpush send failed');
+      throw err;
     }
-    if (!res.ok) {
-      const txt = await res.text().catch(() => '');
-      throw new Error(`webpush failed: status=${res.status} body=${txt.slice(0, 200)}`);
-    }
-    this.logger.debug(
-      { endpoint: maskEndpoint(subscription.endpoint), title: payload.title },
-      'webpush sent',
-    );
   }
 }
 
-export class SubscriptionGoneError extends Error {
-  readonly gone = true;
+function serializePayload(payload: PushPayload): string {
+  const full = JSON.stringify(payload);
+  if (Buffer.byteLength(full, 'utf8') <= MAX_PAYLOAD_BYTES) return full;
+
+  // Ужимаем только body: title/url нужны SW целиком, а тело можно обрезать.
+  const withoutBody = JSON.stringify({ ...payload, body: '' });
+  const budget = MAX_PAYLOAD_BYTES - Buffer.byteLength(withoutBody, 'utf8');
+  return JSON.stringify({ ...payload, body: truncateUtf8(payload.body, Math.max(0, budget)) });
 }
 
-function signVapidJwt(cfg: VapidConfig, audience: string): string {
-  const header = { typ: 'JWT', alg: 'ES256' };
-  const now = Math.floor(Date.now() / 1000);
-  const payload = {
-    aud: audience,
-    exp: now + 12 * 3600,
-    sub: cfg.subject,
-  };
-  const encHeader = b64url(JSON.stringify(header));
-  const encPayload = b64url(JSON.stringify(payload));
-  const data = `${encHeader}.${encPayload}`;
-
-  // VAPID использует prime256v1. Импортируем raw private key как PKCS#8.
-  const rawPriv = base64UrlDecode(cfg.privateKey);
-  const pkcs8 = wrapEcPrivateKey(rawPriv, base64UrlDecode(cfg.publicKey));
-  const sig = createSign('SHA256').update(data).sign({
-    key: pkcs8,
-    format: 'der',
-    type: 'pkcs8',
-    dsaEncoding: 'ieee-p1363',
-  } as never);
-  return `${data}.${b64urlBuf(sig)}`;
-}
-
-function b64url(s: string): string {
-  return Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function b64urlBuf(b: Buffer): string {
-  return b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function base64UrlDecode(s: string): Buffer {
-  const pad = (4 - (s.length % 4)) % 4;
-  const std = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad);
-  return Buffer.from(std, 'base64');
-}
-
-// PKCS#8 ECPrivateKey wrap. RFC 5208 + RFC 5915.
-function wrapEcPrivateKey(privRaw: Buffer, pubRaw: Buffer): Buffer {
-  const oidEcPublicKey = Buffer.from('06072a8648ce3d0201', 'hex');
-  const oidPrime256v1 = Buffer.from('06082a8648ce3d030107', 'hex');
-  const algorithmId = derSequence(Buffer.concat([oidEcPublicKey, oidPrime256v1]));
-  const privKeyOctet = derInteger(Buffer.from([1]));
-  const privKeyData = derSequence(
-    Buffer.concat([
-      privKeyOctet,
-      derOctetString(privRaw),
-      derContextSpecific(1, derBitString(Buffer.concat([Buffer.from([0x04]), pubRaw]))),
-    ]),
-  );
-  const pkcs8 = derSequence(
-    Buffer.concat([derInteger(Buffer.from([0])), algorithmId, derOctetString(privKeyData)]),
-  );
-  // sanity: ensure publicKey usable
-  void createPublicKey;
-  return pkcs8;
-}
-
-function derSequence(content: Buffer): Buffer {
-  return Buffer.concat([Buffer.from([0x30]), derLen(content.length), content]);
-}
-function derInteger(content: Buffer): Buffer {
-  return Buffer.concat([Buffer.from([0x02]), derLen(content.length), content]);
-}
-function derOctetString(content: Buffer): Buffer {
-  return Buffer.concat([Buffer.from([0x04]), derLen(content.length), content]);
-}
-function derBitString(content: Buffer): Buffer {
-  const padded = Buffer.concat([Buffer.from([0x00]), content]);
-  return Buffer.concat([Buffer.from([0x03]), derLen(padded.length), padded]);
-}
-function derContextSpecific(tag: number, content: Buffer): Buffer {
-  return Buffer.concat([Buffer.from([0xa0 | tag]), derLen(content.length), content]);
-}
-function derLen(n: number): Buffer {
-  if (n < 0x80) return Buffer.from([n]);
-  const bytes: number[] = [];
-  let v = n;
-  while (v > 0) {
-    bytes.unshift(v & 0xff);
-    v >>= 8;
+function truncateUtf8(value: string, maxBytes: number): string {
+  if (maxBytes <= 0) return '';
+  if (Buffer.byteLength(value, 'utf8') <= maxBytes) return value;
+  let used = 0;
+  let result = '';
+  for (const char of value) {
+    const size = Buffer.byteLength(char, 'utf8');
+    if (used + size > maxBytes) break;
+    used += size;
+    result += char;
   }
-  return Buffer.from([0x80 | bytes.length, ...bytes]);
+  return result;
+}
+
+function statusCodeOf(err: unknown): number | undefined {
+  if (typeof err !== 'object' || err === null) return undefined;
+  const value = (err as { statusCode?: unknown }).statusCode;
+  return typeof value === 'number' ? value : undefined;
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function maskEndpoint(endpoint: string): string {
   try {
-    const u = new URL(endpoint);
-    return `${u.host}/...`;
+    const url = new URL(endpoint);
+    return `${url.host}/...`;
   } catch {
     return '***';
   }

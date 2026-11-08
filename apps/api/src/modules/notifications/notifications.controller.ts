@@ -9,6 +9,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Inject,
   Patch,
   Post,
   Query,
@@ -21,13 +22,18 @@ import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard.js';
 import { Public } from '../../common/auth/public.decorator.js';
 import { CurrentUser, type AuthenticatedUser } from '../../common/decorators/current-user.decorator.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { ENV } from '../../config/config.module.js';
+import type { AppEnv } from '../../config/env.js';
 
 import { NotificationsService } from './notifications.service.js';
 
 @Controller()
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
-  constructor(private readonly svc: NotificationsService) {}
+  constructor(
+    private readonly svc: NotificationsService,
+    @Inject(ENV) private readonly env: AppEnv,
+  ) {}
 
   @Get('me/notifications')
   async list(
@@ -78,7 +84,9 @@ export class NotificationsController {
   @Get('notifications/web-push/public-key')
   @Public()
   webPushPublicKey(): { key: string } {
-    const key = process.env.VAPID_PUBLIC_KEY || process.env.WEB_PUSH_VAPID_PUBLIC || '';
+    // trim: ключ обычно копируют из вывода generate-vapid-keys, легко поймать
+    // хвостовой перевод строки — с ним pushManager.subscribe отвергнет ключ.
+    const key = (this.env.VAPID_PUBLIC_KEY || this.env.WEB_PUSH_VAPID_PUBLIC || '').trim();
     return { key };
   }
 }
