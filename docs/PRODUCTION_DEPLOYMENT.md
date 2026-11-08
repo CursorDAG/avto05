@@ -170,6 +170,35 @@ docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm migrate
 `pnpm --filter @avto05/db import:catalog` (идемпотентно) или сверьте
 `select count(*) from "Generation"`.
 
+Обновление каталога на проде (данные лежат в `packages/db/data/*.csv`):
+
+```bash
+# 0) локально: проверка датасета
+pnpm --filter @avto05/db validate:catalog
+
+# 1) на сервере: синхронизировать packages/db/data и примонтировать её в контейнер
+#    (иначе импорт прочитает CSV из образа, а не с диска)
+cd /opt/avto05
+docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm --no-deps \
+  -v /opt/avto05/packages/db/data:/repo/packages/db/data \
+  migrate sh -c "cd /repo/packages/db && ./node_modules/.bin/tsx scripts/import-catalog.ts"
+
+# 2) проверить
+docker exec avto05-postgres psql "$DBURL" -tAc 'select count(*) from "Generation"'
+```
+
+Поколения для 335 моделей, которых не было в исходном датасете, добавлены
+скриптом `packages/db/scripts/fetch-wiki-generations.mjs` (источник —
+en.wikipedia, поле `source_url` у моделей; скрипт по умолчанию dry-run,
+`--write` — дописать, `--refresh` — перекачать wikitext). Осталось 24 модели
+без поколений: у них нет однозначной страницы/раздела (нейплейты, семейства
+кузовов) — список в отчёте скрипта.
+
+На Windows скрипт `import-catalog.ts` теперь корректно определяет запуск
+(`pathToFileURL` вместо ручной склейки `file://`), но `DATABASE_URL` в него
+нужно передать явно: `$env:DATABASE_URL=...` (в проде он приходит из
+`env_file` контейнера).
+
 ## Production infrastructure
 
 Avto05 runs on Proxmox VE at 192.168.88.222 across two LXC containers:
@@ -271,3 +300,39 @@ MinIO — loopback, наружу отдаётся через rewrite `/media/*` 
 - БД: миграция `listing_promotions` удаляет legacy-колонки — откат кода ниже неё
   требует восстановления дампа (или ручного `ALTER TABLE ... ADD COLUMN`).
   Поэтому миграции применяются только вместе с новым кодом.
+
+## Мониторинг (watchdog)
+
+В compose есть сервис `monitor` (`infra/monitoring/`) — лёгкий Node-контейнер
+(avto05/monitor), который раз в `MONITOR_INTERVAL_MS` (по умолчанию 2 минуты)
+проверяет:
+
+- публичные страницы через nginx (`/`, `/api/v1/health`, `/api/v1/ready`,
+  `/sitemap.xml`, `/api/v1/catalog/brands`);
+- внутренние сервисы compose-сети (api, worker, web, admin, meilisearch, minio);
+- TLS-сертификат `avto05.ru` (предупреждение за `MONITOR_TLS_WARN_DAYS` дней);
+- заполнение диска контейнера (пороги `MONITOR_DISK_WARN_PCT`/`MONITOR_DISK_FAIL_PCT`).
+
+При падении шлёт письмо через SMTP-релей (`SMTP_*` из `.env.prod`) на
+`MONITOR_ALERT_EMAIL`; повтор раз в `MONITOR_REPEAT_MS`, после восстановления —
+письмо RECOVERED. Диск/TLS предупреждают не чаще раза в сутки.
+
+Проверка на живой системе:
+
+```bash
+cd /opt/avto05
+docker compose -f infra/compose/prod.yml --env-file .env.prod logs -f monitor
+# тестовое письмо:
+docker compose -f infra/compose/prod.yml --env.prod run --rm --no-deps monitor node watchdog.mjs --self-test
+# один цикл проверок без письма:
+docker compose -f infra/compose/prod.yml --env.prod run --rm --no-deps monitor node watchdog.mjs --once
+```
+
+Ограничения: watchdog проверяет доступность и ресурсы, но не собирает ошибки
+приложения. Для трекинга ошибок нужен Sentry (`SENTRY_DSN` в `.env.example`
+зарезервирован) или self-hosted вариант; для продуктовой аналитики — ключи
+PostHog/Plausible. Без ключей соответствующие модули работают как no-op.
+
+ЛВМ-том тонкого пула Proxmox переподписан (sum of thin volumes > VG). При
+расширении дисков следите за `pvesm status` / `lvs` и держите
+`thin_pool_autoextend_threshold` < 100 в `/etc/lvm/lvm.conf`.

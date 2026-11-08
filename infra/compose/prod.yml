@@ -256,6 +256,28 @@ services:
     networks:
       - avto05-net
 
+  # Watchdog мониторинга: проверяет публичные и внутренние эндпоинты, TLS,
+  # диск и шлёт алерты по SMTP (см. infra/monitoring/watchdog.mjs).
+  monitor:
+    build:
+      context: ../..
+      dockerfile: infra/monitoring/Dockerfile
+    image: avto05/monitor:latest
+    container_name: avto05-monitor
+    restart: always
+    env_file:
+      - ../../.env.prod
+    environment:
+      NODE_ENV: production
+      MONITOR_PUBLIC_URL: ${MONITOR_PUBLIC_URL:-https://avto05.ru}
+      MONITOR_ALERT_EMAIL: ${MONITOR_ALERT_EMAIL:-avto05@3k.su}
+      MONITOR_INTERVAL_MS: ${MONITOR_INTERVAL_MS:-120000}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - avto05-net
+
 volumes:
   postgres-data:
   redis-data:
