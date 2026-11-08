@@ -15,6 +15,9 @@ coverage/
 .env
 .env.local
 .env.*.local
+.env.prod
+.env.prod.*
+.env.*.bak
 
 # Logs
 *.log

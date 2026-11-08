@@ -211,12 +211,34 @@ Avto05 runs on Proxmox VE at 192.168.88.222 across two LXC containers:
 - **LXC 155** (192.168.88.55) — Application container
   - Docker compose stack: api, worker, web, admin, postgres, redis, meilisearch, minio
   - Project path: `/opt/avto05/`
-  - All services listen on 127.0.0.1 only
+  - web :3000 и api :4000 опубликованы на LAN-интерфейсе LXC (их забирает NPM в LXC 120);
+    admin :3001, minio :9000 — только 127.0.0.1. Postgres/redis/meili/worker не публикуются.
   - Access via Proxmox: `pct exec 155 -- bash -c 'command'`
 
 The public domain points to a static IP that routes through NPM in LXC 120, which proxies to the compose stack in LXC 155.
 
-## Деплой и откат на прод (сервисный прогон 2026-11-07)
+## Штатный деплой: `pnpm deploy:prod`
+
+Релиз выкатывается одной командой из корня репозитория:
+
+```bash
+pnpm deploy:prod                      # деплой закоммиченного HEAD
+pnpm deploy:prod -- -SkipChecks       # без предварительного typecheck
+pnpm deploy:prod -- -AllowDirty       # разрешить грязное дерево (деплоится HEAD)
+```
+
+Что делает оркестратор ([scripts/deploy-prod.ps1](scripts/deploy-prod.ps1)) и
+серверная часть ([scripts/prod-deploy.sh](scripts/prod-deploy.sh)) — см.
+[docs/DEPLOY.md](DEPLOY.md): чек-лист, проверка версий и откат.
+
+Главное: **деплоится только закоммиченный HEAD**, все сервисы
+(api/worker/web/admin) собираются из одного коммита, в образы проставляется
+label `org.opencontainers.image.revision=<commit>`, а сервер после запуска
+сверяет `/api/v1/health.version` и labels всех контейнеров с этим коммитом —
+поэтому «прод из разных версий» больше не соберётся. Текущий релиз:
+`/opt/avto05/RELEASE` (+ история в `/opt/avto05.releases.log`).
+
+## Ручная процедура и откат (историческая, 2026-11-07)
 
 Прод — LXC 155 (`192.168.88.55`), каталог `/opt/avto05`, не git-чекаут: дерево
 синхронизируется архивом. Ниже — процедура, которой выкатывался релиз 2026-11-07

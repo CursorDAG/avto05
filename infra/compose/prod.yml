@@ -144,6 +144,9 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
     image: avto05/api:latest
     container_name: avto05-api
     restart: always
@@ -159,6 +162,8 @@ services:
       WORKER_INLINE: '0'
       # API доступен только через внешний nginx — см. docs/PRODUCTION_DEPLOYMENT.md.
       THROTTLE_TRUST_PROXY: ${THROTTLE_TRUST_PROXY:-1}
+      # Коммит релиза: деплой-скрипт прокидывает его в образ и в /v1/health.
+      APP_VERSION: ${APP_VERSION:-dev}
     # NPM (LXC 120) ходит в API по LAN-адресу 192.168.88.55:4000 (и /ws тоже),
     # поэтому порт публикуется на интерфейсе контейнера, а не на loopback.
     # В интернет порт не смотрит: снаружи доступ только через nginx.
@@ -182,6 +187,9 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/worker.Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
     image: avto05/worker:latest
     container_name: avto05-worker
     restart: always
@@ -210,6 +218,8 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       # Инлайнятся при сборке: без них Dockerfile падает, а не подставляет localhost.
       args:
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
@@ -237,6 +247,8 @@ services:
       context: ../..
       dockerfile: infra/docker/admin.Dockerfile
       args:
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
         # Admin ходит в API только с сервера (RSC, route handlers, middleware),
         # поэтому по умолчанию — напрямую по сети compose, мимо nginx.
         NEXT_PUBLIC_API_URL: ${ADMIN_API_URL:-http://api:4000/v1}

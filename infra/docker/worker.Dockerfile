@@ -49,6 +49,10 @@ FROM node:${NODE_VERSION} AS runner
 ENV NODE_ENV=production \
     CHECKPOINT_DISABLE=1 \
     PRISMA_HIDE_UPDATE_MESSAGE=1
+ARG APP_VERSION=dev
+ARG BUILD_TIME=unknown
+LABEL org.opencontainers.image.revision="${APP_VERSION}" \
+      org.opencontainers.image.created="${BUILD_TIME}"
 COPY --from=deps /repo /repo
 WORKDIR /repo/apps/worker
 USER node

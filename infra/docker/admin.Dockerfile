@@ -43,6 +43,10 @@ ENV NODE_ENV=production \
     # Иначе standalone-сервер слушает hostname контейнера и недоступен по 127.0.0.1.
     HOSTNAME=0.0.0.0 \
     PORT=3001
+ARG APP_VERSION=dev
+ARG BUILD_TIME=unknown
+LABEL org.opencontainers.image.revision="${APP_VERSION}" \
+      org.opencontainers.image.created="${BUILD_TIME}"
 # У admin нет public/ — копируем только standalone и static.
 COPY --from=builder --chown=node:node /repo/apps/admin/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/admin/.next/static ./apps/admin/.next/static

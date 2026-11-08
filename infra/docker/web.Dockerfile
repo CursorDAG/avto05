@@ -57,6 +57,10 @@ ENV NODE_ENV=production \
     # Иначе standalone-сервер слушает hostname контейнера и недоступен по 127.0.0.1.
     HOSTNAME=0.0.0.0 \
     PORT=3000
+ARG APP_VERSION=dev
+ARG BUILD_TIME=unknown
+LABEL org.opencontainers.image.revision="${APP_VERSION}" \
+      org.opencontainers.image.created="${BUILD_TIME}"
 # Владелец node: ISR и image optimizer пишут в .next/ во время работы.
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
