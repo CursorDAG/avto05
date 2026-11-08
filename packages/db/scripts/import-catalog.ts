@@ -8,6 +8,7 @@
 // Запуск второй раз = no-op (отслеживается в тестах, см. __tests__).
 
 import { BodyType, type PrismaClient } from '@prisma/client';
+import { pathToFileURL } from 'node:url';
 
 import { loadDataset, validate, type CatalogDataset } from './validate-catalog.js';
 
@@ -246,7 +247,10 @@ async function main(): Promise<void> {
   }
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`;
+// pathToFileURL, а не склейка строк: на Windows import.meta.url даёт
+// file:///D:/..., а ручная склейка — file://D:/..., и main() молча не запускался.
+const entry = process.argv[1];
+const isMain = entry !== undefined && import.meta.url === pathToFileURL(entry).href;
 if (isMain) {
   main().catch((err: unknown) => {
     console.error('[import-catalog] failed:', err);
