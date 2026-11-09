@@ -199,6 +199,27 @@ en.wikipedia, поле `source_url` у моделей; скрипт по умо�
 нужно передать явно: `$env:DATABASE_URL=...` (в проде он приходит из
 `env_file` контейнера).
 
+### Комплектации иномарок (autohome-trims.json)
+
+Данные закоммичены в `packages/db/data/autohome-trims.json` (28 брендов /
+164 модели / 1145 комплектаций, источник — swoiow/autohome, Apache-2.0).
+Импорт в БД не входит в деплой — выполняется отдельно и идемпотентно:
+
+```bash
+cd /opt/avto05
+docker compose -f infra/compose/prod.yml --env-file .env.prod run --rm --no-deps \
+  --entrypoint sh migrate -c "cd /repo/packages/db && node scripts/fetch-autohome-trims.mjs --import"
+
+# после любого импорта данных (не через админку) сбросить кеш каталога:
+docker exec avto05-redis redis-cli --scan --pattern "catalog:*" \
+  | xargs -r docker exec -i avto05-redis redis-cli unlink
+```
+
+Перегенерация JSON (если обновился датасет): `pnpm --filter @avto05/db fetch:autohome-trims`
+(скачивает swoiow/autohome в `.cache/`, парсит, матчит и пишет JSON + отчёт).
+Ручное добавление комплектаций/поколений — в админке: раздел «Каталог» → бренд →
+модель → поколение.
+
 ## Production infrastructure
 
 Avto05 runs on Proxmox VE at 192.168.88.222 across two LXC containers:
