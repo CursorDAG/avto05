@@ -4,15 +4,15 @@ Read-only справочники марок/моделей/поколений, �
 
 ## Эндпоинты
 
-| Метод | Путь                                    | Описание                                    |
-| ----- | --------------------------------------- | ------------------------------------------- |
-| GET   | `/v1/catalog/brands`                    | Все бренды, отсортированы `popular desc, sortOrder asc, name asc`. |
-| GET   | `/v1/catalog/brands/:id/models`         | Модели бренда.                              |
-| GET   | `/v1/catalog/models/:id/generations`    | Поколения модели.                           |
-| GET   | `/v1/catalog/regions`                   | Все регионы.                                |
-| GET   | `/v1/catalog/regions/:id/cities`        | Города региона (`popular desc, name asc`).  |
-| GET   | `/v1/catalog/categories`                | Активные категории объявлений.              |
-| GET   | `/v1/search/suggest?q=&types[]=`        | Автокомплит по `BRAND \| MODEL \| CITY`.     |
+| Метод | Путь                                 | Описание                                                           |
+| ----- | ------------------------------------ | ------------------------------------------------------------------ |
+| GET   | `/v1/catalog/brands`                 | Все бренды, отсортированы `popular desc, sortOrder asc, name asc`. |
+| GET   | `/v1/catalog/brands/:id/models`      | Модели бренда.                                                     |
+| GET   | `/v1/catalog/models/:id/generations` | Поколения модели.                                                  |
+| GET   | `/v1/catalog/regions`                | Все регионы.                                                       |
+| GET   | `/v1/catalog/regions/:id/cities`     | Города региона (`popular desc, name asc`).                         |
+| GET   | `/v1/catalog/categories`             | Активные категории объявлений.                                     |
+| GET   | `/v1/search/suggest?q=&types[]=`     | Автокомплит по `BRAND \| MODEL \| CITY`.                           |
 
 Все эндпоинты помечены `@Public()` — каталог доступен анонимам.
 
@@ -38,7 +38,7 @@ Read-only справочники марок/моделей/поколений, �
 
 Без `REDIS_URL` или при недоступности Redis кеш-слой работает в no-op режиме (`get` → `null`, `set` → noop), запрос идёт напрямую в Postgres.
 
-**Tag-invalidation не реализован** (трек B / PR-1) — у каталога read-only фронтенд. Инвалидация появится вместе с админ-CRUD (B4), тогда же добавится pattern-инвалидация по `catalog:*` ключам.
+**Инвалидация** — pattern-сброс по `catalog:*` (SCAN + UNLINK в `CatalogCache.delByPattern`). Вызывается из админского CRUD каталога (`CatalogService.invalidateCatalog()`) после создания/правки/удаления бренда, модели, поколения или комплектации; там же сбрасывается in-memory снапшот `/search/suggest`. Гео-кеши (`catalog:regions:*`, `catalog:cities:*`) не затрагиваются — у гео-админки свой трек.
 
 ## HTTP-кеширование
 

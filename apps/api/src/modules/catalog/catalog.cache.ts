@@ -32,4 +32,24 @@ export class CatalogCache {
       this.logger.warn({ err: (err as Error).message, key }, 'cache SET failed');
     }
   }
+
+  // [admin-catalog] Инвалидация B4-CRUD. Ключи каталога не помечены тегами,
+  // поэтому сбрасываем по префиксу: SCAN + UNLINK итеративно, без KEYS
+  // (KEYS блокирует Redis на больших базах).
+  async delByPattern(pattern: string): Promise<number> {
+    if (!this.isReady()) return 0;
+    try {
+      let cursor = '0';
+      let deleted = 0;
+      do {
+        const [next, keys] = await this.client.scan(cursor, 'MATCH', pattern, 'COUNT', 200);
+        cursor = next;
+        if (keys.length > 0) deleted += await this.client.unlink(...keys);
+      } while (cursor !== '0');
+      return deleted;
+    } catch (err) {
+      this.logger.warn({ err: (err as Error).message, pattern }, 'cache DEL pattern failed');
+      return 0;
+    }
+  }
 }

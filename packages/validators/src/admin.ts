@@ -1,6 +1,14 @@
-import { z } from "zod";
-import { DateTime, Id, PageOf } from "./common.js";
-import { BodyType, ListingStatus, UserRole, UserStatus } from "./enums.js";
+import { z } from 'zod';
+import { DateTime, Id, PageOf } from './common.js';
+import {
+  BodyType,
+  DriveType,
+  FuelType,
+  ListingStatus,
+  Transmission,
+  UserRole,
+  UserStatus,
+} from './enums.js';
 
 export const ModerationConfigDto = z
   .object({
@@ -15,10 +23,10 @@ export const ModerationConfigDto = z
     blacklistedIps: z.array(z.string()),
     updatedAt: DateTime,
   })
-  .openapi("ModerationConfigDto");
+  .openapi('ModerationConfigDto');
 
 export const UpdateModerationConfigRequest = ModerationConfigDto.partial().openapi(
-  "UpdateModerationConfigRequest",
+  'UpdateModerationConfigRequest',
 );
 
 export const ModerationQueueQuery = z
@@ -28,11 +36,11 @@ export const ModerationQueueQuery = z
     offset: z.coerce.number().int().min(0).default(0),
     // Оставить только «приоритетные»: высокий риск, дилеры, дорогие объявления.
     priorityOnly: z
-      .union([z.boolean(), z.enum(["true", "false"])])
-      .transform((v) => v === true || v === "true")
+      .union([z.boolean(), z.enum(['true', 'false'])])
+      .transform((v) => v === true || v === 'true')
       .optional(),
   })
-  .openapi("ModerationQueueQuery");
+  .openapi('ModerationQueueQuery');
 
 export const ModerationQueueItem = z
   .object({
@@ -44,23 +52,22 @@ export const ModerationQueueItem = z
     fraudScore: z.number().nullable(),
     createdAt: DateTime,
   })
-  .openapi("ModerationQueueItem");
+  .openapi('ModerationQueueItem');
 
-export const ModerationQueueResponse = PageOf(ModerationQueueItem).openapi(
-  "ModerationQueueResponse",
-);
+export const ModerationQueueResponse =
+  PageOf(ModerationQueueItem).openapi('ModerationQueueResponse');
 
 export const ModerationDecisionRequest = z
   .object({
     reason: z.string().max(1000).optional(),
   })
-  .openapi("ModerationDecisionRequest");
+  .openapi('ModerationDecisionRequest');
 
 export const ModerationRejectRequest = z
   .object({
     reason: z.string().min(1).max(1000),
   })
-  .openapi("ModerationRejectRequest");
+  .openapi('ModerationRejectRequest');
 
 // [admin-listings] Полный список объявлений для админки: любой статус,
 // поиск по заголовку/номеру/автору. Публичный /listings отдаёт только PUBLISHED.
@@ -71,7 +78,7 @@ export const AdminListingListQuery = z
     limit: z.coerce.number().int().min(1).max(100).default(25),
     offset: z.coerce.number().int().min(0).default(0),
   })
-  .openapi("AdminListingListQuery");
+  .openapi('AdminListingListQuery');
 
 export const AdminListingListItem = z
   .object({
@@ -95,7 +102,7 @@ export const AdminListingListItem = z
     author: z.object({ id: Id, email: z.string(), role: UserRole }),
     moderatedByEmail: z.string().nullable(),
   })
-  .openapi("AdminListingListItem");
+  .openapi('AdminListingListItem');
 
 export const AdminListingListResponse = z
   .object({
@@ -105,14 +112,14 @@ export const AdminListingListResponse = z
     offset: z.number().int(),
     counts: z.record(z.string(), z.number().int()),
   })
-  .openapi("AdminListingListResponse");
+  .openapi('AdminListingListResponse');
 
 export const BanUserRequest = z
   .object({
     reason: z.string().min(1).max(1000),
     durationDays: z.number().int().min(1).max(3650).optional(),
   })
-  .openapi("BanUserRequest");
+  .openapi('BanUserRequest');
 
 export const AdminUserListItem = z
   .object({
@@ -124,7 +131,7 @@ export const AdminUserListItem = z
     createdAt: DateTime,
     lastSeenAt: DateTime.nullable(),
   })
-  .openapi("AdminUserListItem");
+  .openapi('AdminUserListItem');
 
 export const AdminUserListQuery = z
   .object({
@@ -134,16 +141,16 @@ export const AdminUserListQuery = z
     cursor: z.string().min(1).max(128).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(25),
   })
-  .openapi("AdminUserListQuery");
+  .openapi('AdminUserListQuery');
 
-export const AdminUserListResponse = PageOf(AdminUserListItem).openapi("AdminUserListResponse");
+export const AdminUserListResponse = PageOf(AdminUserListItem).openapi('AdminUserListResponse');
 
 export const ChangeUserRoleRequest = z
   .object({
     role: UserRole,
     mfaCode: z.string().regex(/^\d{6}$/),
   })
-  .openapi("ChangeUserRoleRequest");
+  .openapi('ChangeUserRoleRequest');
 
 // [admin-users] Смена роли без MFA: MFA в системе пока нет, поэтому контракт
 // ChangeUserRoleRequest (SUPERADMIN + mfaCode) реализовать нельзя. Промежуточное
@@ -152,7 +159,7 @@ export const AdminUpdateUserRoleRequest = z
   .object({
     role: UserRole,
   })
-  .openapi("AdminUpdateUserRoleRequest");
+  .openapi('AdminUpdateUserRoleRequest');
 
 export const AuditLogItem = z
   .object({
@@ -167,66 +174,238 @@ export const AuditLogItem = z
     userAgent: z.string(),
     createdAt: DateTime,
   })
-  .openapi("AuditLogItem");
+  .openapi('AuditLogItem');
 
-export const AuditLogResponse = PageOf(AuditLogItem).openapi("AuditLogResponse");
+export const AuditLogResponse = PageOf(AuditLogItem).openapi('AuditLogResponse');
 
 // =============================================================================
-// Admin: Catalog CRUD (B4-stub).
+// Admin: Catalog CRUD (Phase 2 — реализовано).
 //
-// Контракт зафиксирован треком B; реализация (контроллеры, бизнес-правила,
-// audit-log записи) — в треке E. До этого момента apps/api возвращает 501.
+// [contract-change 2026-11-09] B4-стабы заменены реальными схемами под
+// packages/db/prisma/schema.prisma: у Brand единое поле name (nameRu/nameEn/
+// country в БД нет), Model привязана к brandId (годов выпуска в таблице нет),
+// у Generation нет isCurrent, Trim (комплектации) появился впервые. Ссылки на
+// родителя — по id (cuid2), как во всех остальных admin-эндпоинтах, а не по
+// slug: slug меняется, id — нет.
 // =============================================================================
 
-const SlugString = z.string().min(1).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-const IsoRegion = z.string().regex(/^RU-[A-Z]{2,3}$/);
-const Country = z.string().length(2).regex(/^[A-Z]{2}$/);
-const SourceUrl = z.string().url();
-const Year = z.number().int().min(1900).max(2100);
-const Latitude = z.number().min(-90).max(90);
-const Longitude = z.number().min(-180).max(180);
+const CatalogSlug = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Только латиница в lower-case, цифры и дефис');
+const CatalogName = z.string().trim().min(1).max(128);
+const CatalogUrl = z.string().url().max(2048);
+// Годы в админском каталоге: ниже 1950 — заведомо мусор, выше 2027 — модели,
+// которых ещё нет в продаже (каталог заполняется вручную, ошибки ввода видны).
+const CatalogYear = z.number().int().min(1950).max(2027);
+const CatalogListLimit = z.coerce.number().int().min(1).max(100).default(50);
+const CatalogListOffset = z.coerce.number().int().min(0).default(0);
+const CatalogSearch = z.string().trim().min(1).max(128).optional();
 
 export const CreateBrandRequest = z
   .object({
-    slug: SlugString,
-    nameRu: z.string().min(1).max(128),
-    nameEn: z.string().min(1).max(128),
-    country: Country,
-    sourceUrl: SourceUrl.optional(),
+    slug: CatalogSlug,
+    name: CatalogName,
+    logoUrl: CatalogUrl.nullable().optional(),
+    popular: z.boolean().optional(),
+    sortOrder: z.number().int().min(-1000).max(1000).optional(),
   })
-  .openapi("CreateBrandRequest");
+  .openapi('CreateBrandRequest');
 
-export const UpdateBrandRequest = CreateBrandRequest.partial().openapi("UpdateBrandRequest");
+export const UpdateBrandRequest = CreateBrandRequest.partial().openapi('UpdateBrandRequest');
 
 export const CreateModelRequest = z
   .object({
-    brandSlug: SlugString,
-    slug: SlugString,
-    name: z.string().min(1).max(128),
-    bodyTypes: z.array(BodyType).min(1),
-    yearStart: Year,
-    yearEnd: Year.optional(),
-    sourceUrl: SourceUrl.optional(),
+    brandId: Id,
+    slug: CatalogSlug,
+    name: CatalogName,
+    bodyTypes: z.array(BodyType).min(1).max(BodyType.options.length),
   })
-  .openapi("CreateModelRequest");
+  .openapi('CreateModelRequest');
 
-export const UpdateModelRequest = CreateModelRequest.partial().openapi("UpdateModelRequest");
+export const UpdateModelRequest = CreateModelRequest.partial().openapi('UpdateModelRequest');
 
 export const CreateGenerationRequest = z
   .object({
-    brandSlug: SlugString,
-    modelSlug: SlugString,
-    name: z.string().min(1).max(128),
-    yearStart: Year,
-    yearEnd: Year.optional(),
-    isCurrent: z.boolean(),
-    sourceUrl: SourceUrl.optional(),
+    modelId: Id,
+    name: CatalogName,
+    yearStart: CatalogYear,
+    yearEnd: CatalogYear.nullable().optional(),
+    imageUrl: CatalogUrl.nullable().optional(),
   })
-  .openapi("CreateGenerationRequest");
+  .openapi('CreateGenerationRequest');
 
-export const UpdateGenerationRequest = CreateGenerationRequest.partial().openapi(
-  "UpdateGenerationRequest",
-);
+export const UpdateGenerationRequest =
+  CreateGenerationRequest.partial().openapi('UpdateGenerationRequest');
+
+export const CreateTrimRequest = z
+  .object({
+    generationId: Id,
+    name: CatalogName,
+    enginePower: z.number().int().min(1).max(2000).nullable().optional(),
+    engineVolume: z.number().min(0.1).max(20).nullable().optional(),
+    fuelType: FuelType,
+    transmission: Transmission,
+    drive: DriveType,
+  })
+  .openapi('CreateTrimRequest');
+
+export const UpdateTrimRequest = CreateTrimRequest.partial().openapi('UpdateTrimRequest');
+
+// ---- Admin catalog: списки и DTO ----
+// Offset-пагинация разрешена контрактом для админки (docs/API.md → Базовое):
+// каталог небольшой, а «прыжок на страницу» удобнее курсора при ручном
+// наполнении.
+
+export const AdminBrandListQuery = z
+  .object({
+    q: CatalogSearch,
+    limit: CatalogListLimit,
+    offset: CatalogListOffset,
+  })
+  .openapi('AdminBrandListQuery');
+
+export const AdminModelListQuery = z
+  .object({
+    brandId: Id.optional(),
+    q: CatalogSearch,
+    limit: CatalogListLimit,
+    offset: CatalogListOffset,
+  })
+  .openapi('AdminModelListQuery');
+
+export const AdminGenerationListQuery = z
+  .object({
+    modelId: Id.optional(),
+    q: CatalogSearch,
+    limit: CatalogListLimit,
+    offset: CatalogListOffset,
+  })
+  .openapi('AdminGenerationListQuery');
+
+export const AdminTrimListQuery = z
+  .object({
+    generationId: Id.optional(),
+    modelId: Id.optional(),
+    q: CatalogSearch,
+    limit: CatalogListLimit,
+    offset: CatalogListOffset,
+  })
+  .openapi('AdminTrimListQuery');
+
+const CatalogPage = z.object({
+  total: z.number().int().nonnegative(),
+  limit: z.number().int(),
+  offset: z.number().int(),
+});
+
+export const AdminBrandItem = z
+  .object({
+    id: Id,
+    slug: z.string(),
+    name: z.string(),
+    logoUrl: z.string().nullable(),
+    popular: z.boolean(),
+    sortOrder: z.number().int(),
+    modelsCount: z.number().int().nonnegative(),
+    listingsCount: z.number().int().nonnegative(),
+    createdAt: DateTime,
+    updatedAt: DateTime,
+  })
+  .openapi('AdminBrandItem');
+
+export const AdminBrandListResponse = z
+  .object({ items: z.array(AdminBrandItem) })
+  .merge(CatalogPage)
+  .openapi('AdminBrandListResponse');
+
+export const AdminModelItem = z
+  .object({
+    id: Id,
+    brandId: Id,
+    brandSlug: z.string(),
+    brandName: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    bodyTypes: z.array(BodyType),
+    generationsCount: z.number().int().nonnegative(),
+    listingsCount: z.number().int().nonnegative(),
+    createdAt: DateTime,
+    updatedAt: DateTime,
+  })
+  .openapi('AdminModelItem');
+
+export const AdminModelListResponse = z
+  .object({ items: z.array(AdminModelItem) })
+  .merge(CatalogPage)
+  .openapi('AdminModelListResponse');
+
+export const AdminGenerationItem = z
+  .object({
+    id: Id,
+    modelId: Id,
+    modelSlug: z.string(),
+    modelName: z.string(),
+    brandId: Id,
+    brandSlug: z.string(),
+    brandName: z.string(),
+    name: z.string(),
+    yearStart: z.number().int(),
+    yearEnd: z.number().int().nullable(),
+    imageUrl: z.string().nullable(),
+    trimsCount: z.number().int().nonnegative(),
+    listingsCount: z.number().int().nonnegative(),
+    createdAt: DateTime,
+    updatedAt: DateTime,
+  })
+  .openapi('AdminGenerationItem');
+
+export const AdminGenerationListResponse = z
+  .object({ items: z.array(AdminGenerationItem) })
+  .merge(CatalogPage)
+  .openapi('AdminGenerationListResponse');
+
+export const AdminTrimItem = z
+  .object({
+    id: Id,
+    generationId: Id,
+    generationName: z.string(),
+    modelId: Id,
+    modelSlug: z.string(),
+    modelName: z.string(),
+    brandId: Id,
+    brandSlug: z.string(),
+    brandName: z.string(),
+    name: z.string(),
+    enginePower: z.number().int().nullable(),
+    engineVolume: z.number().nullable(),
+    fuelType: FuelType,
+    transmission: Transmission,
+    drive: DriveType,
+    listingsCount: z.number().int().nonnegative(),
+    createdAt: DateTime,
+    updatedAt: DateTime,
+  })
+  .openapi('AdminTrimItem');
+
+export const AdminTrimListResponse = z
+  .object({ items: z.array(AdminTrimItem) })
+  .merge(CatalogPage)
+  .openapi('AdminTrimListResponse');
+
+// ---- Geo (B4-stub) — реализация в отдельном треке, схемы прежние. ----
+
+const SlugString = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const IsoRegion = z.string().regex(/^RU-[A-Z]{2,3}$/);
+const SourceUrl = z.string().url();
+const Latitude = z.number().min(-90).max(90);
+const Longitude = z.number().min(-180).max(180);
 
 // =============================================================================
 // Admin: Geo CRUD (B4-stub).
@@ -240,9 +419,9 @@ export const CreateRegionRequest = z
     federalDistrict: z.string().min(1).max(64).optional(),
     sourceUrl: SourceUrl.optional(),
   })
-  .openapi("CreateRegionRequest");
+  .openapi('CreateRegionRequest');
 
-export const UpdateRegionRequest = CreateRegionRequest.partial().openapi("UpdateRegionRequest");
+export const UpdateRegionRequest = CreateRegionRequest.partial().openapi('UpdateRegionRequest');
 
 export const CreateCityRequest = z
   .object({
@@ -254,13 +433,13 @@ export const CreateCityRequest = z
     population: z.number().int().min(0).optional(),
     sourceUrl: SourceUrl.optional(),
   })
-  .openapi("CreateCityRequest");
+  .openapi('CreateCityRequest');
 
-export const UpdateCityRequest = CreateCityRequest.partial().openapi("UpdateCityRequest");
+export const UpdateCityRequest = CreateCityRequest.partial().openapi('UpdateCityRequest');
 
 export const RegionIsoParam = z
   .object({ isoCode: IsoRegion })
-  .openapi({ param: { name: "isoCode", in: "path" } });
+  .openapi({ param: { name: 'isoCode', in: 'path' } });
 
 // =============================================================================
 // [phase-2.5 #1] AdminConfig — runtime key-value стор для модерационных и
@@ -275,23 +454,23 @@ export const AdminConfigEntry = z
     updatedById: Id.nullable(),
     updatedAt: DateTime,
   })
-  .openapi("AdminConfigEntry");
+  .openapi('AdminConfigEntry');
 
 export const AdminConfigListResponse = z
   .object({
     items: z.array(AdminConfigEntry),
   })
-  .openapi("AdminConfigListResponse");
+  .openapi('AdminConfigListResponse');
 
 export const UpdateAdminConfigEntry = z
   .object({
     key: z.string().min(1).max(128),
     value: z.unknown(),
   })
-  .openapi("UpdateAdminConfigEntry");
+  .openapi('UpdateAdminConfigEntry');
 
 export const UpdateAdminConfigRequest = z
   .object({
     entries: z.array(UpdateAdminConfigEntry).min(1).max(64),
   })
-  .openapi("UpdateAdminConfigRequest");
+  .openapi('UpdateAdminConfigRequest');

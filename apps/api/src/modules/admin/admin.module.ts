@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { AdminCatalogController } from './admin-catalog.controller.js';
 import { AdminGeoController } from './admin-geo.controller.js';
+import { AdminCatalogModule } from './catalog/admin-catalog.module.js';
 import { AdminListingsModule } from './listings/admin-listings.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { AdminPromotionCreditsModule } from './promotion-credits/admin-promotion-credits.module.js';
@@ -15,7 +15,8 @@ import { AdminUsersModule } from './users/admin-users.module.js';
     AdminUsersModule,
     AdminReportsModule,
     AdminPromotionCreditsModule,
+    AdminCatalogModule,
   ],
-  controllers: [AdminCatalogController, AdminGeoController],
+  controllers: [AdminGeoController],
 })
 export class AdminModule {}

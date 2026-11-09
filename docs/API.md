@@ -236,7 +236,7 @@ REST для CRUD, WebSocket для real-time.
 
 | Method                | Path                                                                     |
 | --------------------- | ------------------------------------------------------------------------ |
-| GET/POST/PATCH/DELETE | `/admin/catalog/brands`, `/admin/catalog/models`, ...                    |
+| GET/POST/PATCH/DELETE | `/admin/catalog/{brands,models,generations,trims}` — см. раздел ниже     |
 | GET/POST/PATCH/DELETE | `/admin/regions`, `/admin/cities`                                        |
 | GET/PATCH             | `/admin/moderation/config`                                               |
 | GET/POST/PATCH        | `/admin/tariffs`                                                         |
@@ -254,6 +254,78 @@ REST для CRUD, WebSocket для real-time.
 | PATCH                 | `/admin/users/:id/role` Body: `{ role }`                                 |
 | GET                   | `/admin/reports?status=&targetType=&limit=&offset=`                      |
 | POST                  | `/admin/reports/:id/resolve` Body: `{ resolution, action? }`             |
+
+### Admin: каталог — `/admin/catalog/*` (Phase 2)
+
+> [contract-change] 2026-11-09: заглушки B4 (отвечали 501) заменены рабочим CRUD.
+> Схемы в `packages/validators/src/admin.ts` приведены к фактической схеме БД
+> (`packages/db/prisma/schema.prisma`): у `Brand` — `slug` + единое `name` (полей
+> `nameRu/nameEn/country` в БД нет), `Model` привязана к `brandId` (годов выпуска
+> у модели в БД нет), `Generation` — к `modelId` (поля `isCurrent` нет), а
+> `Trim` (комплектации) появился впервые. Родитель передаётся по `id`, а не по
+> slug: slug можно менять, id — нет.
+
+**Роли.** Чтение (`GET`) — MODERATOR/ADMIN/SUPERADMIN; создание, изменение и
+удаление — только **ADMIN/SUPERADMIN**. Каждая мутация пишется в `AdminAction`
+(`action = catalog.<entity>.create|update|delete`, `payload` — before/after) и
+сбрасывает Redis-кеши каталога (`catalog:brands:*`, `catalog:models:*`,
+`catalog:suggest:*`): публичные `GET /catalog/*` и `/search/suggest` видят
+изменения сразу, а не через час.
+
+Списки — offset-пагинация (для админки разрешена): `limit` 1..100 (по
+умолчанию 50), `offset` ≥ 0. Ответ: `{ items, total, limit, offset }`.
+
+| Method | Path                             | Query / Body                                                                                                  | Ответ                         |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| GET    | `/admin/catalog/brands`          | `q` (name/slug), `limit`, `offset`                                                                            | `AdminBrandListResponse`      |
+| GET    | `/admin/catalog/brands/:id`      | —                                                                                                             | `AdminBrandItem`              |
+| POST   | `/admin/catalog/brands`          | `{ slug, name, logoUrl?, popular?, sortOrder? }`; slug 1..64, `^[a-z0-9]+(-[a-z0-9]+)*$`                      | `201`, `AdminBrandItem`       |
+| PATCH  | `/admin/catalog/brands/:id`      | те же поля, все опциональны                                                                                   | `AdminBrandItem`              |
+| DELETE | `/admin/catalog/brands/:id`      | —                                                                                                             | `{ ok: true }`                |
+| GET    | `/admin/catalog/models`          | `brandId`, `q` (name/slug), `limit`, `offset`                                                                 | `AdminModelListResponse`      |
+| GET    | `/admin/catalog/models/:id`      | —                                                                                                             | `AdminModelItem`              |
+| POST   | `/admin/catalog/models`          | `{ brandId, slug, name, bodyTypes }`; slug уникален в рамках бренда, `bodyTypes` — непустой массив `BodyType` | `201`, `AdminModelItem`       |
+| PATCH  | `/admin/catalog/models/:id`      | те же поля, все опциональны                                                                                   | `AdminModelItem`              |
+| DELETE | `/admin/catalog/models/:id`      | —                                                                                                             | `{ ok: true }`                |
+| GET    | `/admin/catalog/generations`     | `modelId`, `q` (name), `limit`, `offset`                                                                      | `AdminGenerationListResponse` |
+| GET    | `/admin/catalog/generations/:id` | —                                                                                                             | `AdminGenerationItem`         |
+| POST   | `/admin/catalog/generations`     | `{ modelId, name, yearStart, yearEnd?, imageUrl? }`                                                           | `201`, `AdminGenerationItem`  |
+| PATCH  | `/admin/catalog/generations/:id` | те же поля, все опциональны                                                                                   | `AdminGenerationItem`         |
+| DELETE | `/admin/catalog/generations/:id` | —                                                                                                             | `{ ok: true }`                |
+| GET    | `/admin/catalog/trims`           | `generationId`, `modelId`, `q` (name), `limit`, `offset`                                                      | `AdminTrimListResponse`       |
+| POST   | `/admin/catalog/trims`           | `{ generationId, name, enginePower?, engineVolume?, fuelType, transmission, drive }`                          | `201`, `AdminTrimItem`        |
+| PATCH  | `/admin/catalog/trims/:id`       | те же поля, все опциональны                                                                                   | `AdminTrimItem`               |
+| DELETE | `/admin/catalog/trims/:id`       | —                                                                                                             | `{ ok: true }`                |
+
+**Правила валидации.**
+
+- `yearStart`/`yearEnd`: целые 1950..2027; если `yearEnd` задан, он не может быть
+  меньше `yearStart` (иначе `422`, `errors[].path = "yearEnd"`).
+- `engineVolume` — литры, 0.1..20; `enginePower` — л.с., целое 1..2000;
+  `fuelType`/`transmission`/`drive` — из enum `FuelType`/`Transmission`/`DriveType`.
+- Уникальность: `Brand.slug` — глобально; `Model.slug` — в рамках бренда;
+  `Generation.name` — в рамках модели (case-insensitive); `Trim.name` — в рамках
+  поколения (case-insensitive, в БД дополнительно `@@unique([generationId, name])`).
+
+**Ошибки** (RFC 7807 Problem+JSON, поле `code`):
+
+| HTTP | `code`                                                                            | Когда                                                  |
+| ---- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 404  | `brand_not_found`, `model_not_found`, `generation_not_found`, `trim_not_found`    | нет записи по id                                       |
+| 409  | `brand_slug_taken`                                                                | slug бренда занят                                      |
+| 409  | `model_slug_taken`                                                                | slug модели занят в этом бренде                        |
+| 409  | `generation_name_taken`                                                           | поколение с таким названием уже есть у модели          |
+| 409  | `trim_name_taken`                                                                 | комплектация с таким названием уже есть у поколения    |
+| 409  | `brand_has_models` / `brand_has_listings` / `brand_has_part_compat`               | нельзя удалить бренд с зависимостями                   |
+| 409  | `model_has_generations` / `model_has_listings` / `model_has_part_compat`          | нельзя удалить модель с зависимостями                  |
+| 409  | `generation_has_trims` / `generation_has_listings` / `generation_has_part_compat` | нельзя удалить поколение с зависимостями               |
+| 409  | `trim_has_listings`                                                               | нельзя удалить комплектацию, привязанную к объявлениям |
+| 422  | `validation`                                                                      | не прошла Zod-схема (`errors[]`)                       |
+| 403  | `forbidden`                                                                       | роль ниже ADMIN для записи                             |
+
+**UI админки:** `/catalog` → `/catalog/:brandId` → `/catalog/:brandId/:modelId` →
+`/catalog/:brandId/:modelId/generations/:generationId` (бренды → модели → поколения →
+комплектации, server actions + apiFetch, пункт «Каталог» виден только ADMIN/SUPERADMIN).
 
 > [contract-change] `GET /admin/listings` — новый эндпоинт (2026-10-25) для админки:
 > все статусы (в отличие от публичного `/listings` — только PUBLISHED), поиск по

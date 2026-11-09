@@ -5,6 +5,7 @@ import {
   ClipboardList,
   CreditCard,
   Flag,
+  FolderTree,
   Gift,
   Layers,
   LayoutDashboard,
@@ -39,6 +40,9 @@ const NAV: ReadonlyArray<NavItem> = [
   { href: '/', label: 'Дашборд', icon: LayoutDashboard },
   { href: '/moderation', label: 'Проверка объявлений', icon: ClipboardList, counter: 'pending' },
   { href: '/listings', label: 'Объявления', icon: Layers },
+  // Каталог — ручное наполнение справочника: править может только ADMIN/SUPERADMIN,
+  // поэтому модератору пункт не показываем (API на запись тоже закрыт).
+  { href: '/catalog', label: 'Каталог', icon: FolderTree, roles: ['ADMIN', 'SUPERADMIN'] },
   { href: '/reviews', label: 'Отзывы', icon: Star },
   // Модератору нужен бан спамеров — API /admin/users открыт для MODERATOR.
   { href: '/users', label: 'Пользователи', icon: Users },

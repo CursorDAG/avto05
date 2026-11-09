@@ -81,6 +81,19 @@ export class CatalogService {
     @Inject(CatalogCache) private readonly cache: CatalogCache,
   ) {}
 
+  // [admin-catalog] После ручного изменения справочников сбрасываем закешированные
+  // ответы: списки марок/моделей/поколений/комплектаций и автокомплит. Гео-кеши
+  // (regions/cities) не трогаем — у гео-админки свой трек. In-memory снапшот
+  // suggest сбрасываем здесь же (на других инстансах API он живёт максимум 5 мин).
+  async invalidateCatalog(): Promise<void> {
+    this.snapshot = null;
+    await Promise.all([
+      this.cache.delByPattern('catalog:brands:*'),
+      this.cache.delByPattern('catalog:models:*'),
+      this.cache.delByPattern('catalog:suggest:*'),
+    ]);
+  }
+
   async listBrands(regionIso?: string): Promise<Cached<BrandDto[]>> {
     const region = regionIso ?? 'RU-DA';
     const key = `catalog:brands:v2:${region}`;

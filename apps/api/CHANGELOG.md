@@ -1,5 +1,26 @@
 # Changelog · @avto05/api
 
+## 0.9.10 — 2026-11-09
+
+- **Админский CRUD каталога** (`/admin/catalog/*`) — B4-заглушки (501) заменены рабочим API:
+  - бренды/модели/поколения: список с поиском и offset-пагинацией + GET по id, POST/PATCH/DELETE;
+    впервые — комплектации `Trim` (`/admin/catalog/trims`);
+  - роли: чтение MODERATOR/ADMIN/SUPERADMIN, запись — ADMIN/SUPERADMIN;
+  - валидация: slug бренда глобально, slug модели в рамках бренда, имя поколения в рамках
+    модели, имя комплектации в рамках поколения; годы 1950..2027 и `yearEnd >= yearStart`;
+    `bodyTypes` — из enum `BodyType`, `fuelType/transmission/drive` — из enum'ов;
+  - удаление с зависимостями — 409 с понятным `code` (`brand_has_models`,
+    `model_has_generations`, `generation_has_trims`, `*_has_listings`, `*_has_part_compat`,
+    `trim_has_listings`); каскады Prisma и SetNull-обнуление ссылок объявлений не допускаются;
+  - каждая мутация пишет `AdminAction` и сбрасывает Redis-кеши каталога
+    (`CatalogCache.delByPattern` + сброс in-memory снапшота `/search/suggest`), поэтому
+    публичные `GET /catalog/*` видят изменения сразу;
+  - [contract-change] схемы `Create*Request` в `packages/validators/src/admin.ts` приведены к
+    фактической схеме БД (`Brand.name`, `Model.brandId`, `Generation.modelId`, новый `Trim`),
+    OpenAPI-реестр обновлён (списки, detail-GET, trims).
+- Тесты: 23 unit-теста `AdminCatalogService` — создание, уникальность, запреты удаления,
+  диапазон годов, гонка уникального индекса `P2002`.
+
 ## 0.9.9 — 2026-10-31
 
 - **Адрес объявления** (миграция `20261031230000_listing_address`): необязательное
