@@ -24,6 +24,8 @@
     "validate:catalog": "tsx scripts/validate-catalog.ts",
     "import:catalog": "tsx scripts/import-catalog.ts",
     "import:chinese": "node --env-file=../../.env scripts/import-chinese-catalog.mjs",
+    "fetch:autohome-trims": "node scripts/fetch-autohome-trims.mjs --download --build",
+    "import:autohome-trims": "node --env-file=../../.env scripts/fetch-autohome-trims.mjs --import",
     "reset": "prisma migrate reset --force --skip-seed && pnpm seed:dev",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
