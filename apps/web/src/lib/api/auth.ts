@@ -19,6 +19,7 @@ import type {
   RegisterResultDto,
   UpdateMeDto,
   UserDto,
+  VerifiedPhoneDto,
 } from '@avto05/types';
 
 import { clearSessionMarker, setSessionMarker } from '../auth/session-marker';
@@ -110,6 +111,12 @@ export const meApi = {
 
 export const verificationApi = {
   status: () => apiFetch<{ verified: boolean }>('/verification/phone/status', { method: 'GET' }),
+  // [contract-change 2026-12-03] Список подтверждённых номеров: форма
+  // объявления подставляет основной номер в необязательное поле телефона.
+  verifiedPhones: () =>
+    apiFetch<{ items: VerifiedPhoneDto[] }>('/me/verified-phones', { method: 'GET' }),
+  removePhone: (id: string) =>
+    apiFetch<{ ok: true }>(`/me/verified-phones/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   start: (body: PhoneStartDto) =>
     apiFetch<PhoneStartResultDto>('/verification/phone/start', {
       method: 'POST',

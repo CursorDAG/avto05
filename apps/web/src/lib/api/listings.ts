@@ -187,7 +187,10 @@ export const listingsApi = {
 export interface ContactRevealResult {
   phone: string;
   phoneFormatted: string;
-  source: 'VERIFIED_PHONE' | 'DEALER_PROFILE';
+  source: 'LISTING_PHONE' | 'VERIFIED_PHONE' | 'DEALER_PROFILE';
+  // [contract-change 2026-12-03] false — продавец указал номер сам, площадка
+  // его не проверяла: на карточке показываем предупреждение.
+  verified: boolean;
   revealedAt: string;
 }
 

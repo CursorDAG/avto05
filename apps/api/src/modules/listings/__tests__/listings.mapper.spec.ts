@@ -47,6 +47,7 @@ function buildListing(overrides: Partial<ListingWithPhotos> = {}): ListingWithPh
     lat: null,
     lng: null,
     address: null,
+    contactPhone: null,
     attributes: {},
     status: 'PUBLISHED',
     publishedAt: NOW,
@@ -84,5 +85,43 @@ describe('mapListingToDto — address', () => {
   it('address = null (старые объявления) → поле не сериализуется как null', () => {
     const dto = mapListingToDto(buildListing({ address: null }));
     expect(dto.address).toBeUndefined();
+  });
+});
+
+describe('mapListingToDto — контакты', () => {
+  it('без телефона: hasContactPhone=false, verified=false, самого номера в DTO нет', () => {
+    const dto = mapListingToDto(buildListing({ contactPhone: null }));
+    expect(dto.hasContactPhone).toBe(false);
+    expect(dto.contactPhoneVerified).toBe(false);
+    expect(dto.contactPhone).toBeUndefined();
+  });
+
+  it('неподтверждённый номер не утекает в DTO, но флаги честные', () => {
+    const dto = mapListingToDto(buildListing({ contactPhone: '+79281112233' }));
+    expect(dto.hasContactPhone).toBe(true);
+    expect(dto.contactPhoneVerified).toBe(false);
+    expect(dto.contactPhone).toBeUndefined();
+  });
+
+  it('подтверждённый номер отдаёт contactPhoneVerified=true', () => {
+    const dto = mapListingToDto(buildListing({ contactPhone: '+79281112233' }), {
+      contactPhoneVerified: true,
+    });
+    expect(dto.hasContactPhone).toBe(true);
+    expect(dto.contactPhoneVerified).toBe(true);
+  });
+
+  it('contactPhoneVerified не может быть true без номера', () => {
+    const dto = mapListingToDto(buildListing({ contactPhone: null }), {
+      contactPhoneVerified: true,
+    });
+    expect(dto.contactPhoneVerified).toBe(false);
+  });
+
+  it('владельцу/модератору номер отдаётся для формы редактирования', () => {
+    const dto = mapListingToDto(buildListing({ contactPhone: '+79281112233' }), {
+      exposeContactPhone: true,
+    });
+    expect(dto.contactPhone).toBe('+79281112233');
   });
 });

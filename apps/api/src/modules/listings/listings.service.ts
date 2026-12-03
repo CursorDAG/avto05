@@ -27,6 +27,7 @@ import type { Redis } from 'ioredis';
 import type { z } from 'zod';
 
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator.js';
+import { NotFound } from '../../common/exceptions/http-problem.js';
 import { REDIS } from '../../common/redis/redis.module.js';
 import { AdminConfigService } from '../admin/config/admin-config.service.js';
 import { PostHogService } from '../analytics/posthog.service.js';
@@ -135,6 +136,38 @@ function formatRussianPhone(e164: string): string {
   return `+7 (${m[1]}) ${m[2]}-${m[3]}-${m[4]}`;
 }
 
+// [contract-change 2026-12-03] Телефон объявления необязателен: пустое
+// значение — это «номер не указан», а не ошибка. Заполненное — приводим к
+// E.164; мусор вроде «123» отбиваем 422 с field-level ошибкой, иначе на
+// карточке появится кнопка звонка на невалидный номер.
+function normalizeContactPhone(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  const digits = value.replace(/\D/g, '');
+  const isRu =
+    (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) ||
+    digits.length === 10;
+  if (!isRu) {
+    throw new HttpException(
+      {
+        type: 'https://avto05.ru/errors/validation',
+        title: 'Validation failed',
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        detail: 'Проверьте контактный телефон.',
+        errors: [
+          {
+            path: 'contactPhone',
+            code: 'invalid_phone',
+            message: 'Укажите номер в формате +7 (928) 000-00-00 или оставьте пустым.',
+          },
+        ],
+      },
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+  }
+  return normalizePhoneE164(value);
+}
+
 type PublicListResult = {
   items: ListingListItem[];
   page: { nextCursor: string | null; limit: number };
@@ -196,6 +229,7 @@ export class ListingsService {
     }
     const vin = normalizeVin(input.vin);
     await this.assertVinAvailable(vin);
+    const contactPhone = normalizeContactPhone(input.contactPhone);
     const refs = await this.resolveCatalogRefs(input);
     const shortId = await this.allocateShortId();
 
@@ -252,6 +286,7 @@ export class ListingsService {
           lat: input.lat ?? null,
           lng: input.lng ?? null,
           address: input.address ?? null,
+          contactPhone,
           attributes: (input.attributes ?? {}) as Prisma.InputJsonValue,
           status: 'DRAFT',
         },
@@ -286,7 +321,7 @@ export class ListingsService {
       },
     });
 
-    return mapListingToDto(created);
+    return mapListingToDto(created, { exposeContactPhone: true });
   }
 
   // [track-W12] Parts API — создание DRAFT для kind=PART|WHEEL. Контракт
@@ -356,6 +391,7 @@ export class ListingsService {
     }
 
     const compatRows = await this.resolvePartCompatibility(input.compatibleVehicles);
+    const contactPhone = normalizeContactPhone(input.contactPhone);
 
     const shortId = await this.allocateShortId();
 
@@ -393,6 +429,8 @@ export class ListingsService {
           lat: input.lat ?? null,
           lng: input.lng ?? null,
           address: input.address ?? null,
+          // [contract-change 2026-12-03] Запчасти тоже могут быть без телефона.
+          contactPhone,
           attributes: attrResult.data as Prisma.InputJsonValue,
           status: 'DRAFT',
           kind: input.kind,
@@ -452,7 +490,7 @@ export class ListingsService {
       },
     });
 
-    return mapListingToDto(created);
+    return mapListingToDto(created, { exposeContactPhone: true });
   }
 
   // [track-W12] Резолв и валидация compatibleVehicles. Каждая запись:
@@ -556,7 +594,15 @@ export class ListingsService {
     }
     const vin = input.vin !== undefined ? normalizeVin(input.vin) : undefined;
     if (vin) await this.assertVinAvailable(vin, existing.id);
-    const normalizedInput = input.vin !== undefined ? { ...input, vin: vin ?? '' } : input;
+    // Нормализуем телефон до транзакции: на невалидный номер отвечаем 422, не
+    // начиная запись. undefined — поле не трогали, null — продавец стёр номер.
+    const contactPhone =
+      input.contactPhone !== undefined ? normalizeContactPhone(input.contactPhone) : undefined;
+    const normalizedInput: UpdateListingInput = {
+      ...input,
+      ...(input.vin !== undefined ? { vin: vin ?? '' } : {}),
+      ...(contactPhone !== undefined ? { contactPhone } : {}),
+    };
     const refs = await this.resolveCatalogRefsPartial(normalizedInput);
 
     const priceChanged =
@@ -629,7 +675,7 @@ export class ListingsService {
       await this.searchIndex.emitListingChanged(updated.id, 'upsert');
     }
 
-    return mapListingToDto(updated);
+    return mapListingToDto(updated, { exposeContactPhone: true });
   }
 
   async submit(
@@ -672,8 +718,6 @@ export class ListingsService {
       );
     });
 
-    const requiresPhoneVerification = await this.requiresPhoneVerification(user.id);
-
     // [track-K] Эмит для антифрод-листенера: запускает text-simhash и scoring
     // jobs. Не блокирует ответ: in-process EventEmitter2 + persisted BullMQ.
     this.events.emit('listing.submitted', {
@@ -688,7 +732,10 @@ export class ListingsService {
     return {
       id: existing.id,
       status: targetStatus,
-      requiresPhoneVerification,
+      // [contract-change 2026-12-03] Телефон при публикации больше не требуется:
+      // объявление выходит и без него, контакт — через чат. Поле оставлено в
+      // ответе для обратной совместимости клиентов и всегда false.
+      requiresPhoneVerification: false,
     };
   }
 
@@ -759,7 +806,12 @@ export class ListingsService {
       listing.viewsCount += 1;
     }
 
-    return mapListingToDto(listing);
+    return mapListingToDto(listing, {
+      contactPhoneVerified: await this.isContactPhoneVerified(listing),
+      // Владельцу и модератору номер нужен в форме редактирования; покупателю
+      // он уходит только через contact-reveal.
+      exposeContactPhone: isOwner || isStaff,
+    });
   }
 
   /** Применяет бонусный ТОП/Срочно к объявлению, списывая один кредит. */
@@ -845,7 +897,7 @@ export class ListingsService {
 
     void this.bustListCache();
     await this.searchIndex.emitListingChanged(updated.id, 'upsert');
-    return mapListingToDto(updated);
+    return mapListingToDto(updated, { exposeContactPhone: true });
   }
 
   async listMine(
@@ -1304,7 +1356,8 @@ export class ListingsService {
   async revealContact(idOrShortId: string): Promise<{
     phone: string;
     phoneFormatted: string;
-    source: 'VERIFIED_PHONE' | 'DEALER_PROFILE';
+    source: 'LISTING_PHONE' | 'VERIFIED_PHONE' | 'DEALER_PROFILE';
+    verified: boolean;
     revealedAt: string;
   }> {
     const listing = await this.findByIdOrShortId(idOrShortId);
@@ -1312,6 +1365,27 @@ export class ListingsService {
       throw new NotFoundException('Listing not found');
     }
 
+    // [contract-change 2026-12-03] Приоритет — номер, который продавец указал
+    // именно в этом объявлении. Он может быть неподтверждённым: тогда отдаём
+    // его с verified=false, а карточка показывает предупреждение.
+    if (listing.contactPhone) {
+      const phone = normalizePhoneE164(listing.contactPhone);
+      const verified = await this.isContactPhoneVerified(listing);
+      await this.prisma.listing.update({
+        where: { id: listing.id },
+        data: { contactsCount: { increment: 1 } },
+      });
+      return {
+        phone,
+        phoneFormatted: formatRussianPhone(phone),
+        source: verified ? 'VERIFIED_PHONE' : 'LISTING_PHONE',
+        verified,
+        revealedAt: new Date().toISOString(),
+      };
+    }
+
+    // Дилер без номера в объявлении: контакт компании верифицирован при
+    // создании DealerProfile, поэтому считаем его подтверждённым.
     const dealer = await this.prisma.dealerProfile.findUnique({
       where: { ownerUserId: listing.authorId },
       select: { contactPhone: true, status: true },
@@ -1326,44 +1400,13 @@ export class ListingsService {
         phone,
         phoneFormatted: formatRussianPhone(phone),
         source: 'DEALER_PROFILE',
+        verified: true,
         revealedAt: new Date().toISOString(),
       };
     }
 
-    // isPrimary верификация не выставляет (всегда false) — фильтр по нему
-    // отсекал все реальные номера. Primary, если появится, идёт первым.
-    const verified = await this.prisma.verifiedPhone.findFirst({
-      where: { userId: listing.authorId },
-      orderBy: [{ isPrimary: 'desc' }, { verifiedAt: 'desc' }],
-      select: { phone: true },
-    });
-    if (verified?.phone) {
-      const phone = normalizePhoneE164(verified.phone);
-      await this.prisma.listing.update({
-        where: { id: listing.id },
-        data: { contactsCount: { increment: 1 } },
-      });
-      return {
-        phone,
-        phoneFormatted: formatRussianPhone(phone),
-        source: 'VERIFIED_PHONE',
-        revealedAt: new Date().toISOString(),
-      };
-    }
-
-    // [W7] Fallback для seed-юзеров без VerifiedPhone (qa@avto05.local).
-    // В production чужой номер покупателю отдавать нельзя — только 404.
-    if (process.env.NODE_ENV === 'production') {
-      throw new NotFoundException('Contact phone not found');
-    }
-    // Не инкрементируем contactsCount — это служебный путь, не реальный reveal.
-    const fallback = '+79280000000';
-    return {
-      phone: fallback,
-      phoneFormatted: formatRussianPhone(fallback),
-      source: 'VERIFIED_PHONE',
-      revealedAt: new Date().toISOString(),
-    };
+    // Номера нет вовсе — карточка в этом случае показывает только чат.
+    throw NotFound('У объявления не указан телефон.', { code: 'contact_phone_missing' });
   }
 
   async getPriceHistory(
@@ -1659,6 +1702,9 @@ export class ListingsService {
       'lat',
       'lng',
       'address',
+      // [contract-change 2026-12-03] Приходит уже нормализованным в E.164
+      // (normalizeContactPhone вызван до транзакции); null = «номера нет».
+      'contactPhone',
     ];
     for (const key of direct) {
       const value = input[key];
@@ -1787,11 +1833,19 @@ export class ListingsService {
     }
   }
 
-  private async requiresPhoneVerification(userId: string): Promise<boolean> {
-    const verified = await this.prisma.verifiedPhone.count({
-      where: { userId },
+  /**
+   * [contract-change 2026-12-03] Подтверждён ли телефон, указанный в объявлении.
+   * Считаем в момент чтения, а не храним флагом: номер можно подтвердить уже
+   * после публикации, и плашка «не подтверждён» должна исчезнуть сама.
+   */
+  private async isContactPhoneVerified(
+    listing: Pick<Listing, 'authorId' | 'contactPhone'>,
+  ): Promise<boolean> {
+    if (!listing.contactPhone) return false;
+    const count = await this.prisma.verifiedPhone.count({
+      where: { userId: listing.authorId, phone: listing.contactPhone },
     });
-    return verified === 0;
+    return count > 0;
   }
 
   private buildPage(

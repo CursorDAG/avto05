@@ -1,5 +1,30 @@
 # Changelog · @avto05/api
 
+## 0.9.11 — 2026-12-03
+
+- **Телефон в объявлении стал необязательным** (`[contract-change 2026-12-03]`,
+  миграция `20261203120000_listing_contact_phone`):
+  - `Listing.contactPhone` (TEXT, nullable, E.164), принимается в `POST /listings`
+    и `PATCH /listings/:id`. Пустая строка = «номера нет»; мусор отбивается 422
+    с ошибкой на поле `contactPhone`. Существующие объявления забэкфиллшены
+    подтверждённым номером автора;
+  - с `POST /listings/:id/submit` снят `RequireVerifiedPhoneGuard` — публикация
+    больше не требует подтверждённого телефона (email-подтверждение остаётся).
+    `requiresPhoneVerification` в ответе всегда `false` (совместимость клиентов);
+  - `POST /listings/:id/contact-reveal`: приоритет у номера из объявления
+    (`source: LISTING_PHONE | VERIFIED_PHONE`), затем дилерский контакт; добавлено
+    поле `verified`. Без номера — 404 `contact_phone_missing` (раньше в dev
+    отдавался демо-номер, в prod — невнятный 404);
+  - `ListingDto`: `hasContactPhone`, `contactPhoneVerified`; сам номер отдаётся
+    только владельцу/модератору (`contactPhone`), покупателю — через reveal;
+  - с `POST /conversations/start` снят `RequireVerifiedPhoneGuard`: объявление без
+    номера достижимо только через чат.
+- **`GET /me/verified-phones` и `DELETE /me/verified-phones/:id`** — реализованы
+  (были описаны в `docs/API.md`, но отсутствовали). Нужны форме объявления для
+  подстановки подтверждённого номера.
+- Тесты: `listings.contact-reveal.spec.ts` переписан под новую логику (9 кейсов),
+  `listings.mapper.spec.ts` — флаги контактов.
+
 ## 0.9.10 — 2026-11-09
 
 - **Админский CRUD каталога** (`/admin/catalog/*`) — B4-заглушки (501) заменены рабочим API:

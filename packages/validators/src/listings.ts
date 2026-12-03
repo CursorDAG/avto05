@@ -71,11 +71,20 @@ export const ListingCore = z
     // карты объявления. Координат в форме нет, поэтому карта строится по адресу.
     address: z.string().trim().max(200).optional(),
 
-    contactPhone: z.string().optional(),
-
     attributes: z.record(z.string(), z.unknown()).default({}),
   })
   .openapi('ListingCore');
+
+// [contract-change 2026-12-03] Контактный телефон объявления — необязателен.
+// Пустое значение = «номер не указан»: на карточке остаётся только кнопка
+// «Написать продавцу», а номер продавец передаёт в чате. Заполненное значение
+// принимается в любом человеческом формате и нормализуется в E.164 на API.
+export const ListingContactPhone = z
+  .string()
+  .trim()
+  .max(20, 'Слишком длинный номер')
+  .regex(/^[+\d\s()-]+$/, 'Только цифры, пробелы, «+», скобки и дефис')
+  .nullish();
 
 export const CreateListingRequest = ListingCore.partial({
   title: true,
@@ -97,14 +106,18 @@ export const CreateListingRequest = ListingCore.partial({
   .extend({
     categoryId: Id,
     title: z.string().min(1).max(120),
+    contactPhone: ListingContactPhone,
   })
   .openapi('CreateListingRequest', {
     description:
       'Создание DRAFT: обязательны только categoryId и title. Остальные поля можно ' +
-      'дозаполнить через PATCH перед submit. Полная валидация — на переходе DRAFT → SUBMITTED.',
+      'дозаполнить через PATCH перед submit. Полная валидация — на переходе DRAFT → SUBMITTED. ' +
+      'contactPhone необязателен: без него объявление публикуется, но на карточке не будет звонка.',
   });
 
-export const UpdateListingRequest = ListingCore.partial().openapi('UpdateListingRequest');
+export const UpdateListingRequest = ListingCore.partial()
+  .extend({ contactPhone: ListingContactPhone })
+  .openapi('UpdateListingRequest');
 
 export const ListingDto = ListingCore.extend({
   id: Id,
@@ -123,6 +136,15 @@ export const ListingDto = ListingCore.extend({
   viewsCount: z.number().int(),
   favoritesCount: z.number().int(),
   contactsCount: z.number().int(),
+  // [contract-change 2026-12-03] Телефон объявления необязателен. Наружу
+  // отдаём только факты: есть ли номер и подтверждён ли он площадкой —
+  // этого хватает, чтобы показать заглушку «номера нет, напишите в чат» и
+  // плашку «номер не подтверждён». Сам номер — через contact-reveal.
+  hasContactPhone: z.boolean(),
+  contactPhoneVerified: z.boolean(),
+  // Телефон отдаётся только владельцу и модераторам (форма редактирования
+  // должна показать текущее значение). Покупателю поле не приходит.
+  contactPhone: z.string().nullable().optional(),
   // [contract-change 2026-10-31] Независимые продвижения: «Срочно» и «ТОП»
   // могут действовать одновременно, у каждого свой until. Mapper отдаёт
   // только актуальные на момент ответа записи.
@@ -288,16 +310,22 @@ export const ListingPriceHistoryResponse = z
   .object({ items: z.array(ListingPriceHistoryItem) })
   .openapi('ListingPriceHistoryResponse');
 
-export const ContactRevealSource = z.enum(['VERIFIED_PHONE', 'DEALER_PROFILE']);
+export const ContactRevealSource = z.enum(['LISTING_PHONE', 'VERIFIED_PHONE', 'DEALER_PROFILE']);
 
 export const ContactRevealResponse = z
   .object({
     phone: z.string(),
     phoneFormatted: z.string(),
     source: ContactRevealSource,
+    // [contract-change 2026-12-03] Подтверждён ли номер площадкой. false —
+    // продавец указал номер сам, его никто не проверял: показываем предупреждение.
+    verified: z.boolean(),
     revealedAt: DateTime,
   })
   .openapi('ContactRevealResponse', {
     description:
-      'Раскрытие контактного телефона объявления. Источник — DEALER_PROFILE (приоритет) или VERIFIED_PHONE автора. Каждый успешный вызов инкрементирует Listing.contactsCount.',
+      'Раскрытие контактного телефона объявления. Приоритет — телефон, указанный в ' +
+      'объявлении (source=LISTING_PHONE|VERIFIED_PHONE), затем контакт активного ' +
+      'DealerProfile (DEALER_PROFILE). Если номера нет вовсе — 404 contact_phone_missing. ' +
+      'Каждый успешный вызов инкрементирует Listing.contactsCount.',
   });

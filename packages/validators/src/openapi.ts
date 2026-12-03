@@ -89,6 +89,7 @@ import {
 
 import {
   ConfirmPhotoRequest,
+  ContactRevealResponse,
   CreateListingRequest,
   ListingDto,
   ListingListResponse,
@@ -780,6 +781,15 @@ export const ROUTES: RouteSpec[] = [
     summary: 'История цены',
     request: { params: PathParamId },
     response: ListingPriceHistoryResponse,
+  },
+  {
+    // [contract-change 2026-12-03] Публичное раскрытие телефона объявления.
+    method: 'post',
+    path: '/listings/{id}/contact-reveal',
+    tag: 'listings',
+    summary: 'Показать телефон',
+    request: { params: PathParamId },
+    response: ContactRevealResponse,
   },
 
   // ---- Chat ----

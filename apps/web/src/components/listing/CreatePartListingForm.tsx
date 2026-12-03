@@ -54,6 +54,8 @@ interface FormState {
   currency: 'RUB' | 'USD' | 'EUR';
   regionId: string;
   cityId: string;
+  // [contract-change 2026-12-03] Телефон необязателен — как и в объявлениях авто.
+  contactPhone: string;
 }
 
 const EMPTY_ATTRS: PartAttributesValue = {
@@ -94,6 +96,7 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
     currency: 'RUB',
     regionId: '',
     cityId: '',
+    contactPhone: '',
   });
 
   const [serverError, setServerError] = useState<string | null>(null);
@@ -273,6 +276,8 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
     if (attrs.partOriginality) payload.partOriginality = attrs.partOriginality;
     if (attrs.partNumber) payload.partNumber = normalizePartNumber(attrs.partNumber);
     if (attrs.partBrand) payload.partBrand = attrs.partBrand;
+    // [contract-change 2026-12-03] Пустой телефон = только чат.
+    if (state.contactPhone.trim()) payload.contactPhone = state.contactPhone.trim();
 
     const parsed = partListingCreateSchema.safeParse(payload);
     if (!parsed.success) {
@@ -293,11 +298,9 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
       for (const file of photos) {
         await listingsApi.uploadPhoto(created.id, file);
       }
-      const submitted = await listingsApi.submit(created.id);
-      if (submitted.requiresPhoneVerification) {
-        router.push(`/verify-phone?next=${encodeURIComponent('/me/listings')}`);
-        return;
-      }
+      // [contract-change 2026-12-03] Телефон при публикации не требуется —
+      // объявление уходит на публикацию (или премодерацию) сразу.
+      await listingsApi.submit(created.id);
       router.push('/me/listings?published=' + encodeURIComponent(created.shortId));
       router.refresh();
     } catch (err) {
@@ -378,7 +381,9 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
               <h2 className="text-base font-semibold text-neutral-900">{t('steps.details')}</h2>
               <DetailsStep state={state} regions={regions} onChange={update} errors={stepErrors} />
               <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold text-neutral-900">{tListing('section.photos')}</h3>
+                <h3 className="text-sm font-semibold text-neutral-900">
+                  {tListing('section.photos')}
+                </h3>
                 <PhotoUploader
                   files={photos}
                   onChange={setPhotos}
@@ -388,7 +393,10 @@ export function CreatePartListingForm({ initialKind, onCancel }: CreatePartListi
               </div>
               <p className="rounded-md bg-neutral-50 p-3 text-sm text-neutral-600">
                 {tListing('promotionHint')}{' '}
-                <Link href="/me/bonuses" className="font-medium text-theme-blue-700 hover:underline">
+                <Link
+                  href="/me/bonuses"
+                  className="font-medium text-theme-blue-700 hover:underline"
+                >
                   {tListing('promotion.all')}
                 </Link>
               </p>
@@ -570,6 +578,24 @@ function DetailsStep({
           onChange={(id) => onChange('cityId', id)}
           invalid={!!errors.cityId}
         />
+      </label>
+      <label className="flex flex-col gap-1 text-sm md:col-span-2">
+        <span className="flex items-center gap-1 text-neutral-700">
+          {t('field.contactPhone')}
+          <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+            {t('optionalBadge')}
+          </span>
+        </span>
+        <Input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={20}
+          value={state.contactPhone}
+          onChange={(e) => onChange('contactPhone', e.target.value)}
+          placeholder={t('placeholder.contactPhone')}
+        />
+        <span className="text-xs text-neutral-500">{t('contacts.hint')}</span>
       </label>
     </div>
   );

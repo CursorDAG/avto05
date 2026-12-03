@@ -1,5 +1,6 @@
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
@@ -77,7 +78,9 @@ const sampleListing = {
   contactsCount: 2,
   promotions: [],
   photos: [],
-  contactPhone: '+79280000000',
+  // [contract-change 2026-12-03] номер в DTO не приходит — только флаги.
+  hasContactPhone: true,
+  contactPhoneVerified: false,
   createdAt: '2026-04-01T10:00:00.000Z',
   updatedAt: '2026-04-01T10:00:00.000Z',
 };
@@ -147,5 +150,37 @@ describe('ListingDetailScreen', () => {
 
     const err = await findByTestId('listing-error');
     expect(err).toBeTruthy();
+  });
+
+  // [contract-change 2026-12-03] Номер больше не приходит в DTO: кнопка звонка
+  // обязана сходить в contact-reveal и только потом открыть tel:.
+  it('получает номер через contact-reveal и открывает tel:', async () => {
+    jest.spyOn(listingsApi, 'byShortId').mockResolvedValue(sampleListing as never);
+    const revealSpy = jest.spyOn(listingsApi, 'revealContact').mockResolvedValue({
+      phone: '+79281112233',
+      phoneFormatted: '+7 (928) 111-22-33',
+      source: 'LISTING_PHONE',
+      verified: false,
+      revealedAt: '2026-12-03T10:00:00.000Z',
+    });
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+
+    const { findByTestId } = renderScreen();
+    fireEvent.press(await findByTestId('listing-call'));
+
+    await waitFor(() => expect(revealSpy).toHaveBeenCalledWith('id-1'));
+    await waitFor(() => expect(openUrl).toHaveBeenCalledWith('tel:+79281112233'));
+  });
+
+  it('без телефона показывает заглушку и не дёргает reveal', async () => {
+    jest
+      .spyOn(listingsApi, 'byShortId')
+      .mockResolvedValue({ ...sampleListing, hasContactPhone: false } as never);
+    const revealSpy = jest.spyOn(listingsApi, 'revealContact').mockClear();
+
+    const { findByTestId } = renderScreen();
+
+    expect(await findByTestId('listing-no-phone')).toBeTruthy();
+    expect(revealSpy).not.toHaveBeenCalled();
   });
 });

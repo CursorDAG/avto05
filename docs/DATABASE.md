@@ -101,7 +101,12 @@ OtpPurpose: PHONE_VERIFICATION | EMAIL_VERIFICATION | PASSWORD_RESET
 OtpChannel: WHATSAPP | EMAIL
 ```
 
-`Listing.contactPhone` (новое поле) обязан быть в `VerifiedPhone` своего автора на момент сабмита.
+> [contract-change 2026-12-03] `Listing.contactPhone` — **необязательное** поле
+> (миграция `20261203120000_listing_contact_phone`). Заполняется из формы объявления,
+> нормализуется в E.164. Существующие объявления забэкфиллшены подтверждённым номером
+> автора, чтобы у них не пропала кнопка звонка. Подтверждённость (`contactPhoneVerified`
+> в DTO) вычисляется сопоставлением с `VerifiedPhone` в момент чтения; публикация
+> объявления без номера разрешена.
 
 ### Verification (паспорт + СТС)
 
@@ -281,6 +286,10 @@ Listing {
   lat             Float?
   lng             Float?
   address         String?              // адрес/ориентир для карты (свободный текст, ≤200)
+  // [contract-change 2026-12-03] контактный телефон объявления (E.164, nullable).
+  // Необязателен: объявление публикуется и без него, тогда на карточке только чат.
+  // Подтверждённость не хранится, а считается по VerifiedPhone автора.
+  contactPhone    String?
 
   attributes      Json                 // расширяемые поля по категории
 

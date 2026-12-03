@@ -1,34 +1,38 @@
-import { useEffect, useState } from "react";
-import { Appearance, type ColorSchemeName } from "react-native";
-import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from 'react';
+import { Appearance, type ColorSchemeName } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 
-export type ColorMode = "light" | "dark" | "system";
-export type ResolvedColorMode = "light" | "dark";
+export type ColorMode = 'light' | 'dark' | 'system';
+export type ResolvedColorMode = 'light' | 'dark';
 
-export const COLOR_MODE_STORAGE_KEY = "avto05.colorMode";
+export const COLOR_MODE_STORAGE_KEY = 'avto05.colorMode';
 
 const lightColors = {
-  brandRed: "#E11D2B",
-  brandRedDark: "#B91722",
-  bg: "#FFFFFF",
-  bgMuted: "#F5F5F5",
-  text: "#0A0A0A",
-  mutedText: "#6B7280",
-  border: "#E5E7EB",
-  danger: "#DC2626",
-  success: "#16A34A",
+  brandRed: '#E11D2B',
+  brandRedDark: '#B91722',
+  bg: '#FFFFFF',
+  bgMuted: '#F5F5F5',
+  text: '#0A0A0A',
+  mutedText: '#6B7280',
+  border: '#E5E7EB',
+  danger: '#DC2626',
+  // warning уже есть в docs/DESIGN_SYSTEM.md (amber-*); в мобильной теме
+  // зеркалим его для плашек «номер не подтверждён».
+  warning: '#B45309',
+  success: '#16A34A',
 } as const;
 
 const darkColors = {
-  brandRed: "#F43F5E",
-  brandRedDark: "#E11D2B",
-  bg: "#0F172A",
-  bgMuted: "#1E293B",
-  text: "#F8FAFC",
-  mutedText: "#94A3B8",
-  border: "#334155",
-  danger: "#F87171",
-  success: "#4ADE80",
+  brandRed: '#F43F5E',
+  brandRedDark: '#E11D2B',
+  bg: '#0F172A',
+  bgMuted: '#1E293B',
+  text: '#F8FAFC',
+  mutedText: '#94A3B8',
+  border: '#334155',
+  danger: '#F87171',
+  warning: '#FBBF24',
+  success: '#4ADE80',
 } as const;
 
 export type ThemeColors = {
@@ -40,6 +44,7 @@ export type ThemeColors = {
   mutedText: string;
   border: string;
   danger: string;
+  warning: string;
   success: string;
 };
 
@@ -79,8 +84,8 @@ export const fontSize = {
   base: 16,
   lg: 18,
   xl: 20,
-  "2xl": 24,
-  "3xl": 30,
+  '2xl': 24,
+  '3xl': 30,
 } as const;
 
 export const theme = {
@@ -90,23 +95,23 @@ export const theme = {
 export type Theme = typeof theme;
 
 function isColorMode(value: unknown): value is ColorMode {
-  return value === "light" || value === "dark" || value === "system";
+  return value === 'light' || value === 'dark' || value === 'system';
 }
 
 export function resolveColorMode(
   override: ColorMode,
   systemScheme: ColorSchemeName,
 ): ResolvedColorMode {
-  if (override === "light" || override === "dark") return override;
-  return systemScheme === "dark" ? "dark" : "light";
+  if (override === 'light' || override === 'dark') return override;
+  return systemScheme === 'dark' ? 'dark' : 'light';
 }
 
 export async function loadStoredColorMode(): Promise<ColorMode> {
   try {
     const raw = await SecureStore.getItemAsync(COLOR_MODE_STORAGE_KEY);
-    return isColorMode(raw) ? raw : "system";
+    return isColorMode(raw) ? raw : 'system';
   } catch {
-    return "system";
+    return 'system';
   }
 }
 
@@ -122,10 +127,8 @@ export type UseColorMode = {
 };
 
 export function useColorMode(): UseColorMode {
-  const [override, setOverrideState] = useState<ColorMode>("system");
-  const [systemScheme, setSystemScheme] = useState<ColorSchemeName>(
-    Appearance.getColorScheme(),
-  );
+  const [override, setOverrideState] = useState<ColorMode>('system');
+  const [systemScheme, setSystemScheme] = useState<ColorSchemeName>(Appearance.getColorScheme());
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {

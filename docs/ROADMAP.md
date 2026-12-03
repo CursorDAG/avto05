@@ -154,6 +154,10 @@
 - Админ может включать/выключать премодерацию глобально.
 - Все контракты соблюдены, OpenAPI актуален.
 
+> **2026-12-03:** верификация телефона при публикации больше не требуется — объявление
+> выходит и без номера, контакт идёт через чат. См. `docs/AUTH_AND_VERIFICATION.md`
+> и `[contract-change 2026-12-03]` в `docs/API.md`.
+
 ---
 
 ## Фаза 2 — Engagement (параллельно) ✅ завершена
@@ -241,6 +245,7 @@ worker pub/sub, Meili реальная индексация (трек D Phase 3)
 ### Трек O — VIN и доп. сервисы `∥` ✅ Phase 3 закрыта (free-only)
 
 Реализовано:
+
 - **O1 vin-decode** ✅ — расшифровка VIN через NHTSA vPIC + offline WMI словарь
 - **O2 fnp-fssp** ✅ — отчёт по залогам ФНП (Redis cache 24h), ФССП заглушка
 - **O3-gibdd** ✅ — deep-links на гибдд.рф/check/auto (без CAPTCHA-bypass)
@@ -248,6 +253,7 @@ worker pub/sub, Meili реальная индексация (трек D Phase 3)
 - **O6-aggregator** ✅ — `GET /vehicle/report/:vin`: один запрос → VIN + залоги + ГИБДД-ссылки
 
 Отложено на post-release (см. `docs/POST_RELEASE_FEATURES.md`):
+
 - **O3-autokod** — платный B2B-отчёт (Автокод). Запускаем когда появятся платёжеспособные клиенты
 - **O5 recognition** — распознавание VIN с фото, требует активных O4-моделей. Phase 4
 

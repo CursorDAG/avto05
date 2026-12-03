@@ -251,9 +251,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
     listing.engineVolume
       ? tSpecs('engineVolumeUnit', { value: formatVolume(listing.engineVolume) })
       : null,
-    listing.enginePower
-      ? tSpecs('enginePowerUnit', { value: String(listing.enginePower) })
-      : null,
+    listing.enginePower ? tSpecs('enginePowerUnit', { value: String(listing.enginePower) }) : null,
     listing.transmission ? tTrans(listing.transmission) : null,
     listing.fuelType ? tFuel(listing.fuelType) : null,
   ]
@@ -355,7 +353,9 @@ export default async function ListingPage({ params }: ListingPageProps) {
                 {t('draftBadge')}
               </div>
             ) : null}
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-4xl">{heading}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-4xl">
+              {heading}
+            </h1>
             {specLine ? (
               <p className="mt-1.5 text-sm font-medium text-neutral-700">{specLine}</p>
             ) : null}
@@ -382,6 +382,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
           <PhotoGallery photos={listing.photos} title={heading} />
           <div id="price-card" className="lg:hidden">
             <PriceCard
+              listingId={listing.id}
               listingShortId={listing.shortId}
               price={listing.price}
               currency={listing.currency}
@@ -390,6 +391,8 @@ export default async function ListingPage({ params }: ListingPageProps) {
               customsCleared={listing.customsCleared}
               shareUrl={shareUrl}
               shareTitle={heading}
+              hasContactPhone={listing.hasContactPhone}
+              contactPhoneVerified={listing.contactPhoneVerified}
             />
           </div>
           <SpecsTable listing={listing} />
@@ -410,6 +413,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
         </div>
         <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex lg:self-start">
           <PriceCard
+            listingId={listing.id}
             listingShortId={listing.shortId}
             price={listing.price}
             currency={listing.currency}
@@ -418,6 +422,8 @@ export default async function ListingPage({ params }: ListingPageProps) {
             customsCleared={listing.customsCleared}
             shareUrl={shareUrl}
             shareTitle={heading}
+            hasContactPhone={listing.hasContactPhone}
+            contactPhoneVerified={listing.contactPhoneVerified}
           />
           <SellerCard authorId={listing.authorId} />
         </aside>

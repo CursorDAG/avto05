@@ -43,7 +43,7 @@ UI-компоненты — **не** расшариваем напрямую (we
 ## Авторизация
 
 - Авторизация — только email + пароль с ручным вводом (см. `docs/AUTH_AND_VERIFICATION.md`). Никаких Sign in with Google/Apple — **запрещено** на этапе соответствия закону РФ. Apple-ревью: добавить пометку в App Privacy, что login только email; Apple не требует Sign in with Apple, если нет других OAuth-кнопок.
-- Верификация телефона при размещении объявления — через WhatsApp (Green API). На Android — попытка авто-открытия WhatsApp deep-link для удобства, авто-вставка кода через clipboard.
+- Верификация телефона — **необязательна**: объявление публикуется и без номера, контакт идёт через чат. Если продавец указал номер — по желанию подтверждает его через WhatsApp (Green API). На Android — попытка авто-открытия WhatsApp deep-link для удобства, авто-вставка кода через clipboard.
 - Токены — Keychain (iOS) / EncryptedSharedPreferences (Android), доступ через `expo-secure-store`.
 - Биометрия для входа (опц.): Face ID / Touch ID / Android Biometric — обернуть `expo-local-authentication`. Биометрия — только разблокировка локально хранящегося refresh-токена, не замена auth.
 

@@ -20,14 +20,6 @@ import {
   Input,
   cn,
 } from '@avto05/ui';
-import {
-  BodyType,
-  Condition,
-  CreateListingRequest,
-  DriveType,
-  FuelType,
-  Transmission,
-} from '@avto05/validators';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Flame, Star } from 'lucide-react';
 import Link from 'next/link';
@@ -35,14 +27,14 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, type DefaultValues } from 'react-hook-form';
-import { z } from 'zod';
 
 import { CityCombobox } from './CityCombobox';
 import { ListingMap } from './ListingMap';
 import { MapPointPicker } from './MapPointPicker';
 import { PhotoUploader } from './PhotoUploader';
+import { VehicleFormSchema, type VehicleFormValues } from './vehicleFormSchema';
 
-import { authApi } from '@/lib/api/auth';
+import { authApi, verificationApi } from '@/lib/api/auth';
 import { catalogApi } from '@/lib/api/catalog';
 import { apiFetch, ApiError } from '@/lib/api/client';
 import { listingsApi, type CreateListingBody, type UpdateListingBody } from '@/lib/api/listings';
@@ -51,66 +43,6 @@ import { getAccessToken } from '@/lib/api/token-store';
 import { readCityCookie } from '@/lib/city';
 import { mapApiErrorToI18n } from '@/lib/error-i18n';
 import { savePromoApplyResult, type PromoCreditType } from '@/lib/promo-result';
-
-const CURRENT_YEAR = new Date().getFullYear() + 1;
-
-const VehicleFormSchema = CreateListingRequest.omit({ categoryId: true }).extend({
-  title: z.string().trim().min(8, 'Заголовок — минимум 8 символов').max(120),
-  description: z.string().trim().min(20, 'Описание — минимум 20 символов').max(8000),
-  price: z
-    .string()
-    .trim()
-    .min(1, 'Укажите цену')
-    .refine((value) => Number(value) > 0, 'Цена должна быть больше нуля'),
-  brandId: z.string().min(1, 'Выберите марку'),
-  modelId: z.string().min(1, 'Выберите модель'),
-  year: z
-    .number({ invalid_type_error: 'Укажите год выпуска', required_error: 'Укажите год выпуска' })
-    .int()
-    .min(1950, 'Год не раньше 1950')
-    .max(CURRENT_YEAR, 'Год не позже следующего'),
-  mileage: z
-    .number({ invalid_type_error: 'Укажите пробег', required_error: 'Укажите пробег' })
-    .int()
-    .min(0, 'Пробег не может быть отрицательным')
-    .max(2_000_000, 'Проверьте пробег'),
-  vin: z
-    .string()
-    .trim()
-    .max(17)
-    .optional()
-    .refine(
-      (value) => !value || /^[A-HJ-NPR-Z0-9]{17}$/.test(value.toUpperCase()),
-      'VIN — 17 символов без I, O и Q',
-    ),
-  generationId: z.string().optional(),
-  trimId: z.string().optional(),
-  engineVolume: z.preprocess(
-    (value) =>
-      value === '' || value === null || (typeof value === 'number' && Number.isNaN(value))
-        ? undefined
-        : value,
-    z.number().min(0.1, 'Объём от 0,1 л').max(20, 'Объём до 20 л').optional(),
-  ),
-  enginePower: z.preprocess(
-    (value) =>
-      value === '' || value === null || (typeof value === 'number' && Number.isNaN(value))
-        ? undefined
-        : value,
-    z.number().int().min(1, 'Мощность от 1 л.с.').max(2000, 'Проверьте мощность').optional(),
-  ),
-  bodyType: z.string().min(1, 'Выберите тип кузова').pipe(BodyType),
-  fuelType: z.string().min(1, 'Выберите тип топлива').pipe(FuelType),
-  transmission: z.string().min(1, 'Выберите коробку передач').pipe(Transmission),
-  drive: z.string().min(1, 'Выберите привод').pipe(DriveType),
-  condition: z.string().min(1, 'Выберите состояние').pipe(Condition),
-  color: z.string().trim().min(2, 'Укажите цвет').max(32),
-  regionId: z.string().min(1, 'Выберите регион'),
-  cityId: z.string().min(1, 'Выберите город'),
-  address: z.string().trim().max(200, 'Адрес — не больше 200 символов').optional(),
-});
-
-type VehicleFormValues = z.infer<typeof VehicleFormSchema>;
 
 const BODY_TYPES = [
   'SEDAN',
@@ -156,6 +88,9 @@ const FIELD_PATH_MAP: Record<string, keyof VehicleFormValues> = {
   condition: 'condition',
   color: 'color',
   vin: 'vin',
+  // [contract-change 2026-12-03] 422 по телефону должен подсветить поле, а не
+  // общий баннер: сервер нормализует номер и может отвергнуть формат.
+  contactPhone: 'contactPhone',
 };
 
 const selectClass = cn(
@@ -221,7 +156,6 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [emailResent, setEmailResent] = useState(false);
-  const [phoneNotVerified, setPhoneNotVerified] = useState(false);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [brands, setBrands] = useState<BrandDto[]>([]);
   const [models, setModels] = useState<ModelDto[]>([]);
@@ -266,6 +200,7 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
       regionId: initialListing?.regionId ?? '',
       cityId: initialListing?.cityId ?? '',
       address: initialListing?.address ?? '',
+      contactPhone: initialListing?.contactPhone ?? '',
       lat: initialListing?.lat ?? undefined,
       lng: initialListing?.lng ?? undefined,
       vehicleAccounting: initialListing?.vehicleAccounting ?? 'RU',
@@ -328,6 +263,27 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
       cancelled = true;
     };
   }, [authChecked, initialListing?.regionId, setValue, tc]);
+
+  // [contract-change 2026-12-03] Телефон не обязателен, но если у продавца уже
+  // есть подтверждённый номер — подставляем его в поле, чтобы не вводить заново.
+  // Поле остаётся редактируемым и его можно очистить: тогда звонка не будет.
+  useEffect(() => {
+    if (!authChecked || initialListing) return;
+    let cancelled = false;
+    verificationApi
+      .verifiedPhones()
+      .then((res) => {
+        if (cancelled) return;
+        const primary = res.items.find((item) => item.isPrimary) ?? res.items[0];
+        if (primary && !getValues('contactPhone')) {
+          setValue('contactPhone', primary.phone, { shouldDirty: false });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [authChecked, initialListing, getValues, setValue]);
 
   const brandId = watch('brandId');
   const modelId = watch('modelId');
@@ -498,6 +454,10 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
       vin: values.vin?.trim().toUpperCase() || undefined,
       // Пустой Input не должен сохраняться как адрес-пустышка.
       address: values.address?.trim() || undefined,
+      // [contract-change 2026-12-03] Пустое поле = «номер не указываю»:
+      // объявление выходит без звонка, контакт — через чат. null (а не
+      // undefined) нужен, чтобы при редактировании можно было стереть номер.
+      contactPhone: values.contactPhone?.trim() || null,
       attributes: values.attributes ?? {},
     };
 
@@ -520,23 +480,10 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
         !initialListing || ['DRAFT', 'NEEDS_EDIT'].includes(initialListing.status);
       let finalStatus: string = saved.status;
       if (needsSubmit) {
+        // [contract-change 2026-12-03] Телефон при публикации не требуется:
+        // объявление выходит сразу (или на премодерацию), номер — по желанию.
         const submitted = await listingsApi.submit(saved.id);
         finalStatus = submitted.status;
-        if (submitted.requiresPhoneVerification) {
-          // Кредиты не списываем: объявление ещё не опубликовано. Итог покажем
-          // на /me/listings после подтверждения телефона.
-          if (requestedPromotions.length > 0) {
-            savePromoApplyResult({
-              shortId: saved.shortId,
-              skipped: true,
-              requested: requestedPromotions,
-              applied: [],
-              failed: [],
-            });
-          }
-          router.push(`/verify-phone?next=${encodeURIComponent('/me/listings')}`);
-          return;
-        }
       }
 
       if (requestedPromotions.length > 0) {
@@ -587,11 +534,6 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
         if (err.status === 403 && err.problem.code === 'email_not_verified') {
           setEmailNotVerified(true);
           setServerError(err.problem.detail ?? t('errors.emailNotVerified'));
-          return;
-        }
-        if (err.status === 403 && err.problem.code === 'phone_not_verified') {
-          setPhoneNotVerified(true);
-          setServerError(err.problem.detail ?? t('errors.phoneNotVerified'));
           return;
         }
         if (err.problem.errors && err.problem.errors.length > 0) {
@@ -1305,6 +1247,35 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
             </div>
           </section>
 
+          <section className="flex flex-col gap-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+              {t('section.contacts')}
+            </h2>
+
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="flex items-center gap-1 text-neutral-700">
+                {t('field.contactPhone')}
+                <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-500">
+                  {t('optionalBadge')}
+                </span>
+              </span>
+              <Input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                maxLength={20}
+                placeholder={t('placeholder.contactPhone')}
+                invalid={!!errors.contactPhone}
+                {...register('contactPhone')}
+              />
+              {errors.contactPhone ? (
+                <span className="text-xs text-danger">{errors.contactPhone.message}</span>
+              ) : (
+                <span className="text-xs text-neutral-500">{t('contacts.hint')}</span>
+              )}
+            </label>
+          </section>
+
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
               {t('section.promotion')}
@@ -1366,17 +1337,6 @@ export function CreateListingForm({ initialListing, mapsKey = '' }: CreateListin
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {serverError}
             </p>
-          ) : null}
-
-          {phoneNotVerified ? (
-            <div className="flex flex-col gap-2 rounded-md border border-warning-200 bg-warning-50 p-3 text-sm text-warning-900 sm:flex-row sm:items-center sm:justify-between">
-              <span>{t('errors.phoneNotVerifiedHint')}</span>
-              <Button asChild variant="secondary" size="sm">
-                <Link href={`/verify-phone?next=${encodeURIComponent('/me/listings')}`}>
-                  {t('errors.verifyPhone')}
-                </Link>
-              </Button>
-            </div>
           ) : null}
 
           {emailNotVerified ? (

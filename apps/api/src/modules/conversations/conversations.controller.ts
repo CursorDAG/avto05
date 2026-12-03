@@ -17,7 +17,6 @@ import {
 } from '@nestjs/common';
 
 import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
-import { RequireVerifiedPhoneGuard } from '../../common/auth/require-verified-phone.guard.js';
 import {
   CurrentUser,
   type AuthenticatedUser,
@@ -48,9 +47,12 @@ export class ConversationsController {
     };
   }
 
+  // [contract-change 2026-12-03] Чат стал основным каналом контакта: телефон
+  // покупателю больше не нужен, иначе объявление без номера (и без SMS-шлюза)
+  // осталось бы недосягаемым. Остаётся подтверждённый email + лимиты чата.
   @Post('start')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(RequireVerifiedEmailGuard, RequireVerifiedPhoneGuard)
+  @UseGuards(RequireVerifiedEmailGuard)
   async start(
     @CurrentUser() user: AuthenticatedUser,
     @Body(StartPipe) body: { listingId: string },

@@ -27,7 +27,6 @@ import type { FastifyReply } from 'fastify';
 import { OptionalJwtAuthGuard } from '../../common/auth/optional-jwt.guard.js';
 import { Public } from '../../common/auth/public.decorator.js';
 import { RequireVerifiedEmailGuard } from '../../common/auth/require-verified-email.guard.js';
-import { RequireVerifiedPhoneGuard } from '../../common/auth/require-verified-phone.guard.js';
 import {
   CurrentUser,
   type AuthenticatedUser,
@@ -160,8 +159,11 @@ export class ListingsController {
     return this.listings.update(user, id, body as never);
   }
 
+  // [contract-change 2026-12-03] Телефон при публикации не обязателен: снят
+  // RequireVerifiedPhoneGuard. Без номера объявление выходит, а контакт идёт
+  // через чат; email-подтверждение остаётся обязательным.
   @Post(':id/submit')
-  @UseGuards(RequireVerifiedEmailGuard, RequireVerifiedPhoneGuard)
+  @UseGuards(RequireVerifiedEmailGuard)
   @RateLimit('listingSubmit')
   async submit(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.listings.submit(user, id);

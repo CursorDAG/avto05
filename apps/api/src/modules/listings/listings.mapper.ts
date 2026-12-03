@@ -29,6 +29,17 @@ export type ListingWithPhotos = Listing & {
   generation?: { name: string } | null;
 };
 
+export interface ListingMapExtras {
+  /** Подтверждён ли contactPhone площадкой (считается по VerifiedPhone автора). */
+  contactPhoneVerified?: boolean;
+  /**
+   * Отдать сам номер в DTO. Только владельцу и модераторам — форма
+   * редактирования должна показать текущее значение. Покупателю номер
+   * приходит исключительно через POST /listings/:id/contact-reveal.
+   */
+  exposeContactPhone?: boolean;
+}
+
 function decimalToString(value: Prisma.Decimal | string | number): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return value.toFixed(2);
@@ -65,7 +76,11 @@ export function mapPhoto(photo: ListingPhoto): ListingPhotoDto {
   };
 }
 
-export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
+export function mapListingToDto(
+  listing: ListingWithPhotos,
+  extras: ListingMapExtras = {},
+): ListingDto {
+  const hasContactPhone = Boolean(listing.contactPhone);
   return {
     id: listing.id,
     shortId: listing.shortId,
@@ -113,7 +128,11 @@ export function mapListingToDto(listing: ListingWithPhotos): ListingDto {
     lng: listing.lng ?? undefined,
     address: listing.address ?? undefined,
 
-    contactPhone: undefined,
+    // [contract-change 2026-12-03] Телефон необязателен: наружу отдаём только
+    // «есть/подтверждён», сам номер — через contact-reveal (или владельцу).
+    hasContactPhone,
+    contactPhoneVerified: hasContactPhone && (extras.contactPhoneVerified ?? false),
+    contactPhone: extras.exposeContactPhone ? (listing.contactPhone ?? null) : undefined,
 
     attributes: (listing.attributes ?? {}) as Record<string, unknown>,
 

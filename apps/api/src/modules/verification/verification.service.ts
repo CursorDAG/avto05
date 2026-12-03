@@ -1,8 +1,10 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { OtpChannel, OtpPurpose } from '@avto05/db';
+import type { VerifiedPhoneDto as VerifiedPhoneDtoSchema } from '@avto05/validators';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
+import type { z } from 'zod';
 
 import {
   BadRequest,
@@ -83,7 +85,12 @@ export class VerificationService {
       },
     });
 
-    await this.redis.set(this.cooldownKey(phoneHash), '1', 'EX', this.env.PHONE_OTP_RESEND_COOLDOWN_SECONDS);
+    await this.redis.set(
+      this.cooldownKey(phoneHash),
+      '1',
+      'EX',
+      this.env.PHONE_OTP_RESEND_COOLDOWN_SECONDS,
+    );
 
     return {
       requestId: otp.id,
@@ -116,7 +123,9 @@ export class VerificationService {
 
     const expected = this.hashCode(code, otp.target, userId);
     const actual = otp.codeHash;
-    const ok = expected.length === actual.length && timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+    const ok =
+      expected.length === actual.length &&
+      timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 
     if (!ok) {
       await this.prisma.otpAttempt.update({
@@ -175,6 +184,33 @@ export class VerificationService {
   async hasVerifiedPhone(userId: string): Promise<boolean> {
     const count = await this.prisma.verifiedPhone.count({ where: { userId } });
     return count > 0;
+  }
+
+  // [contract-change 2026-12-03] Список номеров нужен форме объявления, чтобы
+  // подставить подтверждённый номер в необязательное поле телефона.
+  async listVerifiedPhones(userId: string): Promise<Array<z.infer<typeof VerifiedPhoneDtoSchema>>> {
+    const rows = await this.prisma.verifiedPhone.findMany({
+      where: { userId },
+      orderBy: [{ isPrimary: 'desc' }, { verifiedAt: 'desc' }],
+      select: {
+        id: true,
+        phone: true,
+        verifiedAt: true,
+        verifiedVia: true,
+        isPrimary: true,
+      },
+    });
+    return rows.map((row) => ({
+      ...row,
+      verifiedAt: row.verifiedAt.toISOString(),
+    }));
+  }
+
+  async removeVerifiedPhone(userId: string, id: string): Promise<void> {
+    const removed = await this.prisma.verifiedPhone.deleteMany({ where: { id, userId } });
+    if (removed.count === 0) {
+      throw NotFound('Номер не найден.', { code: 'verified_phone_not_found' });
+    }
   }
 
   // ---------- private ----------

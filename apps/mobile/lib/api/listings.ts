@@ -1,10 +1,6 @@
-import type {
-  ListingDto,
-  ListingListItem,
-  PaginationMeta,
-} from "@avto05/types";
+import type { ListingDto, ListingListItem, PaginationMeta } from '@avto05/types';
 
-import { apiFetch } from "../api";
+import { apiFetch } from '../api';
 
 export type ListingListParams = {
   cursor?: string;
@@ -43,16 +39,27 @@ export type ListingSimilarResult = {
   generatedAt?: string;
 };
 
+// [contract-change 2026-12-03] Телефон объявления необязателен и никогда не
+// приходит в DTO. Номер забирается отдельным вызовом; verified=false — продавец
+// указал его сам, площадка не подтверждала.
+export type ContactRevealResult = {
+  phone: string;
+  phoneFormatted: string;
+  source: 'LISTING_PHONE' | 'VERIFIED_PHONE' | 'DEALER_PROFILE';
+  verified: boolean;
+  revealedAt: string;
+};
+
 function appendValue(usp: URLSearchParams, key: string, value: unknown) {
-  if (value === undefined || value === null || value === "") return;
+  if (value === undefined || value === null || value === '') return;
   if (Array.isArray(value)) {
     for (const v of value) {
-      if (v !== undefined && v !== null && v !== "") usp.append(key, String(v));
+      if (v !== undefined && v !== null && v !== '') usp.append(key, String(v));
     }
     return;
   }
-  if (typeof value === "boolean") {
-    usp.set(key, value ? "true" : "false");
+  if (typeof value === 'boolean') {
+    usp.set(key, value ? 'true' : 'false');
     return;
   }
   usp.set(key, String(value));
@@ -60,53 +67,58 @@ function appendValue(usp: URLSearchParams, key: string, value: unknown) {
 
 export function buildListingsQuery(params: ListingListParams): string {
   const usp = new URLSearchParams();
-  appendValue(usp, "cursor", params.cursor);
-  appendValue(usp, "limit", params.limit);
-  appendValue(usp, "q", params.q);
-  appendValue(usp, "brandId", params.brandId);
-  appendValue(usp, "modelId", params.modelId);
-  appendValue(usp, "generationId", params.generationId);
-  appendValue(usp, "regionId", params.regionId);
-  appendValue(usp, "cityId", params.cityId);
-  appendValue(usp, "yearFrom", params.yearFrom);
-  appendValue(usp, "yearTo", params.yearTo);
-  appendValue(usp, "priceFrom", params.priceFrom);
-  appendValue(usp, "priceTo", params.priceTo);
-  appendValue(usp, "mileageFrom", params.mileageFrom);
-  appendValue(usp, "mileageTo", params.mileageTo);
-  appendValue(usp, "transmission", params.transmission);
-  appendValue(usp, "fuelType", params.fuelType);
-  appendValue(usp, "drive", params.drive);
-  appendValue(usp, "bodyType", params.bodyType);
-  appendValue(usp, "onlyWithPhoto", params.onlyWithPhoto);
-  appendValue(usp, "sort", params.sort);
+  appendValue(usp, 'cursor', params.cursor);
+  appendValue(usp, 'limit', params.limit);
+  appendValue(usp, 'q', params.q);
+  appendValue(usp, 'brandId', params.brandId);
+  appendValue(usp, 'modelId', params.modelId);
+  appendValue(usp, 'generationId', params.generationId);
+  appendValue(usp, 'regionId', params.regionId);
+  appendValue(usp, 'cityId', params.cityId);
+  appendValue(usp, 'yearFrom', params.yearFrom);
+  appendValue(usp, 'yearTo', params.yearTo);
+  appendValue(usp, 'priceFrom', params.priceFrom);
+  appendValue(usp, 'priceTo', params.priceTo);
+  appendValue(usp, 'mileageFrom', params.mileageFrom);
+  appendValue(usp, 'mileageTo', params.mileageTo);
+  appendValue(usp, 'transmission', params.transmission);
+  appendValue(usp, 'fuelType', params.fuelType);
+  appendValue(usp, 'drive', params.drive);
+  appendValue(usp, 'bodyType', params.bodyType);
+  appendValue(usp, 'onlyWithPhoto', params.onlyWithPhoto);
+  appendValue(usp, 'sort', params.sort);
   const s = usp.toString();
-  return s ? `?${s}` : "";
+  return s ? `?${s}` : '';
 }
 
 export const listingsApi = {
   list(params: ListingListParams = {}): Promise<ListingListResult> {
-    return apiFetch<ListingListResult>(
-      "GET",
-      `/listings${buildListingsQuery(params)}`,
-      undefined,
-      { auth: false },
-    );
+    return apiFetch<ListingListResult>('GET', `/listings${buildListingsQuery(params)}`, undefined, {
+      auth: false,
+    });
   },
 
   byShortId(shortId: string): Promise<ListingDto> {
-    return apiFetch<ListingDto>(
-      "GET",
-      `/listings/${encodeURIComponent(shortId)}`,
-      undefined,
-      { auth: false },
-    );
+    return apiFetch<ListingDto>('GET', `/listings/${encodeURIComponent(shortId)}`, undefined, {
+      auth: false,
+    });
   },
 
   similar(id: string, limit = 12): Promise<ListingSimilarResult> {
     return apiFetch<ListingSimilarResult>(
-      "GET",
+      'GET',
       `/listings/${encodeURIComponent(id)}/similar?limit=${limit}`,
+      undefined,
+      { auth: false },
+    );
+  },
+
+  // [contract-change 2026-12-03] Номер не приходит в DTO — забираем его
+  // отдельным публичным вызовом перед набором tel:.
+  revealContact(idOrShortId: string): Promise<ContactRevealResult> {
+    return apiFetch<ContactRevealResult>(
+      'POST',
+      `/listings/${encodeURIComponent(idOrShortId)}/contact-reveal`,
       undefined,
       { auth: false },
     );

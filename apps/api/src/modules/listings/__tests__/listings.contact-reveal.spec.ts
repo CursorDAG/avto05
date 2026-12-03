@@ -38,6 +38,7 @@ const basePublishedListing = {
   hasPts: true,
   ptsType: 'ORIGINAL',
   customsCleared: true,
+  vehicleAccounting: 'RU',
   condition: 'USED',
   regionId: 'region-1',
   regionName: 'Дагестан',
@@ -45,6 +46,9 @@ const basePublishedListing = {
   cityName: 'Махачкала',
   lat: null,
   lng: null,
+  address: null,
+  // [contract-change 2026-12-03] Телефон объявления необязателен.
+  contactPhone: null as string | null,
   attributes: {},
   status: 'PUBLISHED',
   publishedAt: NOW,
@@ -63,7 +67,8 @@ const basePublishedListing = {
 interface BuildOpts {
   listing?: Record<string, unknown> | null;
   dealer?: { contactPhone: string; status: 'ACTIVE' | 'PENDING' | 'SUSPENDED' } | null;
-  verifiedPhone?: { phone: string } | null;
+  /** Сколько VerifiedPhone-записей «найтись» для номера автора. */
+  verifiedCount?: number;
 }
 
 function buildService(opts: BuildOpts = {}) {
@@ -72,12 +77,12 @@ function buildService(opts: BuildOpts = {}) {
     .mockResolvedValue(opts.listing === undefined ? basePublishedListing : opts.listing);
   const listingUpdate = vi.fn().mockResolvedValue({});
   const dealerProfileFindUnique = vi.fn().mockResolvedValue(opts.dealer ?? null);
-  const verifiedPhoneFindFirst = vi.fn().mockResolvedValue(opts.verifiedPhone ?? null);
+  const verifiedPhoneCount = vi.fn().mockResolvedValue(opts.verifiedCount ?? 0);
 
   const prisma = {
     listing: { findFirst: listingFindFirst, update: listingUpdate },
     dealerProfile: { findUnique: dealerProfileFindUnique },
-    verifiedPhone: { findFirst: verifiedPhoneFindFirst },
+    verifiedPhone: { count: verifiedPhoneCount },
   } as unknown as ConstructorParameters<typeof ListingsService>[0];
 
   const noop = vi.fn();
@@ -113,87 +118,80 @@ function buildService(opts: BuildOpts = {}) {
     redis,
   );
 
-  return { service, listingUpdate, dealerProfileFindUnique, verifiedPhoneFindFirst };
+  return {
+    service,
+    listingUpdate,
+    dealerProfileFindUnique,
+    verifiedPhoneCount,
+  };
 }
 
 describe('ListingsService.revealContact', () => {
-  it('возвращает номер дилера (приоритет) и инкрементит contactsCount', async () => {
-    const { service, listingUpdate, verifiedPhoneFindFirst } = buildService({
-      dealer: { contactPhone: '+7 (495) 123-45-67', status: 'ACTIVE' },
-      verifiedPhone: { phone: '+79280000001' },
+  it('отдаёт телефон из объявления с verified=false, если номер не подтверждён', async () => {
+    const { service, listingUpdate } = buildService({
+      listing: { ...basePublishedListing, contactPhone: '+79281112233' },
+      verifiedCount: 0,
     });
 
     const res = await service.revealContact('DCPKTZ');
 
-    expect(res.source).toBe('DEALER_PROFILE');
-    expect(res.phone).toBe('+74951234567');
-    expect(res.phoneFormatted).toBe('+7 (495) 123-45-67');
+    expect(res.source).toBe('LISTING_PHONE');
+    expect(res.verified).toBe(false);
+    expect(res.phone).toBe('+79281112233');
+    expect(res.phoneFormatted).toBe('+7 (928) 111-22-33');
     expect(res.revealedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(listingUpdate).toHaveBeenCalledWith({
       where: { id: 'listing-1' },
       data: { contactsCount: { increment: 1 } },
     });
-    // dealer-ветка не должна обращаться к verifiedPhone
-    expect(verifiedPhoneFindFirst).not.toHaveBeenCalled();
   });
 
-  it('игнорирует не-ACTIVE DealerProfile и берёт VerifiedPhone автора', async () => {
+  it('помечает номер подтверждённым, если он есть в VerifiedPhone автора', async () => {
+    const { service, verifiedPhoneCount } = buildService({
+      listing: { ...basePublishedListing, contactPhone: '+79282223344' },
+      verifiedCount: 1,
+    });
+
+    const res = await service.revealContact('DCPKTZ');
+
+    expect(res.source).toBe('VERIFIED_PHONE');
+    expect(res.verified).toBe(true);
+    expect(res.phone).toBe('+79282223344');
+    expect(verifiedPhoneCount).toHaveBeenCalledWith({
+      where: { userId: 'user-1', phone: '+79282223344' },
+    });
+  });
+
+  it('без телефона в объявлении отдаёт подтверждённый контакт активного дилера', async () => {
     const { service, listingUpdate } = buildService({
+      dealer: { contactPhone: '+7 (495) 123-45-67', status: 'ACTIVE' },
+    });
+
+    const res = await service.revealContact('DCPKTZ');
+
+    expect(res.source).toBe('DEALER_PROFILE');
+    expect(res.verified).toBe(true);
+    expect(res.phone).toBe('+74951234567');
+    expect(res.phoneFormatted).toBe('+7 (495) 123-45-67');
+    expect(listingUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('игнорирует не-ACTIVE DealerProfile', async () => {
+    const { service } = buildService({
       dealer: { contactPhone: '+74951234567', status: 'PENDING' },
-      verifiedPhone: { phone: '+79280000002' },
     });
 
-    const res = await service.revealContact('DCPKTZ');
-
-    expect(res.source).toBe('VERIFIED_PHONE');
-    expect(res.phone).toBe('+79280000002');
-    expect(res.phoneFormatted).toBe('+7 (928) 000-00-02');
-    expect(listingUpdate).toHaveBeenCalledTimes(1);
-  });
-
-  it('возвращает VerifiedPhone автора когда дилера нет (isPrimary не обязателен)', async () => {
-    const { service, listingUpdate, verifiedPhoneFindFirst } = buildService({
-      dealer: null,
-      verifiedPhone: { phone: '+79280000003' },
+    await expect(service.revealContact('DCPKTZ')).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'contact_phone_missing', status: 404 }),
     });
-
-    const res = await service.revealContact('DCPKTZ');
-
-    expect(res.source).toBe('VERIFIED_PHONE');
-    expect(res.phone).toBe('+79280000003');
-    expect(listingUpdate).toHaveBeenCalledTimes(1);
-    // Верификация создаёт записи с isPrimary=false — фильтр по нему прятал все номера.
-    expect(verifiedPhoneFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: 'user-1' },
-        orderBy: [{ isPrimary: 'desc' }, { verifiedAt: 'desc' }],
-      }),
-    );
   });
 
-  it('в production без VerifiedPhone отдаёт 404, а не demo-номер', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    try {
-      const { service, listingUpdate } = buildService({ dealer: null, verifiedPhone: null });
+  it('без телефона и без активного дилера отвечает 404 contact_phone_missing', async () => {
+    const { service, listingUpdate } = buildService({ dealer: null });
 
-      await expect(service.revealContact('DCPKTZ')).rejects.toBeInstanceOf(NotFoundException);
-      expect(listingUpdate).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it('fallback на demo-номер если ни дилера, ни VerifiedPhone (qa-сид)', async () => {
-    const { service, listingUpdate } = buildService({
-      dealer: null,
-      verifiedPhone: null,
+    await expect(service.revealContact('DCPKTZ')).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'contact_phone_missing', status: 404 }),
     });
-
-    const res = await service.revealContact('DCPKTZ');
-
-    expect(res.phone).toBe('+79280000000');
-    expect(res.source).toBe('VERIFIED_PHONE');
-    // fallback не инкрементит счётчик — это служебный путь
     expect(listingUpdate).not.toHaveBeenCalled();
   });
 
@@ -214,9 +212,10 @@ describe('ListingsService.revealContact', () => {
     await expect(service.revealContact('DCPKTZ')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('contactsCount растёт по два раза при повторных вызовах', async () => {
+  it('contactsCount растёт при повторных вызовах', async () => {
     const { service, listingUpdate } = buildService({
-      verifiedPhone: { phone: '+79280000004' },
+      listing: { ...basePublishedListing, contactPhone: '+79283334455' },
+      verifiedCount: 1,
     });
 
     await service.revealContact('DCPKTZ');

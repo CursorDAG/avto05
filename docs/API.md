@@ -102,7 +102,7 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 | GET    | `/listings/:id`                   | Карточка по `id` или `shortId`. Инкрементит views.                                                                                                                                                                                                                                                           |
 | POST   | `/listings`                       | Создать черновик. Если передан `vin`, активный дубль возвращает 409 `duplicate_vin`.                                                                                                                                                                                                                         |
 | PATCH  | `/listings/:id`                   | Обновить.                                                                                                                                                                                                                                                                                                    |
-| POST   | `/listings/:id/submit`            | Отправить на публикацию.                                                                                                                                                                                                                                                                                     |
+| POST   | `/listings/:id/submit`            | Отправить на публикацию. Требуется подтверждённый email; телефон не обязателен.                                                                                                                                                                                                                              |
 | POST   | `/listings/:id/archive`           | В архив.                                                                                                                                                                                                                                                                                                     |
 | POST   | `/listings/:id/sold`              | Пометить «Продано».                                                                                                                                                                                                                                                                                          |
 | DELETE | `/listings/:id`                   | Удалить (soft).                                                                                                                                                                                                                                                                                              |
@@ -115,6 +115,7 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 | POST   | `/listings/:id/report`            | Жалоба. Body: `{ reason, comment? }`.                                                                                                                                                                                                                                                                        |
 | GET    | `/listings/:id/similar`           | Похожие.                                                                                                                                                                                                                                                                                                     |
 | GET    | `/listings/:id/price-history`     | История цены.                                                                                                                                                                                                                                                                                                |
+| POST   | `/listings/:id/contact-reveal`    | Публично. → `{ phone, phoneFormatted, source, verified, revealedAt }`. Приоритет — телефон объявления (`LISTING_PHONE`/`VERIFIED_PHONE`), затем контакт активного дилера. Без номера — `404 contact_phone_missing`. Каждый успешный вызов инкрементит `contactsCount`.                                       |
 
 > [contract-change 2026-10-31] `ListingDto` и `ListingListItem` вместо
 > `promotionType`/`promotedUntil` отдают `promotions: Array<{ type, until }>`
@@ -129,6 +130,26 @@ REST + WebSocket. Контракт един для web, mobile, telegram-bot. И
 > объявления. `ListingListItem` его не отдаёт; карта строится на клиенте по
 > адресу/городу (геокодера в API нет), координаты `lat`/`lng` по-прежнему
 > принимаются, если их передаёт клиент.
+
+> [contract-change 2026-12-03] **Телефон в объявлении стал необязательным.**
+> `POST /listings/:id/submit` больше не требует подтверждённого номера — снят
+> `RequireVerifiedPhoneGuard` (подтверждённый email по-прежнему обязателен).
+> В `POST /listings` и `PATCH /listings/:id` добавлено необязательное поле
+> `contactPhone` (любой человеческий формат, API нормализует в E.164; пустая
+> строка/`null` = номера нет). В `ListingDto` добавлены `hasContactPhone:
+boolean` и `contactPhoneVerified: boolean`; сам номер в DTO **не отдаётся**,
+> кроме владельца и модераторов (для формы редактирования) — покупателю он
+> приходит только через `POST /listings/:id/contact-reveal`, где появилось поле
+> `verified: boolean` и новый `source = LISTING_PHONE`. Если номера нет вовсе,
+> reveal отвечает `404` с `code: "contact_phone_missing"` — карточка в этом
+> случае показывает только кнопку «Написать продавцу».
+> `requiresPhoneVerification` в ответе submit оставлен для обратной
+> совместимости и всегда `false`.
+>
+> `POST /conversations/start` тоже перестал требовать телефон (чат — основной
+> канал контакта для объявлений без номера); подтверждённый email обязателен.
+> `GET /me/verified-phones` и `DELETE /me/verified-phones/:id` реализованы —
+> форма объявления подставляет подтверждённый номер в необязательное поле.
 
 ## Поиск (отдельно)
 
